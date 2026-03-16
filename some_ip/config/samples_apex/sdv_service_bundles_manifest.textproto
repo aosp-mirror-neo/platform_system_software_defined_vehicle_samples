@@ -130,6 +130,8 @@ sdv_service_bundle_metadata {
   version_number: 1
   # Service Bundle Version Name.
   version_name: "1.0"
+  # Reference the manifest itself to mark this as a config-only declaration.
+  native_library_path: "etc/sdv_service_bundles_manifest.textproto"
   # Path to VSIDL schemas used by this bundle.
   vsidl_schemas_path: "etc/vsidl_provider/CarlaSomeipClient-vsidl-config.binpb"
   # Path to Authz policy

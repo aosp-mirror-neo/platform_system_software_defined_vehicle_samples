@@ -123,6 +123,10 @@ service_bundle {
     }
 
     publisher {
+      message: "CarlaVehicleGnssData"
+    }
+
+    publisher {
       type: "com.android.sdv.sample.foo.FooMessage"
       instance: "SOMEIP"
     }

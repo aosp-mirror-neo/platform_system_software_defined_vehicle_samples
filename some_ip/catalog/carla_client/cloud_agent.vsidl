@@ -23,6 +23,10 @@ service_bundle {
         message: "com.android.sdv.someip.CarlaVehicleSpeed"
     }
 
+    subscriber {
+        message: "com.android.sdv.someip.CarlaVehicleGnssData"
+    }
+
     client {
       interface: "com.android.sdv.someip.CarlaService"
     }

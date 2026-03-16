@@ -11,8 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//! SOME/IP sample publisher and server for CUJ_CORE-23.
 
+//! SDV Client of Carla simulator. Data is bridged across SOME/IP broker
 use anyhow::anyhow;
 use futures::stream;
 use futures_util::Stream;
@@ -20,16 +20,25 @@ use futures_util::StreamExt;
 use log::error;
 use log::info;
 use protobuf::Message;
-use sdv::comms::dt::SubscriberOptions;
-use sdv::comms::dt::SubscriberStream;
+use protobuf::MessageFull;
 use sdv::comms::id::ServiceFqin;
 use sdv::comms::rpc::Client;
 use sdv::comms::rpc::ClientOptions;
 use sdv::comms::sd::ServiceDiscoveryManager;
 use sdv::comms::sd::ServiceUnitChangeEvent::Registered;
 use sdv::comms::ContextRef;
+use sdv::mw::clientlib::create_observer;
+use sdv::mw::clientlib::create_publisher;
+use sdv::mw::clientlib::create_registration_event_stream;
+use sdv::mw::clientlib::PublisherDescriptorFull;
+use sdv::mw::clientlib::SubscriberDescriptorFull;
+use sdv::mw::Availability;
+use sdv::mw::SdvComms;
+use sdv::mw::SubscribeOptions;
 use sdv::status::SdvResult;
-use sdv_mw_rs_com_android_sdv_sample_someip_carla_someip_client::UnitType;
+use sdv::status::SdvStatus;
+use sdv::status::SdvStatusCode;
+use someip_messages_catalog::carla_gnss_pub::CarlaVehicleGnssData;
 use someip_messages_catalog::carla_rpc::CarlaCommand;
 use someip_messages_catalog::carla_rpc::CarlaResponse;
 use someip_messages_catalog::carla_speed_pub::CarlaVehicleSpeed;
@@ -39,6 +48,8 @@ use std::time::Duration;
 use tap::Pipe;
 
 const LOG_TAG: &str = "someip_carla_client";
+const GOOGLEPLEX_LAT: f64 = 37.422006;
+const GOOGLEPLEX_LON: f64 = -122.085286;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -58,12 +69,59 @@ async fn main() -> anyhow::Result<()> {
 
     let job1 = tokio::task::spawn(async move { process_cli_to_carla_service(ctx).await });
     let job2 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
+    let job3 = tokio::task::spawn(async move { send_fake_gnss_data(ctx).await });
+    let job4 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
 
     tokio::select! {
         val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
         val = job2 => error!("job2 unexpectedly completed with: {:?}", val),
+        val = job3 => error!("job3 unexpectedly completed with: {:?}", val),
+        val = job4 => error!("job4 unexpectedly completed with: {:?}", val),
     }
     Ok(())
+}
+
+async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
+    let gnss_data =
+        get_topic_stream::<CarlaVehicleGnssData>(ctx, "carla-vehicle-gnss-data").await?;
+    println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe.");
+    gnss_data
+        .for_each(async |s| {
+            info!("carla_gnss_data_on_sdv: {s:?}");
+        })
+        .await;
+    Ok(())
+}
+
+/// In addition to listening to Carla Sim Gnss data publication,
+/// Carla client publishes some fake Gnss data itself. This allows
+/// development of downstream data consumers, without bringing up
+/// the full carla simulator setup
+async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<CarlaVehicleGnssData>::new("fake-gnss-data"),
+    )
+    .await?;
+
+    let mut latitude = GOOGLEPLEX_LAT;
+    let mut longitude = GOOGLEPLEX_LON;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(1));
+
+    loop {
+        interval.tick().await;
+
+        let data = CarlaVehicleGnssData { latitude, longitude, ..Default::default() };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published GNSS data: {:?}", data);
+
+        latitude += 0.0001;
+        longitude += 0.0001;
+    }
 }
 
 #[allow(dead_code)]
@@ -72,7 +130,6 @@ struct CarlaCLICommand(&'static str, u32); /* (name,command_id) */
 const CARLA_COMMANDS: [CarlaCLICommand; 2] =
     [CarlaCLICommand("toggle_fog", 0), CarlaCLICommand("toggle_all_doors_opened_closed", 1)];
 
-/// blocks thread as waits for user input.
 async fn process_cli_to_carla_service(ctx: ContextRef) -> anyhow::Result<()> {
     let carla_client = get_carla_client(ctx).await?;
 
@@ -116,7 +173,6 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
         .subscribe_service_unit_change_by_type(
             &sdv_comms::sd::UnitType::builder()
                 /* Check SOME/IP mapping for unit type definition */
-                .set_service_bundle_name("SomeIpBroker")
                 .set_sdv_package_name("com.android.sdv.someip")
                 .set_unit_type_name("CarlaService")
                 .build()?,
@@ -138,7 +194,7 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
 }
 
 async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
-    let speed = get_carla_speed_stream(ctx).await?;
+    let speed = get_topic_stream::<CarlaVehicleSpeed>(ctx, "carla-vehicle-speed").await?;
     println!("Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
     speed
         .for_each(async |s| {
@@ -148,41 +204,37 @@ async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
-async fn get_carla_speed_stream(
-    ctx: ContextRef,
-) -> SdvResult<impl Stream<Item = SdvResult<CarlaVehicleSpeed>> + Send> {
-    let sd = ServiceDiscoveryManager::new(ctx);
-    let mut carla_pub_registration_stream = sd
-        .subscribe_service_unit_change_by_type(
-            &sdv_comms::sd::UnitType::builder()
-                .set_service_bundle_name(CarlaVehicleSpeed::SERVICE_BUNDLE)
-                .set_sdv_package_name(CarlaVehicleSpeed::PACKAGE)
-                .set_unit_type_name(CarlaVehicleSpeed::TYPENAME)
-                .build()?,
-        )
-        .await?;
+fn flatten_mw<T: Send>(
+    s: impl Stream<Item = SdvResult<Vec<T>>> + Send + Unpin,
+) -> impl Stream<Item = SdvResult<T>> + Send + Unpin {
+    s.flat_map(|v| match v {
+        Ok(v) => v.into_iter().map(Ok).pipe(stream::iter).left_stream(),
+        Err(err) => Err(err).pipe(future::ready).pipe(stream::once).right_stream(),
+    })
+}
 
-    let sud = loop {
-        let event = carla_pub_registration_stream.next().await;
-        let event = event.unwrap();
-        if let Registered(sud) = event {
-            info!("Found CarlaVehicleSpeed service unit definition!");
-            break sud;
-        }
-    };
+/// Waits for topic to become available(occurs only when first publisher registers on topic),
+/// then subscribes to data sent on topic. Returns a stream of data sent on topic
+async fn get_topic_stream<M: MessageFull>(
+    context: ContextRef,
+    topic: &str,
+) -> SdvResult<impl Stream<Item = SdvResult<M>> + Send> {
+    let mw_comms = SdvComms { context };
+    let sub_descriptor = SubscriberDescriptorFull::new(topic);
 
-    let untyped_stream = SubscriberStream::create(
-        ctx,
-        &sud.get_unit_identifier(),
-        Duration::ZERO,
-        SubscriberOptions { fetch_last_message: true },
-    )
-    .await?;
+    create_registration_event_stream(&mw_comms, &sub_descriptor)
+        .await?
+        .filter(|e| future::ready(matches!(e, &Availability::Available)))
+        .pipe(Box::pin)
+        .next()
+        .await
+        .ok_or(Err(SdvStatus::with_message(
+            SdvStatusCode::Unknown,
+            "Availability stream unexpectedly closed".to_string(),
+        )))?;
 
-    sdv::mw::observe::<CarlaVehicleSpeed>(Box::pin(untyped_stream))
-        .flat_map(|v| match v {
-            Ok(v) => v.into_iter().map(Ok).pipe(stream::iter).left_stream(),
-            Err(err) => Err(err).pipe(future::ready).pipe(stream::once).right_stream(),
-        })
+    create_observer(&mw_comms, &sub_descriptor, &SubscribeOptions::default())
+        .await?
+        .pipe(flatten_mw)
         .pipe(Ok)
 }

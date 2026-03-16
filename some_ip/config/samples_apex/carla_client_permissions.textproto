@@ -17,4 +17,11 @@
 
 subscriber { message: "com.android.sdv.someip.CarlaVehicleSpeed" topic: "carla-vehicle-speed" }
 
-client { service: "com.android.sdv.someip.CarlaService" channel: "com-sdv-carla-generic-command" }
+client { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
+
+subscriber {
+  message: "com.android.sdv.someip.CarlaVehicleGnssData"
+  topic: "carla-vehicle-gnss-data"
+}
+
+publisher { message: "com.android.sdv.someip.CarlaVehicleGnssData" topic: "fake-gnss-data" }

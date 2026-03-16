@@ -25,6 +25,7 @@ rust_binary {
         "libprotobuf",
         "libsdv_comms_rs",
         "libsdv_log_rust",
+        "libsdv_mw_clientlib",
         "liblog_rust",
         "libtracing",
         "libsdv_tracing_rust",

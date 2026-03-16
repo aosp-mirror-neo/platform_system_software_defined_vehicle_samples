@@ -27,11 +27,18 @@ some_ip_mapping {
       sdv_topic_parameterization {
         key: 0
         value {
-          topic: "com-sdv-carla-vehicle-speed"
+          topic: "carla-vehicle-speed"
           capacity: 6
         }
       }
-      sdv_service_unit_parameterization {key: 1 value: "com-sdv-carla-generic-command"}
+      sdv_topic_parameterization {
+        key: 1
+        value {
+          topic: "carla-vehicle-gnss-data"
+          capacity: 6
+        }
+      }
+      sdv_service_unit_parameterization {key: 2 value: "carla-generic-command"}
     }
     instance_impl {
       offered_event {
@@ -40,7 +47,6 @@ some_ip_mapping {
         simple_event {
           sdv_unit_type {
             package_name: "com.android.sdv.someip"
-            service_bundle_name: "SomeIpBroker"
             type_name: "CarlaVehicleSpeed"
           }
           topic: 0
@@ -57,13 +63,64 @@ some_ip_mapping {
       }
     }
     instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF1
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaVehicleGnssData"
+          }
+          topic: 1
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "latitude"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "longitude"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "altitude"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "speed_m_s"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "bearing"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "timestamp_ms"
+              field_type{
+                someip_primitive: UINT64
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
       offered_interface {
         sdv_unit_type {
           package_name: "com.android.sdv.someip"
-          service_bundle_name: "SomeIpBroker"
           type_name: "CarlaService"
         }
-        service_unit: 1
+        service_unit: 2
         method {
           procedure: "RequestGeneric"
           # See CARLA sim SOME/IP node for method_id source of truth.

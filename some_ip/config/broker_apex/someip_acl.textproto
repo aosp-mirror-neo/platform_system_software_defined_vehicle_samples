@@ -178,12 +178,14 @@ publisher {
   topic: "com-sdv-google-display-safety-vehicle-speed-vehicle-speed-ext"
 }
 
+publisher { message: "com.android.sdv.someip.CarlaVehicleSpeed" topic: "carla-vehicle-speed" }
+
 publisher {
-  message: "com.android.sdv.someip.CarlaVehicleSpeed"
-  topic: "com-sdv-carla-vehicle-speed"
+  message: "com.android.sdv.someip.CarlaVehicleGnssData"
+  topic: "carla-vehicle-gnss-data"
 }
 
-server { service: "com.android.sdv.someip.CarlaService" channel: "com-sdv-carla-generic-command" }
+server { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
 
 server {
   service: "com.android.sdv.someip.BenchmarkInterface"
