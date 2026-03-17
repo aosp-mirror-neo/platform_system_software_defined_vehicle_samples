@@ -389,7 +389,6 @@ notification.
     05-23 12:33:00.648   788   802 I sdv_gateway: Process (uid 1010040 pid 5207) has been registered before, skip identity creation.
     05-23 12:33:00.648   788   802 I sdv_gateway: Registered identity successfully for service bundle: SdvCarMonitorTestApp from package com.android.testapp.sdvcarmonitor
     05-23 12:33:00.650  5207  5349 I libsdvgatewayclient: loopNotificationDispatcher started
-    05-23 12:33:00.650  5207  5207 I libsdvgatewayclient: Bind process to RPC network handle: 437197393933 during init
     05-23 12:33:00.653  5207  5207 I libsdvgatewayclient: createRpcCredentials rootCertsPem: 570
     05-23 12:33:00.656  5207  5207 I libsdvgatewayclient: Registered service unit, name = tire-pressure
     05-23 12:33:00.657  5207  5207 I libsdvgatewayclient: Registered publication, id = 2
