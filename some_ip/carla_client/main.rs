@@ -14,7 +14,9 @@
 
 //! SDV Client of Carla simulator. Data is bridged across SOME/IP broker
 use anyhow::anyhow;
+use futures::channel::mpsc;
 use futures::stream;
+use futures::SinkExt;
 use futures_util::Stream;
 use futures_util::StreamExt;
 use log::error;
@@ -39,8 +41,10 @@ use sdv::mw::SubscribeOptions;
 use sdv::status::SdvResult;
 use sdv::status::SdvStatus;
 use sdv::status::SdvStatusCode;
+use sdv_remote_lock_proto::remotelock::LockAction;
+use sdv_remote_lock_proto::remotelock::LockCommand;
 use someip_messages_catalog::carla_gnss_pub::CarlaVehicleGnssData;
-use someip_messages_catalog::carla_rpc::CarlaCommand;
+use someip_messages_catalog::carla_rpc::CarlaCommand as CarlaCommandRpc;
 use someip_messages_catalog::carla_rpc::CarlaResponse;
 use someip_messages_catalog::carla_speed_pub::CarlaVehicleSpeed;
 use std::future;
@@ -59,7 +63,6 @@ const GOOGLEPLEX_LON: f64 = -122.085286;
 async fn main() -> anyhow::Result<()> {
     binder::ProcessState::start_thread_pool();
     sdv_comms::wait_for_agents()?;
-    sdv_tracing::init_tracing();
     sdv_log::init_logger(LOG_TAG)?;
 
     let args: Vec<String> = std::env::args().collect();
@@ -73,32 +76,30 @@ async fn main() -> anyhow::Result<()> {
         .build()
         .unwrap();
     let ctx = ContextRef::create(fqin);
+    let (tx1, rx) = mpsc::channel::<CarlaCommand>(10);
+    let tx2 = tx1.clone(); // mpsc sender clone, cheap
 
-    let job1 = tokio::task::spawn(async move { process_cli_to_carla_service(ctx).await });
-    info!("Started job1");
-    let job2 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
-    info!("Started job2");
-    let job3 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
-    info!("Started job3");
-    let job4 = if fake_data_mode {
+    let job1 = tokio::task::spawn(async move { send_cli_to_carla_command_queue(tx1).await });
+    let job2 = tokio::task::spawn(async move { send_pub_to_carla_command_queue(ctx, tx2).await });
+    let job3 = tokio::task::spawn(async move { process_carla_command_queue_to_rpc(ctx, rx).await });
+    let job4 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
+    let job5 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
+    let job6 = if fake_data_mode {
         println!("Starting in fake data mode: client will also publish fake data.");
         tokio::task::spawn(async move { send_fake_gnss_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
-    info!("Started job4");
-    let job5 = if fake_data_mode {
+    let job7 = if fake_data_mode {
         tokio::task::spawn(async move { send_fake_rpm_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
-    info!("Started job5");
-    let job6 = if fake_data_mode {
+    let job8 = if fake_data_mode {
         tokio::task::spawn(async move { send_fake_speed_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
-    info!("Started job6");
 
     tokio::select! {
         val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
@@ -107,6 +108,8 @@ async fn main() -> anyhow::Result<()> {
         val = job4 => error!("job4 unexpectedly completed with: {:?}", val),
         val = job5 => error!("job5 unexpectedly completed with: {:?}", val),
         val = job6 => error!("job6 unexpectedly completed with: {:?}", val),
+        val = job7 => error!("job7 unexpectedly completed with: {:?}", val),
+        val = job8 => error!("job8 unexpectedly completed with: {:?}", val),
     }
     Ok(())
 }
@@ -161,7 +164,7 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     )
     .await?;
 
-    let mut rpm_value: u32 = 1000;
+    let mut rpm_value: u64 = 1000;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
     loop {
@@ -188,7 +191,7 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     )
     .await?;
 
-    let mut speed_value: u32 = 0;
+    let mut speed_value: u64 = 0;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
     loop {
@@ -196,7 +199,7 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
 
         let data = VehicleSpeed {
             speed: speed_value,
-            precise_speed: speed_value as f32,
+            precise_speed: speed_value as f64,
             ..Default::default()
         };
         publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
@@ -211,46 +214,82 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
 }
 
 #[allow(dead_code)]
-#[derive(Debug)]
-struct CarlaCLICommand(&'static str, u32); /* (name,command_id) */
-const CARLA_COMMANDS: [CarlaCLICommand; 2] =
-    [CarlaCLICommand("toggle_fog", 0), CarlaCLICommand("toggle_all_doors_opened_closed", 1)];
+#[derive(Debug, Clone, Copy)]
+struct CarlaCommand(&'static str, u32); /* (name,command_id) */
+const CARLA_COMMANDS: [CarlaCommand; 4] = [
+    CarlaCommand("toggle_fog", 0),
+    CarlaCommand("toggle_all_doors_opened_closed", 1),
+    CarlaCommand("lock_command_lock", 2),
+    CarlaCommand("lock_command_unlock", 3),
+];
+impl CarlaCommand {
+    fn from_command_id(command_id: u32) -> anyhow::Result<CarlaCommand> {
+        CARLA_COMMANDS
+            .iter()
+            .find(|c| c.1 == command_id)
+            .ok_or_else(|| anyhow!("Not a valid command. Try again."))
+            .copied()
+    }
+}
 
-async fn process_cli_to_carla_service(ctx: ContextRef) -> anyhow::Result<()> {
-    let carla_client = get_carla_client(ctx).await?;
-
+async fn send_cli_to_carla_command_queue(mut tx: mpsc::Sender<CarlaCommand>) -> anyhow::Result<()> {
     loop {
-        let command_id = tokio::task::spawn_blocking(|| {
+        let command = tokio::task::spawn_blocking(|| {
             let stdin = io::stdin();
             println!("CARLA sim CLI. Input command ID and press [Enter].");
             println!("Available commands: {:#?}", CARLA_COMMANDS);
             let mut buffer = String::new();
             stdin.read_line(&mut buffer)?;
             let command_id = str::parse::<u32>(buffer.trim())?;
-            if !CARLA_COMMANDS.into_iter().any(|c| c.1 == command_id) {
-                Err(anyhow!("Not a valid command. Try again."))
-            } else {
-                Ok(command_id)
-            }
+            CarlaCommand::from_command_id(command_id)
         })
         .await
         .unwrap();
-        let command_id = if let Ok(c) = command_id {
+        let command = if let Ok(c) = command {
             c
         } else {
-            println!("Bad input: {:?}. Try again.", command_id);
             continue;
         };
-        let res = send_carla_command(&carla_client, command_id).await;
-        println!("Result of command_id = {}: {:?}", command_id, res);
+        tx.send(command).await?;
     }
 }
+async fn send_pub_to_carla_command_queue(
+    ctx: ContextRef,
+    mut rx: mpsc::Sender<CarlaCommand>,
+) -> anyhow::Result<()> {
+    let lock_action_stream = get_topic_stream::<LockCommand>(ctx, "cloud-lock-command").await?;
+    println!("Starting to collect LockAction publication. use 'adb logcat | grep carla_lock_action' to observe.");
+    lock_action_stream
+        .for_each(move |a| {
+            info!("carla_lock_action: {a:?}");
+            match a.unwrap_or(LockCommand::default()).action.enum_value_or_default() {
+                LockAction::LOCK => Some(CARLA_COMMANDS[2]),
+                LockAction::UNLOCK => Some(CARLA_COMMANDS[3]),
+                _ => None,
+            }
+            .inspect(|c| {
+                rx.try_send(*c).expect("A carla command buffer of 10 should be plenty");
+            });
+            future::ready(())
+        })
+        .await;
+    Ok(())
+}
 
-async fn send_carla_command(client: &Client, command_id: u32) -> anyhow::Result<CarlaResponse> {
-    let payload = CarlaCommand { command_id, ..CarlaCommand::default() };
-    let payload = payload.write_to_bytes()?;
-    let response = client.unary_call("RequestGeneric", &payload).await?;
-    CarlaResponse::parse_from_bytes(&response)?.pipe(Ok)
+async fn process_carla_command_queue_to_rpc(
+    ctx: ContextRef,
+    mut rx: mpsc::Receiver<CarlaCommand>,
+) -> anyhow::Result<()> {
+    let carla_client = get_carla_client(ctx).await?;
+    info!("Found and connected to carla(someip) server");
+    while let Ok(command) = rx.recv().await {
+        let command_id = command.1;
+        let payload = CarlaCommandRpc { command_id, ..CarlaCommandRpc::default() };
+        let payload = payload.write_to_bytes()?;
+        let response = carla_client.unary_call("RequestGeneric", &payload).await?;
+        CarlaResponse::parse_from_bytes(&response)?;
+    }
+    Err(anyhow!("Carla command channel closed unexpectedly"))
 }
 
 async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
