@@ -22,10 +22,6 @@ import "google/protobuf/empty.proto";
 // The max supported size for this message is 1,000 bytes.
 // This is the number of bytes that will always be sent in each DT message
 message RawBytesPayload {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 500
-  };
   bytes payload = 1 [ (.sdv.vsidl.v1.variable_type_max_size) = 1000 ];
 }
 

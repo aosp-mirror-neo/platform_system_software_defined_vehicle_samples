@@ -22,10 +22,13 @@ service_bundle {
 
     server {
         service: "Cuj23SdvInterface"
+        channel: "cuj23-sdv-interface"
     }
 
     publisher {
         message: "Cuj23SdvPayload"
+        topic: "cuj23-sdv-payload"
+        capacity: 30
     }
 }
 
@@ -35,9 +38,11 @@ service_bundle {
 
     client {
         service: "com.android.sdv.someip.Cuj23SomeIpInterface"
+        channel: "cuj23-some-ip-interface"
     }
 
     subscriber {
         message: "com.android.sdv.someip.Cuj23SomeIpPayload"
+        topic: "cuj23-some-ip-payload"
     }
 }

@@ -16,30 +16,9 @@ syntax = "proto3";
 package com.android.sdv.sample.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
-enum LoadOption {
-  START_COUNTER = 0;
-  LOAD = 1;
-}
-
 message CounterLoad {
-  option (.sdv.vsidl.v1.publication) = {
-    instances_enum : "LoadOption"
-    message_count : 8
-    model : SINGLE_PUB
-  };
-
   uint32 interval = 1;
   uint32 counter = 2;
 }
 
-enum OverflowOption {
-  OVERFLOW = 0;
-}
-
-message Overflow {
-  option (.sdv.vsidl.v1.publication) = {
-    instances_enum : "OverflowOption"
-    message_count : 10
-    model : SINGLE_PUB
-  };
-}
+message Overflow {}

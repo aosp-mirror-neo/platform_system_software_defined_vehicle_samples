@@ -20,12 +20,12 @@ sdv_service_bundle {
     name: "RobustnessChecker"
 
     subscriber {
-        type: "com.android.sdv.sample.foo.FooMessage"
-
-        instance: "SOMEIP"
+        message: "com.android.sdv.sample.foo.FooMessage"
+        topic: "someip"
     }
 
     server {
         service: "com.android.sdv.someip.RobustnessServer"
+        channel: "robustness-server"
     }
 }

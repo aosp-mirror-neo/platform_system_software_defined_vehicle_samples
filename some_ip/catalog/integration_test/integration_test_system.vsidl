@@ -21,16 +21,18 @@ service_bundle {
 
     publisher {
       message: "CounterLoad"
-      channel: "START_COUNTER"
+      topic: "counter-load-start-counter"
+      capacity: 10
     }
 
     subscriber {
       message: "CounterLoad"
-      channel: "LOAD"
+      topic: "counter-load-load"
     }
 
     subscriber {
       message: "Overflow"
+      topic: "overflow"
     }
 }
 
@@ -38,5 +40,6 @@ service_bundle {
     name: "HeyServiceClient"
     client {
       service: "com.android.sdv.someip.HeyInterface"
+      channel: "hey-interface"
     }
 }

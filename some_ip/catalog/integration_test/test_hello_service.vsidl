@@ -20,5 +20,6 @@ service_bundle {
   name: "SdvIntegrationTestServer"
   server {
     service: "TestHello"
+    channel: "test-hello"
   }
 }

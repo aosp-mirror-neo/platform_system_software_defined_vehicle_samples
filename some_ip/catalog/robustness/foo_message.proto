@@ -22,17 +22,7 @@ package com.android.sdv.sample.foo;
 import "sdv/vsidl/v1/annotations.proto";
 import "google/protobuf/empty.proto";
 
-enum MessageSource {
-  SOMEIP = 0;
-};
-
 message FooMessage {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 50
-    instances_enum : "MessageSource"
-  };
-
   uint32 value = 1;
   // Optional field with the limit size to 1Mb.
   optional bytes load = 2 [ (.sdv.vsidl.v1.variable_type_max_size) = 1000000 ];

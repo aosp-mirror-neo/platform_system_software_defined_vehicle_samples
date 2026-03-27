@@ -17,19 +17,6 @@ syntax = "proto3";
 package com.android.sdv.sample.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
-enum Location {
-  FRONT_LEFT = 0;
-  FRONT_RIGHT = 1;
-  REAR_LEFT = 2;
-  REAR_RIGHT = 3;
-}
-
 message SomeIpTirePressure {
-  option (.sdv.vsidl.v1.publication) = {
-    instances_enum : "Location"
-    message_count : 8
-    model : SINGLE_PUB
-  };
-
   uint32 pressure = 1;
 }

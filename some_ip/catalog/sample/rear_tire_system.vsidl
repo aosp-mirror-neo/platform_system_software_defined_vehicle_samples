@@ -20,18 +20,20 @@ service_bundle {
     name: "RearTireService"
     publisher {
       message: "SomeIpTirePressure"
-      channel: "REAR_LEFT"
+      topic: "some-ip-tire-pressure-rear-left"
+      capacity: 10
     }
     publisher {
       message: "SomeIpCompositeTirePressure"
-      channel: "REAR_LEFT"
+      topic: "some-ip-composite-tire-pressure-rear-left"
+      capacity: 10
     }
     subscriber {
       message: "SomeIpTirePressure"
-      channel: "REAR_RIGHT"
+      topic: "some-ip-tire-pressure-rear-right"
     }
     subscriber {
       message: "SomeIpCompositeTirePressure"
-      channel: "REAR_RIGHT"
+      topic: "some-ip-composite-tire-pressure-rear-right"
     }
 }

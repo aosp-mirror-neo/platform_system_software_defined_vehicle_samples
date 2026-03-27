@@ -17,11 +17,6 @@ package com.android.sdv.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
 message Temperature {
-  option (.sdv.vsidl.v1.publication) = {
-    message_count : 10
-    model : MULTI_PUB
-  };
-
   uint32 publisher_id = 1;
   float temperature = 2;
 }

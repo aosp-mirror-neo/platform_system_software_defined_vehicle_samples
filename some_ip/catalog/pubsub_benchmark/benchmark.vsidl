@@ -23,57 +23,81 @@ service_bundle {
 
     subscriber {
         message: "com.android.sdv.someip.RawBytesPayload"
+        topic: "raw-bytes-payload"
     }
 
     subscriber {
         message: "com.android.sdv.someip.DeepNestedStruct"
+        topic: "deep-nested-struct"
     }
 
     subscriber {
         message: "com.android.sdv.someip.SinglePrimitiveField"
+        topic: "single-primitive-field"
     }
 
     subscriber {
         message: "com.android.sdv.someip.SeveralPrimitiveFields"
+        topic: "several-primitive-fields"
     }
 
     subscriber {
         message: "com.android.sdv.someip.MultiplePrimitiveFields"
+        topic: "multiple-primitive-fields"
     }
 
     subscriber {
         message: "com.android.sdv.someip.MixedFieldsSmall"
+        topic: "mixed-fields-small"
     }
 
     subscriber {
         message: "com.android.sdv.someip.MixedFieldsMedium"
+        topic: "mixed-fields-medium"
     }
 
     subscriber {
         message: "com.android.sdv.someip.MixedFieldsLarge"
+        topic: "mixed-fields-large"
     }
 
     subscriber {
         message: "com.android.sdv.someip.MixedFieldsHuge"
+        topic: "mixed-fields-huge"
     }
 
     subscriber {
       message: "com.android.sdv.someip.WheelDirectionTimestamped"
+      topic: "wheel-direction-timestamped-front-right"
+      topic: "wheel-direction-timestamped-front-left"
+      topic: "wheel-direction-timestamped-rear-right"
+      topic: "wheel-direction-timestamped-rear-left"
+
     }
 
     subscriber {
       message: "com.android.sdv.someip.WheelSpeedTimestamped"
+      topic: "wheel-speed-timestamped-front-right"
+      topic: "wheel-speed-timestamped-front-left"
+      topic: "wheel-speed-timestamped-rear-right"
+      topic: "wheel-speed-timestamped-rear-left"
     }
 
     subscriber {
       message: "com.android.sdv.someip.WheelTopTimestamped"
+      topic: "wheel-top-timestamped-front-right"
+      topic: "wheel-top-timestamped-front-left"
+      topic: "wheel-top-timestamped-rear-right"
+      topic: "wheel-top-timestamped-rear-left"
     }
 
     subscriber {
       message: "com.android.sdv.someip.CombinedWheelMessage"
+      topic: "combined-wheel-message"
     }
 
     client {
         service: "com.android.sdv.someip.BenchmarkInterface"
+        channel: "benchmark-interface"
     }
 }

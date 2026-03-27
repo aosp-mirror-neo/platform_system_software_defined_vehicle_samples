@@ -21,133 +21,203 @@ service_bundle {
 
     publisher {
       message: "SideMirrorPosition"
+      topic: "side-mirror-position-left"
+      capacity: 10
+    }
+
+    publisher {
+      message: "SideMirrorPosition"
+      topic: "side-mirror-position-right"
+      capacity: 10
     }
 
     publisher {
       message: "FirstPart"
+      topic: "first-part"
+      capacity: 8
     }
 
     publisher {
       message: "SecondPart"
+      topic: "second-part"
+      capacity: 8
     }
 
     publisher {
       message: "com.android.sdv.sample.someip.CounterLoad"
-      channel: "LOAD"
+      topic: "counter-load-load"
+      capacity: 8
     }
 
     publisher {
       message: "com.android.sdv.sample.someip.Overflow"
+      topic: "overflow"
+      capacity: 10
     }
 
     publisher {
       message: "com.android.sdv.sample.someip.SomeIpTirePressure"
-      channel: "REAR_RIGHT"
+      topic: "some-ip-tire-pressure-rear-right"
+      capacity: 8
     }
 
     publisher {
       message: "com.android.sdv.sample.someip.SomeIpCompositeTirePressure"
-      channel: "REAR_RIGHT"
+      topic: "some-ip-composite-tire-pressure-rear-right"
+      capacity: 8
     }
 
     publisher {
       message: "com.android.sdv.sample.someip.Cuj26SomeIpPayload"
+      topic: "cuj26-some-ip-payload"
+      capacity: 30
     }
 
     publisher {
       message: "Cuj23SomeIpPayload"
+      topic: "cuj23-some-ip-payload"
+      capacity: 30
     }
 
     publisher {
       message: "SeveralPrimitiveFields"
+      topic: "several-primitive-fields"
+      capacity: 500
     }
 
     publisher {
       message: "MultiplePrimitiveFields"
+      topic: "multiple-primitive-fields"
+      capacity: 400
     }
 
     publisher {
       message: "MixedFieldsSmall"
+      topic: "mixed-fields-small"
+      capacity: 200
     }
 
     publisher {
       message: "MixedFieldsMedium"
+      topic: "mixed-fields-medium"
+      capacity: 100
     }
 
     publisher {
       message: "MixedFieldsLarge"
+      topic: "mixed-fields-large"
+      capacity: 50
     }
 
     publisher {
       message: "MixedFieldsHuge"
+      topic: "mixed-fields-huge"
+      capacity: 50
     }
 
     publisher {
       message: "RawBytesPayload"
+      topic: "raw-bytes-payload"
+      capacity: 500
     }
 
     publisher {
       message: "SinglePrimitiveField"
+      topic: "single-primitive-field"
+      capacity: 500
     }
 
     publisher {
       message: "ObjectSensor"
+      topic: "object-sensor"
+      capacity: 8
     }
 
     publisher {
       message: "DeepNestedStruct"
+      topic: "deep-nested-struct"
+      capacity: 8
     }
 
     publisher {
       message: "MessageOne"
+      topic: "message-one"
+      capacity: 10
     }
 
     publisher {
       message: "WheelDirectionTimestamped"
+      topic: "wheel-direction-timestamped-front-right"
+      topic: "wheel-direction-timestamped-front-left"
+      topic: "wheel-direction-timestamped-rear-right"
+      topic: "wheel-direction-timestamped-rear-left"
+      capacity: 500
     }
 
     publisher {
       message: "WheelSpeedTimestamped"
+      topic: "wheel-speed-timestamped-front-right"
+      topic: "wheel-speed-timestamped-front-left"
+      topic: "wheel-speed-timestamped-rear-right"
+      topic: "wheel-speed-timestamped-rear-left"
+      capacity: 500
     }
 
     publisher {
       message: "WheelTopTimestamped"
+      topic: "wheel-top-timestamped-front-right"
+      topic: "wheel-top-timestamped-front-left"
+      topic: "wheel-top-timestamped-rear-right"
+      topic: "wheel-top-timestamped-rear-left"
+      capacity: 500
     }
 
     publisher {
       message: "CombinedWheelMessage"
+      topic: "combined-wheel-message"
+      capacity: 500
     }
 
     publisher {
       message: "CarlaVehicleSpeed"
+      topic: "carla-vehicle-speed"
+      capacity: 6
     }
 
     publisher {
       message: "CarlaVehicleGnssData"
+      topic: "carla-vehicle-gnss-data"
+      capacity: 6
     }
 
     publisher {
-      type: "com.android.sdv.sample.foo.FooMessage"
-      instance: "SOMEIP"
+      message: "com.android.sdv.sample.foo.FooMessage"
+      topic: "someip"
+      capacity: 50
     }
 
     server {
       service: "BenchmarkInterface"
+      channel: "benchmark-interface"
     }
 
     server {
       service: "Cuj23SomeIpInterface"
+      channel: "cuj23-some-ip-interface"
     }
 
     server {
       service: "HeyInterface"
+      channel: "hey-interface"
     }
 
     server {
       service: "HelloInterface"
+      channel: "hello-interface"
     }
 
     server {
       service: "CarlaService"
+      channel: "carla-service"
     }
 }
