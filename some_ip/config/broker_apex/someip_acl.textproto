@@ -164,11 +164,6 @@ publisher {
 }
 
 publisher {
-  message: "com.android.sdv.someip.CarlaVehicleSpeed"
-  topic: "com-android-sdv-someip-carla-vehicle-speed-unique"
-}
-
-publisher {
   message: "com.android.sdv.sample.foo.FooMessage"
   topic: "com-android-sdv-sample-foo-foo-message-someip"
 }
@@ -182,6 +177,13 @@ publisher {
   message: "com.sdv.google.display_safety.VehicleSpeed"
   topic: "com-sdv-google-display-safety-vehicle-speed-vehicle-speed-ext"
 }
+
+publisher {
+  message: "com.android.sdv.someip.CarlaVehicleSpeed"
+  topic: "com-sdv-carla-vehicle-speed"
+}
+
+server { service: "com.android.sdv.someip.CarlaService" channel: "com-sdv-carla-generic-command" }
 
 server {
   service: "com.android.sdv.someip.BenchmarkInterface"
@@ -201,11 +203,6 @@ server {
 server {
   service: "com.android.sdv.someip.HelloInterface"
   channel: "com-android-sdv-someip-hello-interface"
-}
-
-server {
-  service: "com.android.sdv.someip.CarlaService"
-  channel: "com-android-sdv-someip-carla-service"
 }
 
 subscriber {
@@ -255,15 +252,8 @@ service_units { name: "com-android-sdv-sample-foo-foo-message-someip" acl_names:
 # `com.sdv.google.display_safety` package
 acls { name: "VehicleDataClients" include: "com.sdv.google.display_safety.*" }
 
-# Service Unit ACL Policy
-acls { name: "CarlaClients" include: "com.android.sdv.sample.someip.CarlaSomeipClient" }
-
 # ACLs for Unit Types owned by SOME/IP broker and used in integration tests
 # and/or samples
-
-service_units { name: "com-sdv-carla-generic-command" acl_names: "CarlaClients" }
-
-service_units { name: "com-sdv-carla-vehicle-speed" acl_names: "CarlaClients" }
 
 service_units {
   name: "com-sdv-google-display-safety-current-gear-current-gear-ext"

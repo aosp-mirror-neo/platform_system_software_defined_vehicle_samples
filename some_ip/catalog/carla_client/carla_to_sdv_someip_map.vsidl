@@ -24,7 +24,13 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
       instance_id: 0x1
-      sdv_service_unit_parameterization {key: 0 value: "com-sdv-carla-vehicle-speed"}
+      sdv_topic_parameterization {
+        key: 0
+        value {
+          topic: "com-sdv-carla-vehicle-speed"
+          capacity: 6
+        }
+      }
       sdv_service_unit_parameterization {key: 1 value: "com-sdv-carla-generic-command"}
     }
     instance_impl {
@@ -37,7 +43,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "CarlaVehicleSpeed"
           }
-          service_unit: 0
+          topic: 0
           type_definition {
             length_field_size: ZERO
             field {

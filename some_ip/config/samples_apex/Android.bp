@@ -92,6 +92,8 @@ apex {
         "com.android.sdv.sample.someip.service_bundle_cuj23_foo_permissions.textproto",
         // Permissions for ByteForwardingConsumer
         "com.android.sdv.sample.someip.byte_forwarding_consumer_permissions.textproto",
+        // Permissions for CarlaSomeipClient
+        "com.android.sdv.sample.someip.carla_client_permissions.textproto",
     ],
     // Setting the security contexts to files in this APEX bundle.
     file_contexts: "apex_file_contexts",
@@ -265,6 +267,15 @@ prebuilt_etc {
     name: "com.android.sdv.sample.someip.byte_forwarding_consumer_permissions.textproto",
     src: "byte_forwarding_consumer_permissions.textproto",
     filename: "byte_forwarding_consumer_permissions.textproto",
+    installable: false,
+    visibility: ["//visibility:private"],
+}
+
+// File with the Permissions policy of service bundle is stored in the apex.
+prebuilt_etc {
+    name: "com.android.sdv.sample.someip.carla_client_permissions.textproto",
+    src: "carla_client_permissions.textproto",
+    filename: "carla_client_permissions.textproto",
     installable: false,
     visibility: ["//visibility:private"],
 }
