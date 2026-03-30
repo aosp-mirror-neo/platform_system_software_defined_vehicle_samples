@@ -24,4 +24,7 @@ subscriber {
   topic: "carla-vehicle-gnss-data"
 }
 
-publisher { message: "com.android.sdv.someip.CarlaVehicleGnssData" topic: "fake-gnss-data" }
+publisher {
+  message: "com.android.sdv.someip.CarlaVehicleGnssData"
+  topic: "carla-vehicle-gnss-data"
+}

@@ -47,6 +47,7 @@ use std::io;
 use std::time::Duration;
 use tap::Pipe;
 
+const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
 const LOG_TAG: &str = "someip_carla_client";
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
@@ -57,6 +58,9 @@ async fn main() -> anyhow::Result<()> {
     sdv_comms::wait_for_agents()?;
     sdv_tracing::init_tracing();
     sdv_log::init_logger(LOG_TAG)?;
+
+    let args: Vec<String> = std::env::args().collect();
+    let fake_data_mode = args.iter().any(|arg| arg == "--fake-data-mode");
 
     let fqin = ServiceFqin::builder()
         .sdv_vm_name("ignored")
@@ -69,8 +73,13 @@ async fn main() -> anyhow::Result<()> {
 
     let job1 = tokio::task::spawn(async move { process_cli_to_carla_service(ctx).await });
     let job2 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
-    let job3 = tokio::task::spawn(async move { send_fake_gnss_data(ctx).await });
-    let job4 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
+    let job3 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
+    let job4 = if fake_data_mode {
+        println!("Starting in fake data mode: client will also publish fake data.");
+        tokio::task::spawn(async move { send_fake_gnss_data(ctx).await })
+    } else {
+        tokio::task::spawn(future::pending())
+    };
 
     tokio::select! {
         val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
@@ -82,8 +91,7 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
-    let gnss_data =
-        get_topic_stream::<CarlaVehicleGnssData>(ctx, "carla-vehicle-gnss-data").await?;
+    let gnss_data = get_topic_stream::<CarlaVehicleGnssData>(ctx, CARLA_GNSS_DATA_TOPIC).await?;
     println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe.");
     gnss_data
         .for_each(async |s| {
@@ -102,7 +110,7 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
 
     let publisher = create_publisher(
         &mw_comms,
-        &PublisherDescriptorFull::<CarlaVehicleGnssData>::new("fake-gnss-data"),
+        &PublisherDescriptorFull::<CarlaVehicleGnssData>::new(CARLA_GNSS_DATA_TOPIC),
     )
     .await?;
 
@@ -110,7 +118,6 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     let mut longitude = GOOGLEPLEX_LON;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
-
     loop {
         interval.tick().await;
 
