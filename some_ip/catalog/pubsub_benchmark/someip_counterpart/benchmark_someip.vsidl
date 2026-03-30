@@ -23,77 +23,115 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
       instance_id: 0x1000
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-benchmark-interface"}
-      sdv_service_unit_parameterization {key: 1 value: "com-android-sdv-someip-raw-bytes-payload-unique"}
-      sdv_service_unit_parameterization {key: 2 value: "com-android-sdv-someip-deep-nested-struct-unique"}
+      sdv_service_unit_parameterization {key: 1 value: "benchmark-interface"}
+      sdv_topic_parameterization {key: 1 value { topic: "raw-bytes-payload" capacity: 500 } }
+      sdv_topic_parameterization {key: 2 value { topic: "deep-nested-struct" capacity: 8 } }
       # SinglePrimitiveField
-      sdv_service_unit_parameterization {key: 3 value: "com-android-sdv-someip-single-primitive-field-unique"}
+      sdv_topic_parameterization {key: 3 value { topic: "single-primitive-field" capacity: 500 } }
       # SeveralPrimitiveFields
-      sdv_service_unit_parameterization {key: 4 value: "com-android-sdv-someip-several-primitive-fields-unique"}
+      sdv_topic_parameterization {key: 4 value { topic: "several-primitive-fields" capacity: 500 } }
       # MultiplePrimitiveFields
-      sdv_service_unit_parameterization {key: 5 value: "com-android-sdv-someip-multiple-primitive-fields-unique"}
+      sdv_topic_parameterization {key: 5 value { topic: "multiple-primitive-fields" capacity: 400 } }
       # MixedFieldsSmall
-      sdv_service_unit_parameterization {key: 6 value: "com-android-sdv-someip-mixed-fields-small-unique"}
+      sdv_topic_parameterization {key: 6 value { topic: "mixed-fields-small" capacity: 200 } }
       # MixedFieldsMedium
-      sdv_service_unit_parameterization {key: 7 value: "com-android-sdv-someip-mixed-fields-medium-unique"}
+      sdv_topic_parameterization {key: 7 value { topic: "mixed-fields-medium" capacity: 100 } }
       # MixedFieldsLarge
-      sdv_service_unit_parameterization {key: 8 value: "com-android-sdv-someip-mixed-fields-large-unique"}
+      sdv_topic_parameterization {key: 8 value { topic: "mixed-fields-large" capacity: 50 } }
       # MixedFieldsHuge
-      sdv_service_unit_parameterization {key: 9 value: "com-android-sdv-someip-mixed-fields-huge-unique"}
+      sdv_topic_parameterization {key: 9 value { topic: "mixed-fields-huge" capacity: 50 } }
 
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 13
-        value: "com-android-sdv-someip-wheel-direction-timestamped-front-right"
+        value {
+          topic: "wheel-direction-timestamped-front-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 14
-        value: "com-android-sdv-someip-wheel-direction-timestamped-front-left"
+        value {
+          topic: "wheel-direction-timestamped-front-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 15
-        value: "com-android-sdv-someip-wheel-direction-timestamped-rear-right"
+        value {
+          topic: "wheel-direction-timestamped-rear-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 16
-        value: "com-android-sdv-someip-wheel-direction-timestamped-rear-left"
+        value {
+          topic: "wheel-direction-timestamped-rear-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 17
-        value: "com-android-sdv-someip-wheel-speed-timestamped-front-right"
+        value {
+          topic: "wheel-speed-timestamped-front-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 18
-        value: "com-android-sdv-someip-wheel-speed-timestamped-front-left"
+        value {
+          topic: "wheel-speed-timestamped-front-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 19
-        value: "com-android-sdv-someip-wheel-speed-timestamped-rear-right"
+        value {
+          topic: "wheel-speed-timestamped-rear-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 20
-        value: "com-android-sdv-someip-wheel-speed-timestamped-rear-left"
+        value {
+          topic: "wheel-speed-timestamped-rear-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 21
-        value: "com-android-sdv-someip-wheel-top-timestamped-front-right"
+        value {
+          topic: "wheel-top-timestamped-front-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 22
-        value: "com-android-sdv-someip-wheel-top-timestamped-front-left"
+        value {
+          topic: "wheel-top-timestamped-front-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 23
-        value: "com-android-sdv-someip-wheel-top-timestamped-rear-right"
+        value {
+          topic: "wheel-top-timestamped-rear-right"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 24
-        value: "com-android-sdv-someip-wheel-top-timestamped-rear-left"
+        value {
+          topic: "wheel-top-timestamped-rear-left"
+          capacity: 500
+        }
       }
-      sdv_service_unit_parameterization {
+      sdv_topic_parameterization {
         key: 25
-        value: "com-android-sdv-someip-combined-wheel-message-unique"
+        value {
+          topic: "combined-wheel-message"
+          capacity: 500
+        }
       }
-
     }
     instance_impl {
       offered_interface {
@@ -102,7 +140,7 @@ some_ip_mapping {
           service_bundle_name: "SomeIpBroker"
           type_name: "BenchmarkInterface"
         }
-        service_unit: 0
+        service_unit: 1
         method {
           procedure: "StartSimpleOutflowTest"
           method_id: 5000
@@ -601,7 +639,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "RawBytesPayload"
           }
-          service_unit: 1
+          topic: 1
           type_definition {
             length_field_size: ZERO
             field {
@@ -627,7 +665,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "DeepNestedStruct"
           }
-          service_unit: 2
+          topic: 2
           type_definition {
               field {
                 field_name: "data"
@@ -1004,7 +1042,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "SinglePrimitiveField"
           }
-          service_unit: 3 # "com-android-sdv-someip-single-primitive-field-unique"
+          topic: 3 # "single-primitive-field"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1025,7 +1063,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "SeveralPrimitiveFields"
           }
-          service_unit: 4 # "com-android-sdv-someip-several-primitive-fields-unique"
+          topic: 4 # "several-primitive-fields"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1062,7 +1100,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MultiplePrimitiveFields"
           }
-          service_unit: 5 # "com-android-sdv-someip-multiple-primitive-fields-unique"
+          topic: 5 # "multiple-primitive-fields"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1127,7 +1165,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MixedFieldsSmall"
           }
-          service_unit: 6 # "com-android-sdv-someip-mixed-fields-small-unique"
+          topic: 6 # "mixed-fields-small"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1173,7 +1211,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MixedFieldsMedium"
           }
-          service_unit: 7 # "com-android-sdv-someip-mixed-fields-medium-unique"
+          topic: 7 # "mixed-fields-medium"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1228,7 +1266,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MixedFieldsLarge"
           }
-          service_unit: 8 # "com-android-sdv-someip-mixed-fields-large-unique"
+          topic: 8 # "mixed-fields-large"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1292,7 +1330,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MixedFieldsHuge"
           }
-          service_unit: 9 # "com-android-sdv-someip-mixed-fields-huge-unique"
+          topic: 9 # "mixed-fields-huge"
           type_definition {
             length_field_size: ZERO
             field {
@@ -1584,7 +1622,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelDirectionTimestamped"
             }
-            service_unit: 13
+            topic: 13
             field_name_mapping {
               key: "wheelDirectionFR"
               value: "value"
@@ -1604,7 +1642,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelDirectionTimestamped"
             }
-            service_unit: 14
+            topic: 14
             field_name_mapping {
               key: "wheelDirectionFL"
               value: "value"
@@ -1624,7 +1662,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelDirectionTimestamped"
             }
-            service_unit: 15
+            topic: 15
             field_name_mapping {
               key: "wheelDirectionRR"
               value: "value"
@@ -1644,7 +1682,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelDirectionTimestamped"
             }
-            service_unit: 16
+            topic: 16
             field_name_mapping {
               key: "wheelDirectionRL"
               value: "value"
@@ -1664,7 +1702,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelSpeedTimestamped"
             }
-            service_unit: 17
+            topic: 17
             field_name_mapping {
               key: "wheelSpeedFR"
               value: "value"
@@ -1684,7 +1722,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelSpeedTimestamped"
             }
-            service_unit: 18
+            topic: 18
             field_name_mapping {
               key: "wheelSpeedFL"
               value: "value"
@@ -1704,7 +1742,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelSpeedTimestamped"
             }
-            service_unit: 19
+            topic: 19
             field_name_mapping {
               key: "wheelSpeedRR"
               value: "value"
@@ -1724,7 +1762,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelSpeedTimestamped"
             }
-            service_unit: 20
+            topic: 20
             field_name_mapping {
               key: "wheelSpeedRL"
               value: "value"
@@ -1744,7 +1782,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelTopTimestamped"
             }
-            service_unit: 21
+            topic: 21
             field_name_mapping {
               key: "wheelTopFR"
               value: "value"
@@ -1764,7 +1802,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelTopTimestamped"
             }
-            service_unit: 22
+            topic: 22
             field_name_mapping {
               key: "wheelTopFL"
               value: "value"
@@ -1784,7 +1822,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelTopTimestamped"
             }
-            service_unit: 23
+            topic: 23
             field_name_mapping {
               key: "wheelTopRR"
               value: "value"
@@ -1804,7 +1842,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "WheelTopTimestamped"
             }
-            service_unit: 24
+            topic: 24
             field_name_mapping {
               key: "wheelTopRL"
               value: "value"
@@ -1831,7 +1869,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "CombinedWheelMessage"
           }
-          service_unit: 25
+          topic: 25
           type_definition {
             length_field_size: ZERO
             field { field_name: "wheelDirectionFRValueState" field_type { someip_primitive: UINT8 } }

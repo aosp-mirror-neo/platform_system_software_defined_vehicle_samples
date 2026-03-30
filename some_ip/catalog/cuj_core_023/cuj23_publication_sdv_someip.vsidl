@@ -26,26 +26,26 @@ some_ip_mapping {
     someip_service_id: 0x49
     version_major: 0x1
     version_minor: 0x0
-    offered_topic {
-      type_definition {
-        length_field_size: ZERO
-        field {
-          field_name: "value"
-          field_type { someip_primitive: UINT32 }
+    service_oriented_mapping {
+      publication_mapping {
+        offered_topic {
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "value"
+              field_type { someip_primitive: UINT32 }
+            }
+          }
+          simple_mapping {
+            group_id: 0x491
+            event_id: 54
+          }
+        }
+        topic_mapping {
+          topic: "cuj23-sdv-payload"
+          instance_id: 0x1
         }
       }
-      simple_mapping {
-        group_id: 0x491
-        event_id: 54
-      }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "ServiceBundleCuj23Foo"
-        service_unit_name: "com-android-sdv-sample-someip-cuj23-sdv-payload-unique"
-      }
-      instance_id: 0x1
     }
   }
 }

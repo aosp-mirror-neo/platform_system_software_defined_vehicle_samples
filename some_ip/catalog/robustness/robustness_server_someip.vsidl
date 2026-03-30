@@ -26,47 +26,47 @@ some_ip_mapping {
     someip_service_id: 0x89
     version_major: 0x1
     version_minor: 0x0
-    offered_interface {
-      method {
-        procedure: "DoubleNum"
-        method_id: 0x1224
-        request_payload_mapping {
-          length_field_size: ZERO
-          field {
-              field_name: "request"
-              field_type {
-                someip_struct {
-                  field {
-                    field_name: "value"
-                    field_type { someip_primitive: UINT32 }
+    service_oriented_mapping {
+      rpc_interface_mapping {
+        offered_interface {
+          method {
+            procedure: "DoubleNum"
+            method_id: 0x1224
+            request_payload_mapping {
+              length_field_size: ZERO
+              field {
+                  field_name: "request"
+                  field_type {
+                    someip_struct {
+                      field {
+                        field_name: "value"
+                        field_type { someip_primitive: UINT32 }
+                      }
+                    }
+                  }
+              }
+            }
+            response_payload_mapping {
+              length_field_size: ZERO
+              field {
+                field_name: "response"
+                field_type {
+                  someip_struct {
+                    field {
+                      field_name: "value"
+                      field_type { someip_primitive: UINT32 }
+                    }
                   }
                 }
               }
+            }
           }
         }
-        response_payload_mapping {
-          length_field_size: ZERO
-          field {
-              field_name: "response"
-              field_type {
-                someip_struct {
-                  field {
-                    field_name: "value"
-                    field_type { someip_primitive: UINT32 }
-                  }
-                }
-              }
-          }
+        rpc_channel_mapping {
+          channel: "robustness-server"
+          instance_id: 0x1
         }
       }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "RobustnessChecker"
-        service_unit_name: "com-android-sdv-someip-robustness-server"
-      }
-      instance_id: 0x1
     }
   }
 }

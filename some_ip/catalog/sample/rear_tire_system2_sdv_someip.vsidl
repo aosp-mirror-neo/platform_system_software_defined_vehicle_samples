@@ -26,38 +26,38 @@ some_ip_mapping {
     someip_service_id: 0x12
     version_major: 0x1
     version_minor: 0x0
-    offered_topic {
-      type_definition {
-        length_field_size: ZERO
-        field {
-          field_name: "outer_pressure"
-          field_type { someip_primitive: UINT32 }
-        }
-        field {
-          field_name: "nested_pressure"
-          field_type {
-            someip_struct {
-              length_field_size: ZERO
-              field {
-                field_name: "pressure"
-                field_type { someip_primitive: UINT32 }
+    service_oriented_mapping {
+      publication_mapping {
+        offered_topic {
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "outer_pressure"
+              field_type { someip_primitive: UINT32 }
+            }
+            field {
+              field_name: "nested_pressure"
+              field_type {
+                someip_struct {
+                  length_field_size: ZERO
+                  field {
+                    field_name: "pressure"
+                    field_type { someip_primitive: UINT32 }
+                  }
+                }
               }
             }
           }
+          simple_mapping {
+            group_id: 0x433
+            event_id: 0xB
+          }
+        }
+        topic_mapping {
+          topic: "some-ip-composite-tire-pressure-rear-left"
+          instance_id: 0x1
         }
       }
-      simple_mapping {
-        group_id: 0x433
-        event_id: 0xB
-      }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "RearTireService"
-        service_unit_name: "com-android-sdv-sample-someip-some-ip-composite-tire-pressure-rear-left"
-      }
-      instance_id: 0x1
     }
   }
 }

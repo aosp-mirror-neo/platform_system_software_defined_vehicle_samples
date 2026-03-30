@@ -23,7 +23,7 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
       instance_id: 0x1000
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-sample-foo-foo-message-someip"}
+      sdv_topic_parameterization {key: 1 value { topic: "someip" capacity: 50 }}
     }
     instance_impl {
       offered_event {
@@ -35,7 +35,7 @@ some_ip_mapping {
             service_bundle_name: "ServiceBundleFoo"
             type_name: "FooMessage"
           }
-          service_unit: 0
+          topic: 1
           type_definition {
             length_field_size: ZERO
             field {

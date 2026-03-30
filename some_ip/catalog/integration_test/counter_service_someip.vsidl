@@ -23,8 +23,8 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
         instance_id: 0x1000
-        sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-sample-someip-counter-load-load"}
-        sdv_service_unit_parameterization {key: 1 value: "com-android-sdv-sample-someip-overflow-overflow"}
+        sdv_topic_parameterization {key: 0 value { topic: "counter-load-load" capacity: 8 } }
+        sdv_topic_parameterization {key: 1 value { topic: "overflow" capacity: 10 } }
     }
     instance_impl {
       offered_event {
@@ -36,7 +36,7 @@ some_ip_mapping {
             service_bundle_name: "TestClient"
             type_name: "CounterLoad"
           }
-          service_unit: 0
+          topic: 0
           type_definition {
             length_field_size: ZERO
             field {
@@ -61,7 +61,7 @@ some_ip_mapping {
             service_bundle_name: "TestClient"
             type_name: "Overflow"
           }
-          service_unit: 1
+          topic: 1
         }
       }
     }

@@ -26,33 +26,33 @@ some_ip_mapping {
     someip_service_id: 0x13
     version_major: 0x1
     version_minor: 0x0
-    offered_topic {
-      type_definition {
-        length_field_size: ZERO
-        field {
-          field_name: "interval"
-          field_type { someip_primitive: UINT8 }
+    service_oriented_mapping {
+      publication_mapping {
+        offered_topic {
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "interval"
+              field_type { someip_primitive: UINT8 }
+            }
+            field {
+              field_name: "counter"
+              field_type { someip_primitive: UINT32 }
+            }
+          }
+          someip_ff_methods: true
         }
-        field {
-          field_name: "counter"
-          field_type { someip_primitive: UINT32 }
+        topic_mapping {
+          topic: "counter-load-start-counter"
+          instance_id: 0x1
+          fire_and_forget_method {
+            service_id: 0x3700
+            instance_id: 0x1000
+            version_major: 0x1
+            version_minor: 0x0
+            method_id: 0x1000
+          }
         }
-      }
-      someip_ff_methods: true
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "TestClient"
-        service_unit_name: "com-android-sdv-sample-someip-counter-load-start-counter"
-      }
-      instance_id: 0x1
-      fire_and_forget_method {
-        service_id: 0x3700
-        instance_id: 0x1000
-        version_major: 0x1
-        version_minor: 0x0
-        method_id: 0x1000
       }
     }
   }

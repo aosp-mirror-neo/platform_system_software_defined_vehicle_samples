@@ -23,7 +23,7 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
         instance_id: 0x1000
-        sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-hello-interface"}
+        sdv_service_unit_parameterization {key: 0 value: "hello-interface"}
     }
     instance_impl {
         offered_interface {

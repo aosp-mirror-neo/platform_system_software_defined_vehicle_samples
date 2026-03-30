@@ -23,8 +23,8 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
         instance_id: 0x1000
-        sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-first-part-unique"}
-        sdv_service_unit_parameterization {key: 1 value: "com-android-sdv-someip-second-part-unique"}
+        sdv_topic_parameterization {key: 0 value { topic: "first-part" capacity: 8 } }
+        sdv_topic_parameterization {key: 1 value { topic: "second-part" capacity: 8 } }
     }
     instance_impl {
       offered_event {
@@ -47,7 +47,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "FirstPart"
             }
-            service_unit: 0
+            topic: 0
             field_name_mapping {key: "some_bool" value: "sample_boolean"}
           }
           event_part {
@@ -56,7 +56,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "SecondPart"
             }
-            service_unit: 1
+            topic: 1
             field_name_mapping {key: "some_int" value: "sample_int"}
           }
         }

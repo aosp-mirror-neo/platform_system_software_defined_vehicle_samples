@@ -23,8 +23,8 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
       instance_id: 0x1000
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-cuj23-some-ip-payload-unique"}
-      sdv_service_unit_parameterization {key: 1 value: "com-android-sdv-someip-cuj23-some-ip-interface"}
+      sdv_service_unit_parameterization {key: 1 value: "cuj23-some-ip-interface"}
+      sdv_topic_parameterization {key: 0 value { topic: "cuj23-some-ip-payload" capacity: 30 } }
     }
     instance_impl {
       offered_event {
@@ -36,7 +36,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "Cuj23SomeIpPayload"
           }
-          service_unit: 0
+          topic: 0
           type_definition {
             length_field_size: ZERO
             field {
