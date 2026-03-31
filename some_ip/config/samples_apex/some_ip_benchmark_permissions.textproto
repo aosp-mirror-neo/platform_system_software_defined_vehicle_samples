@@ -15,91 +15,70 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-publisher {
-  message: "com.android.sdv.someip.Temperature"
-  topic: "com-android-sdv-someip-temperature-unique"
-}
+publisher { message: "com.android.sdv.someip.Temperature" topic: "temperature" }
+subscriber { message: "com.android.sdv.someip.RawBytesPayload" topic: "raw-bytes-payload" }
+client { service: "com.android.sdv.someip.BenchmarkInterface" channel: "benchmark-interface" }
 subscriber {
-  message: "com.android.sdv.someip.RawBytesPayload"
-  topic: "com-android-sdv-someip-raw-bytes-payload-unique"
-}
-client {
-  service: "com.android.sdv.someip.BenchmarkInterface"
-  channel: "com-android-sdv-someip-benchmark-interface"
+  message: "com.android.sdv.someip.WheelDirectionTimestamped"
+  topic: "wheel-direction-timestamped-front-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelDirectionTimestamped"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-front-left"
+  topic: "wheel-direction-timestamped-front-right"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelDirectionTimestamped"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-front-right"
+  topic: "wheel-direction-timestamped-rear-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelDirectionTimestamped"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-rear-left"
-}
-subscriber {
-  message: "com.android.sdv.someip.WheelDirectionTimestamped"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-rear-right"
+  topic: "wheel-direction-timestamped-rear-right"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelSpeedTimestamped"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-front-left"
+  topic: "wheel-speed-timestamped-front-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelSpeedTimestamped"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-front-right"
+  topic: "wheel-speed-timestamped-front-right"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelSpeedTimestamped"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-rear-left"
+  topic: "wheel-speed-timestamped-rear-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelSpeedTimestamped"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-rear-right"
+  topic: "wheel-speed-timestamped-rear-right"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelTopTimestamped"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-front-left"
+  topic: "wheel-top-timestamped-front-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelTopTimestamped"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-front-right"
+  topic: "wheel-top-timestamped-front-right"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelTopTimestamped"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-rear-left"
+  topic: "wheel-top-timestamped-rear-left"
 }
 subscriber {
   message: "com.android.sdv.someip.WheelTopTimestamped"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-rear-right"
+  topic: "wheel-top-timestamped-rear-right"
 }
-subscriber {
-  message: "com.android.sdv.someip.MixedFieldsHuge"
-  topic: "com-android-sdv-someip-mixed-fields-huge-unique"
-}
-subscriber {
-  message: "com.android.sdv.someip.MixedFieldsLarge"
-  topic: "com-android-sdv-someip-mixed-fields-large-unique"
-}
-subscriber {
-  message: "com.android.sdv.someip.MixedFieldsMedium"
-  topic: "com-android-sdv-someip-mixed-fields-medium-unique"
-}
-subscriber {
-  message: "com.android.sdv.someip.MixedFieldsSmall"
-  topic: "com-android-sdv-someip-mixed-fields-small-unique"
-}
+subscriber { message: "com.android.sdv.someip.MixedFieldsHuge" topic: "mixed-fields-huge" }
+subscriber { message: "com.android.sdv.someip.MixedFieldsLarge" topic: "mixed-fields-large" }
+subscriber { message: "com.android.sdv.someip.MixedFieldsMedium" topic: "mixed-fields-medium" }
+subscriber { message: "com.android.sdv.someip.MixedFieldsSmall" topic: "mixed-fields-small" }
 subscriber {
   message: "com.android.sdv.someip.MultiplePrimitiveFields"
-  topic: "com-android-sdv-someip-multiple-primitive-fields-unique"
+  topic: "multiple-primitive-fields"
 }
 subscriber {
   message: "com.android.sdv.someip.SeveralPrimitiveFields"
-  topic: "com-android-sdv-someip-several-primitive-fields-unique"
+  topic: "several-primitive-fields"
 }
 subscriber {
   message: "com.android.sdv.someip.SinglePrimitiveField"
-  topic: "com-android-sdv-someip-single-primitive-field-unique"
+  topic: "single-primitive-field"
 }

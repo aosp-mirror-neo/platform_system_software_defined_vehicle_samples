@@ -15,20 +15,24 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
+# Permissions
 
-acls {name : "SomeIpBroker" include : "com.android.sdv.someip.SomeIpBroker"}
-
-acls {
-  name : "Internal"
-  include : "com.android.sdv.sample.someip.SdvHelloService"
+publisher {
+  message: "com.android.sdv.sample.someip.SomeIpTirePressure"
+  topic: "some-ip-tire-pressure-rear-left"
 }
 
-unit_types {name : "SdvHelloInterface" acl_names : "Internal"}
+publisher {
+  message: "com.android.sdv.sample.someip.SomeIpCompositeTirePressure"
+  topic: "some-ip-composite-tire-pressure-rear-left"
+}
 
-service_units {
-  name : "com-android-sdv-sample-someip-sdv-hello-interface"
-  acl_names : "SomeIpBroker"
+subscriber {
+  message: "com.android.sdv.sample.someip.SomeIpTirePressure"
+  topic: "some-ip-tire-pressure-rear-right"
+}
+
+subscriber {
+  message: "com.android.sdv.sample.someip.SomeIpCompositeTirePressure"
+  topic: "some-ip-composite-tire-pressure-rear-right"
 }

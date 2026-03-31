@@ -17,10 +17,10 @@
 
 subscriber {
   message: "com.android.sdv.someip.SideMirrorPosition"
-  topic: "com-android-sdv-someip-side-mirror-position-left"
+  topic: "side-mirror-position-left"
 }
 
 subscriber {
   message: "com.android.sdv.someip.SideMirrorPosition"
-  topic: "com-android-sdv-someip-side-mirror-position-right"
+  topic: "side-mirror-position-right"
 }

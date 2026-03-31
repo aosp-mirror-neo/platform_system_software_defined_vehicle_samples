@@ -15,4 +15,4 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-client { service: "com.android.sdv.someip.HeyInterface" allow_all_channels: true }
+client { service: "com.android.sdv.someip.HeyInterface" channel: "hey-interface" }

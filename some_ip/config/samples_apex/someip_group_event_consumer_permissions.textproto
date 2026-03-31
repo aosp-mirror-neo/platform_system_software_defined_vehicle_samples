@@ -15,12 +15,6 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-subscriber {
-  message: "com.android.sdv.someip.FirstPart"
-  topic: "com-android-sdv-someip-first-part-unique"
-}
+subscriber { message: "com.android.sdv.someip.FirstPart" topic: "first-part" }
 
-subscriber {
-  message: "com.android.sdv.someip.SecondPart"
-  topic: "com-android-sdv-someip-second-part-unique"
-}
+subscriber { message: "com.android.sdv.someip.SecondPart" topic: "second-part" }

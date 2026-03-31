@@ -15,7 +15,4 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-subscriber {
-  message: "com.android.sdv.someip.ObjectSensor"
-  topic: "com-android-sdv-someip-object-sensor-unique"
-}
+subscriber { message: "com.android.sdv.someip.ObjectSensor" topic: "object-sensor" }
