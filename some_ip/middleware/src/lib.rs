@@ -14,17 +14,16 @@
 //!  SOME/IP sample client with data tunnel.
 #![allow(missing_docs)]
 
-use std::sync::Arc;
-
 use futures::StreamExt;
 
 use rand::Rng;
 
 use sdv_mw_rs_com_android_sdv_sample_someip_rear_tire_service::{
-    publisher, subscriber, RearTireService, UnitType,
+    PublisherDescriptors, SubscriberDescriptors,
 };
 
 use log::{debug, error, info, trace, warn};
+use sdv::mw::clientlib;
 use sdv::mw::SdvComms;
 use sdv::mw::SubscribeOptions;
 use sdv::status::SdvResult;
@@ -149,24 +148,25 @@ fn spawn_execution_thread(
 }
 
 async fn rear_tire_service_main(context: ContextRef) -> sdv::status::SdvResult<()> {
+    // SdvComms requires a running binder thread.
+    binder::ProcessState::start_thread_pool();
     let sdv_comms = SdvComms { context };
-    let mut someip_service = RearTireService::new(Arc::new(sdv_comms)).await?;
 
-    info!("Waiting for SomeIpTirePressure::REAR_RIGHT publisher");
+    info!("Waiting for some-ip-tire-pressure-rear-right publisher");
     let mut tp_observer = wait_for_observer(
-        &mut someip_service,
-        subscriber::Variant::<SomeIpTirePressure>::REAR_RIGHT,
+        &sdv_comms,
+        SubscriberDescriptors::<SomeIpTirePressure>::SOME_IP_TIRE_PRESSURE_REAR_RIGHT,
     )
     .await?;
 
-    info!("Waiting for SomeIpCompositeTirePressure::REAR_RIGHT publisher");
+    info!("Waiting for some-ip-composite-tire-pressure-rear-right publisher");
     let mut ctp_observer = wait_for_observer(
-        &mut someip_service,
-        subscriber::Variant::<SomeIpCompositeTirePressure>::REAR_RIGHT,
+        &sdv_comms,
+        SubscriberDescriptors::<SomeIpCompositeTirePressure>::SOME_IP_COMPOSITE_TIRE_PRESSURE_REAR_RIGHT,
     )
     .await?;
 
-    info!("Publishers created!");
+    info!("Observers created!");
     tokio::spawn(async move {
         loop {
             match tp_observer.next().await {
@@ -211,19 +211,17 @@ async fn rear_tire_service_main(context: ContextRef) -> sdv::status::SdvResult<(
     let mut tp_message = SomeIpTirePressure::new();
     let mut composite_tp_message = SomeIpCompositeTirePressure::new();
 
-    let tp_publisher = someip_service
-        .take_publisher(publisher::Variant::<SomeIpTirePressure>::REAR_LEFT)
-        .ok_or(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            "Tire Pressure publisher must be created",
-        ))?;
+    let tp_publisher = clientlib::create_publisher(
+        &sdv_comms,
+        PublisherDescriptors::<SomeIpTirePressure>::SOME_IP_TIRE_PRESSURE_REAR_LEFT,
+    )
+    .await?;
 
-    let ctp_publisher = someip_service
-        .take_publisher(publisher::Variant::<SomeIpCompositeTirePressure>::REAR_LEFT)
-        .ok_or(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            "Composite Tire Pressure publisher must be created",
-        ))?;
+    let ctp_publisher =  clientlib::create_publisher(
+            &sdv_comms,
+            PublisherDescriptors::<SomeIpCompositeTirePressure>::SOME_IP_COMPOSITE_TIRE_PRESSURE_REAR_LEFT,
+        )
+        .await?;
 
     let mut counter = 0;
     loop {
@@ -257,22 +255,22 @@ async fn rear_tire_service_main(context: ContextRef) -> sdv::status::SdvResult<(
     }
 }
 
-async fn wait_for_observer<T: protobuf::Message + subscriber::Metadata + UnitType>(
-    someip_service: &mut RearTireService,
-    variant: &subscriber::Variant<T>,
+async fn wait_for_observer<T: protobuf::Message + std::fmt::Debug>(
+    sdv_comms: &SdvComms,
+    descriptor: &clientlib::SubscriberDescriptor<T>,
 ) -> SdvResult<std::pin::Pin<Box<dyn futures::stream::Stream<Item = SdvResult<Vec<T>>> + Send>>> {
     let mut counter = 0;
     let counter_end = PUBLISHER_START_TIMEOUT.div_ceil(PUBLISHER_POLL_INTERVAL);
     loop {
-        match someip_service
-            .create_observer(
-                variant,
-                &SubscribeOptions::builder()
-                    .read_on_subscribe(true)
-                    .min_interval(std::time::Duration::from_secs(1))
-                    .build()?,
-            )
-            .await
+        match clientlib::create_observer(
+            sdv_comms,
+            descriptor,
+            &SubscribeOptions::builder()
+                .read_on_subscribe(true)
+                .min_interval(std::time::Duration::from_secs(1))
+                .build()?,
+        )
+        .await
         {
             Ok(observer) => {
                 return Ok(observer);

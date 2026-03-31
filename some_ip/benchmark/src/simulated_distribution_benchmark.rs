@@ -19,9 +19,15 @@ use std::pin::Pin;
 use std::time::{Duration, Instant};
 use tokio::time::{timeout, Duration as TokioDuration};
 
+use sdv::mw::clientlib;
+use sdv::mw::SdvComms;
+use sdv::mw::SubscribeOptions;
+
+use com_android_sdv_someip_benchmark_interface_rpc::Client;
 use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{
-    subscriber, SomeIpBenchmark, UnitType,
+    ClientDescriptors, SubscriberDescriptors,
 };
+
 // Import the necessary types from the catalog
 use someip_messages_catalog::simulated_distribution::{
     MixedFieldsHuge, MixedFieldsLarge, MixedFieldsMedium, MixedFieldsSmall,
@@ -142,7 +148,7 @@ impl BenchmarkState {
 }
 
 /// Main entry point for simulated distribution benchmark
-pub(crate) async fn benchmark_main(mut benchmark_bundle: SomeIpBenchmark, message_count: u32) {
+pub(crate) async fn benchmark_main(sdv_comms: SdvComms, message_count: u32) {
     let test_params = StartSimulatedDistributionOutflowTestRequest {
         message_count,
         message_id: vec![
@@ -178,23 +184,26 @@ pub(crate) async fn benchmark_main(mut benchmark_bundle: SomeIpBenchmark, messag
     // Create the RPC client
     // This call will panic if the client cannot be created after retries, as per its definition.
     log::debug!("Creating SOME/IP benchmark client...");
-    let client = crate::create_benchmark_client(&benchmark_bundle).await;
+    let client = crate::create_benchmark_client(
+        &sdv_comms,
+        ClientDescriptors::<Client>::BENCHMARK_INTERFACE,
+    )
+    .await;
     log::debug!("SOME/IP benchmark client created.");
 
     log::info!("Creating observers and waiting for required publishers...");
 
-    let merged_observers =
-        match create_and_merge_observers(&mut benchmark_bundle, &requested_ids).await {
-            Ok(stream) => stream,
-            Err(e) => {
-                // Error messages (e.g. for timeouts) are logged within create_and_merge_observers
-                // or its helpers. We log a general failure message here.
-                log::error!(
-                    "Failed to initialize benchmark due to observer/publisher setup issue: {e:?}"
-                );
-                return;
-            }
-        };
+    let merged_observers = match create_and_merge_observers(&sdv_comms, &requested_ids).await {
+        Ok(stream) => stream,
+        Err(e) => {
+            // Error messages (e.g. for timeouts) are logged within create_and_merge_observers
+            // or its helpers. We log a general failure message here.
+            log::error!(
+                "Failed to initialize benchmark due to observer/publisher setup issue: {e:?}"
+            );
+            return;
+        }
+    };
 
     let total_expected_messages = test_params.message_count;
 
@@ -217,16 +226,17 @@ pub(crate) async fn benchmark_main(mut benchmark_bundle: SomeIpBenchmark, messag
 
 /// Generic helper to create a typed observer stream for a message type `M`.
 async fn create_typed_observer_stream<M>(
-    benchmark_bundle: &mut SomeIpBenchmark,
+    sdv_comms: &SdvComms,
     message_id: u32,
-    variant: &'static subscriber::Variant<M>, // Accept the specific variant as an argument
+    descriptor: &clientlib::SubscriberDescriptor<M>, // Accept the specific variant as an argument
 ) -> anyhow::Result<BoxedCounterStream>
 where
-    M: protobuf::Message + subscriber::Metadata + UnitType + HasCounter + Send + Sync + 'static,
+    M: protobuf::Message + HasCounter + Send + Sync + 'static,
 {
     // The specific 'variant' is now passed in.
     let observer =
-        benchmark_bundle.create_observer(variant, &sdv::mw::SubscribeOptions::default()).await?;
+        clientlib::create_observer(sdv_comms, descriptor, &SubscribeOptions::default()).await?;
+
     let stream = observer.map(move |result| {
         let mapped_result = result.map(|message_vector| {
             message_vector.into_iter().map(|msg| msg.counter()).collect::<Vec<u64>>()
@@ -238,20 +248,20 @@ where
 
 /// Helper function to wait for a publisher with a timeout and then create an observer.
 async fn wait_for_publisher_and_create_observer<M>(
-    benchmark_bundle: &mut SomeIpBenchmark,
+    sdv_comms: &SdvComms,
     id: u32,
-    variant: &'static subscriber::Variant<M>,
+    descriptor: &clientlib::SubscriberDescriptor<M>,
     observer_streams: &mut Vec<BoxedCounterStream>,
 ) -> anyhow::Result<()>
 where
-    M: protobuf::Message + subscriber::Metadata + UnitType + HasCounter + Send + Sync + 'static,
+    M: protobuf::Message + HasCounter + Send + Sync + std::fmt::Debug + 'static,
 {
     const PUBLISHER_WAIT_TIMEOUT: TokioDuration = TokioDuration::from_secs(1);
     log::info!("Waiting for publisher for ID {} (Type: {})...", id, std::any::type_name::<M>());
 
     match timeout(
         PUBLISHER_WAIT_TIMEOUT,
-        crate::wait_for_benchmark_publisher(benchmark_bundle, variant),
+        crate::wait_for_benchmark_publisher(sdv_comms, descriptor),
     )
     .await
     {
@@ -263,7 +273,7 @@ where
                 std::any::type_name::<M>()
             );
             // Proceed to create the observer stream
-            let stream = create_typed_observer_stream::<M>(benchmark_bundle, id, variant).await?;
+            let stream = create_typed_observer_stream::<M>(sdv_comms, id, descriptor).await?;
             observer_streams.push(stream);
             Ok(())
         }
@@ -283,7 +293,7 @@ where
 /// Creates observers for the requested message IDs and merges them into a single stream.
 /// Waits for each corresponding publisher with a timeout before creating the observer.
 async fn create_and_merge_observers(
-    benchmark_bundle: &mut SomeIpBenchmark,
+    sdv_comms: &SdvComms,
     requested_ids: &[u32],
 ) -> anyhow::Result<MergedObserverStream> {
     let mut observer_streams: Vec<BoxedCounterStream> = Vec::with_capacity(requested_ids.len());
@@ -300,63 +310,63 @@ async fn create_and_merge_observers(
         match simulated_id {
             SimulatedMessageId::SinglePrimitiveField => {
                 wait_for_publisher_and_create_observer::<SinglePrimitiveField>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<SinglePrimitiveField>::UNIQUE,
+                    SubscriberDescriptors::<SinglePrimitiveField>::SINGLE_PRIMITIVE_FIELD,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::SeveralPrimitiveFields => {
                 wait_for_publisher_and_create_observer::<SeveralPrimitiveFields>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<SeveralPrimitiveFields>::UNIQUE,
+                    SubscriberDescriptors::<SeveralPrimitiveFields>::SEVERAL_PRIMITIVE_FIELDS,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::MultiplePrimitiveFields => {
                 wait_for_publisher_and_create_observer::<MultiplePrimitiveFields>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<MultiplePrimitiveFields>::UNIQUE,
+                    SubscriberDescriptors::<MultiplePrimitiveFields>::MULTIPLE_PRIMITIVE_FIELDS,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::MixedFieldsSmall => {
                 wait_for_publisher_and_create_observer::<MixedFieldsSmall>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<MixedFieldsSmall>::UNIQUE,
+                    SubscriberDescriptors::<MixedFieldsSmall>::MIXED_FIELDS_SMALL,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::MixedFieldsMedium => {
                 wait_for_publisher_and_create_observer::<MixedFieldsMedium>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<MixedFieldsMedium>::UNIQUE,
+                    SubscriberDescriptors::<MixedFieldsMedium>::MIXED_FIELDS_MEDIUM,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::MixedFieldsLarge => {
                 wait_for_publisher_and_create_observer::<MixedFieldsLarge>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<MixedFieldsLarge>::UNIQUE,
+                    SubscriberDescriptors::<MixedFieldsLarge>::MIXED_FIELDS_LARGE,
                     &mut observer_streams,
                 )
                 .await
             }
             SimulatedMessageId::MixedFieldsHuge => {
                 wait_for_publisher_and_create_observer::<MixedFieldsHuge>(
-                    benchmark_bundle,
+                    sdv_comms,
                     id_u32,
-                    subscriber::Variant::<MixedFieldsHuge>::UNIQUE,
+                    SubscriberDescriptors::<MixedFieldsHuge>::MIXED_FIELDS_HUGE,
                     &mut observer_streams,
                 )
                 .await

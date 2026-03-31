@@ -14,17 +14,14 @@
 //!  SOME/IP sample client with RPC server on SOME/IP side.
 #![allow(missing_docs)]
 
-use sdv::mw::RpcClient;
-use sdv::mw::UnitName;
-use std::sync::Arc;
-
+use sdv::mw::clientlib;
 use sdv::mw::ClientOptions;
 use sdv::mw::SdvComms;
 
 use com_android_sdv_someip_hello_interface_rpc::Client;
 use log::{debug, info, trace, warn};
 use sdv::status::{SdvStatus, SdvStatusCode};
-use sdv_mw_rs_com_android_sdv_sample_someip_hello_service::HelloService as MwHelloService;
+use sdv_mw_rs_com_android_sdv_sample_someip_hello_service::ClientDescriptors;
 use someip_messages_catalog::hello_rpc::HelloMessageRequest;
 use std::thread::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -143,8 +140,6 @@ fn spawn_execution_thread(
 async fn hello_service_main(context: ContextRef) -> sdv::status::SdvResult<()> {
     let sdv_comms = SdvComms { context };
 
-    let service = MwHelloService::new(Arc::new(sdv_comms)).await?;
-
     info!("Hello consumer service bundle started.");
 
     let request1 =
@@ -153,17 +148,12 @@ async fn hello_service_main(context: ContextRef) -> sdv::status::SdvResult<()> {
         request: "another SDV application".to_string(),
         ..Default::default()
     };
-    let client: Client = service
-        .create_rpc_client(
-            UnitName::builder()
-                .package_name("com.android.sdv.someip")
-                .bundle_name("SomeIpBroker")
-                .service_unit_name(Client::DEFAULT_UNIT_NAME)
-                .build()
-                .unwrap(),
-            ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
-        )
-        .await?;
+    let client: Client = clientlib::create_rpc_client(
+        &sdv_comms,
+        ClientDescriptors::<Client>::HELLO_INTERFACE,
+        ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
+    )
+    .await?;
 
     let response1 = client.SayHello(&request1).await;
     let response2 = client.SayHello(&request2).await;

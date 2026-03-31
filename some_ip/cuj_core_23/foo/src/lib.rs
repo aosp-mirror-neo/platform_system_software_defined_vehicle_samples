@@ -14,12 +14,14 @@
 //! SOME/IP sample publisher and server for CUJ_CORE-23.
 
 use com_android_sdv_sample_someip_cuj23_sdv_interface_rpc::Interface as Cuj23SdvInterface;
+use std::sync::Arc;
+
 use sdv::comms::id::ServiceFqin;
+use sdv::mw::clientlib;
 use sdv::mw::SdvComms;
 use sdv_mw_rs_com_android_sdv_sample_someip_service_bundle_cuj23_foo::{
-    publisher, ServiceBundleCuj23Foo,
+    PublisherDescriptors, ServiceBundleCuj23Foo,
 };
-use std::sync::Arc;
 
 use someip_messages_catalog::cuj23_sdv_message::{AddTenRequest, AddTenResponse, Cuj23SdvPayload};
 use tokio::time::Duration;
@@ -50,14 +52,7 @@ impl ServiceBundle for SampleServiceBundle {
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
                 let sdv_comms = SdvComms { context };
-                let cuj23_foo_bundle = ServiceBundleCuj23Foo::new(
-                    Arc::new(sdv_comms),
-                    (Arc::new(Cuj23SdvInterfaceImpl::new()),),
-                )
-                .await
-                .expect("Service bundle CUJ23 Foo service should start");
-
-                bundle_main(cuj23_foo_bundle).await;
+                bundle_main(sdv_comms).await;
                 log::debug!("Stopped execution of bundle {}.", context.get_self_fqin());
             });
             drop(runtime);
@@ -70,10 +65,20 @@ impl ServiceBundle for SampleServiceBundle {
 }
 
 /// Main entry point for service bundle
-async fn bundle_main(mut cuj23_foo_bundle: ServiceBundleCuj23Foo) {
-    let payload_publisher = cuj23_foo_bundle
-        .take_publisher(publisher::Variant::<Cuj23SdvPayload>::UNIQUE)
-        .expect("CUJ23 Foo publisher must be created");
+async fn bundle_main(sdv_comms: SdvComms) {
+    let payload_publisher = clientlib::create_publisher(
+        &sdv_comms,
+        PublisherDescriptors::<Cuj23SdvPayload>::CUJ23_SDV_PAYLOAD,
+    )
+    .await
+    .expect("CUJ23 Foo publisher must be created");
+
+    let _service = ServiceBundleCuj23Foo::builder()
+        .set_comms(Arc::new(sdv_comms))
+        .set_server_cuj23_sdv_interface(Arc::new(Cuj23SdvInterfaceImpl::new()))
+        .build()
+        .await
+        .expect("Unable to create Cuj23SdvInterface server");
 
     tokio::spawn(async move { publish(payload_publisher).await });
 

@@ -20,20 +20,13 @@ mod simulated_distribution_benchmark;
 
 use futures::StreamExt;
 use log::warn;
-use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
-
-use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{
-    subscriber, SomeIpBenchmark, UnitType,
-};
 
 use com_android_sdv_someip_benchmark_interface_rpc::Client;
 
+use sdv::mw::clientlib;
 use sdv::mw::ClientOptions;
-use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::SubscribeOptions;
-use sdv::mw::UnitName;
 
 use anyhow::bail;
 use tokio::time::Duration;
@@ -112,12 +105,9 @@ impl ServiceBundle for BenchmarkTestServiceBundle {
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
                 let sdv_comms = SdvComms { context };
-                let benchmark_bundle = SomeIpBenchmark::new(Arc::new(sdv_comms))
-                    .await
-                    .expect("Service bundle SOME/IP benchmark should start");
 
                 tokio::select! {
-                    _ = execute_benchmark_test(benchmark_bundle, benchmark_mode, interval_ms, payload_sizes, msg_per_burst, num_bursts) => (),
+                    _ = execute_benchmark_test(sdv_comms, benchmark_mode, interval_ms, payload_sizes, msg_per_burst, num_bursts) => (),
                     _ = cancellation_token.cancelled() => (),
                 }
                 log::debug!("Stopped execution of bundle {}.", context.get_self_fqin());
@@ -133,7 +123,7 @@ impl ServiceBundle for BenchmarkTestServiceBundle {
 }
 
 async fn execute_benchmark_test(
-    benchmark_bundle: SomeIpBenchmark,
+    sdv_comms: SdvComms,
     benchmark_mode: BenchmarkMode,
     interval_ms: u32,
     payload_sizes: Vec<usize>,
@@ -143,7 +133,7 @@ async fn execute_benchmark_test(
     match benchmark_mode {
         BenchmarkMode::Simple => {
             simple_benchmark::benchmark_main(
-                benchmark_bundle,
+                sdv_comms,
                 interval_ms,
                 payload_sizes,
                 msg_per_burst,
@@ -152,13 +142,8 @@ async fn execute_benchmark_test(
             .await
         }
         BenchmarkMode::Complex => {
-            complex_benchmark::benchmark_main(
-                benchmark_bundle,
-                interval_ms,
-                msg_per_burst,
-                num_bursts,
-            )
-            .await
+            complex_benchmark::benchmark_main(sdv_comms, interval_ms, msg_per_burst, num_bursts)
+                .await
         }
         BenchmarkMode::SimulatedDistribution => {
             if num_bursts != 1 {
@@ -167,33 +152,27 @@ async fn execute_benchmark_test(
                     num_bursts = {num_bursts}, interval_ms = {interval_ms} sys props have no effect"
                 )
             }
-            simulated_distribution_benchmark::benchmark_main(benchmark_bundle, msg_per_burst).await
+            simulated_distribution_benchmark::benchmark_main(sdv_comms, msg_per_burst).await
         }
         BenchmarkMode::GroupMessage => {
             if interval_ms != 0 || !payload_sizes.is_empty() || num_bursts != 0 {
                 warn!("GroupMessage mode only uses msg_per_burst property. Others are ignored.")
             }
             let use_group_message = get_use_group_message();
-            group_message_benchmark::benchmark_main(
-                benchmark_bundle,
-                msg_per_burst,
-                use_group_message,
-            )
-            .await
+            group_message_benchmark::benchmark_main(sdv_comms, msg_per_burst, use_group_message)
+                .await
         }
     }
 }
 
-async fn wait_for_benchmark_publisher<
-    M: ::protobuf::Message + subscriber::Metadata + UnitType + 'static,
->(
-    benchmark_bundle: &mut SomeIpBenchmark,
-    variant: &subscriber::Variant<M>,
+async fn wait_for_benchmark_publisher<T: protobuf::Message + std::fmt::Debug>(
+    sdv_comms: &SdvComms,
+    descriptor: &clientlib::SubscriberDescriptor<T>,
 ) {
-    let mut registration_event_stream = benchmark_bundle
-        .create_registration_event_stream(variant, &SubscribeOptions::default())
-        .await
-        .expect("Unable to create a registration event stream");
+    let mut registration_event_stream =
+        clientlib::create_registration_event_stream(sdv_comms, descriptor)
+            .await
+            .expect("Availability event stream should be created");
 
     log::debug!("Waiting for SOME/IP benchmark publisher");
     loop {
@@ -205,19 +184,17 @@ async fn wait_for_benchmark_publisher<
     }
 }
 
-async fn create_benchmark_client(benchmark_bundle: &SomeIpBenchmark) -> Client {
+async fn create_benchmark_client(
+    sdv_comms: &SdvComms,
+    client_descriptor: &clientlib::ClientDescriptor<Client>,
+) -> Client {
     for _ in 0..3 {
-        if let Ok(client) = benchmark_bundle
-            .create_rpc_client(
-                UnitName::builder()
-                    .package_name("com.android.sdv.someip")
-                    .bundle_name("SomeIpBroker")
-                    .service_unit_name(Client::DEFAULT_UNIT_NAME)
-                    .build()
-                    .unwrap(),
-                ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
-            )
-            .await
+        if let Ok(client) = clientlib::create_rpc_client(
+            sdv_comms,
+            client_descriptor,
+            ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
+        )
+        .await
         {
             return client;
         } else {
@@ -245,7 +222,7 @@ fn get_benchmark_mode() -> BenchmarkMode {
     BenchmarkMode::try_from(value).unwrap_or(BenchmarkMode::Simple)
 }
 
-async fn monitor_publication<M: ::protobuf::Message + subscriber::Metadata + UnitType + 'static>(
+async fn monitor_publication<M: ::protobuf::Message + std::fmt::Debug>(
     payload_observer: &mut std::pin::Pin<
         Box<dyn futures::stream::Stream<Item = sdv::status::SdvResult<Vec<M>>> + Send>,
     >,

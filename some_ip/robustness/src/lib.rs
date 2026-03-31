@@ -99,23 +99,17 @@ async fn execute_robustness_check(
 ) {
     let test_run = tokio::time::timeout(test_controller.get_test_timeout(), async move {
         if mode == CheckerMode::Observer {
-            let mut robustness_service =
-                RobustnessChecker::new(Arc::new(sdv_comms), (Arc::new(PhantomServer),))
-                    .await
-                    .expect("Robustness checker service should start");
-            run_observer_test(&mut robustness_service, test_controller).await
+            run_observer_test(sdv_comms, test_controller).await
         } else if mode == CheckerMode::Reader {
-            let mut robustness_service =
-                RobustnessChecker::new(Arc::new(sdv_comms), (Arc::new(PhantomServer),))
-                    .await
-                    .expect("Robustness checker service should start");
-            run_subscriber_test(&mut robustness_service, test_controller).await
+            run_subscriber_test(sdv_comms, test_controller).await
         } else {
-            match RobustnessChecker::new(
-                Arc::new(sdv_comms),
-                (Arc::new(RpcService { test_controller: test_controller.clone() }),),
-            )
-            .await
+            match RobustnessChecker::builder()
+                .set_comms(Arc::new(sdv_comms))
+                .set_server_robustness_server(Arc::new(RpcService {
+                    test_controller: test_controller.clone(),
+                }))
+                .build()
+                .await
             {
                 Ok(mut robustness_service) => {
                     run_server_test(&mut robustness_service, test_controller).await
@@ -143,10 +137,7 @@ async fn execute_robustness_check(
     }
 }
 
-async fn run_observer_test(
-    robustness_service: &mut RobustnessChecker,
-    test_controller: Arc<dyn ITestController>,
-) -> bool {
+async fn run_observer_test(sdv_comms: SdvComms, test_controller: Arc<dyn ITestController>) -> bool {
     // We use a StreamMap to dynamically insert and remove created observers.
     // When the StreamMap is empty, the call to `next` returns None
     let mut message_stream = StreamMap::new();
@@ -154,7 +145,7 @@ async fn run_observer_test(
     let test_controller_branch_two = test_controller.clone();
 
     let registration_event_stream =
-        test_controller.create_registration_event_stream(robustness_service).await;
+        test_controller.create_registration_event_stream(&sdv_comms).await;
     if let Err(e) = registration_event_stream {
         info!("Robustness checker couldn't create registration event stream - {e:?}");
         return test_controller.is_test_passed();
@@ -167,7 +158,7 @@ async fn run_observer_test(
             // The biased keyword ensures that streams are polled in order
             biased;
             availability = registration_event_stream.next() => {
-                handle_availability(availability, &mut message_stream, robustness_service, &test_controller_branch_one).await;
+                handle_availability(availability, &mut message_stream, &sdv_comms, &test_controller_branch_one).await;
             }
             Some((_, messages)) = message_stream.next() => {
                 match messages {
@@ -198,13 +189,13 @@ async fn handle_availability(
             >,
         >,
     >,
-    robustness_service: &mut RobustnessChecker,
+    sdv_comms: &SdvComms,
     test_controller: &Arc<dyn ITestController>,
 ) {
     match availability {
         Some(sdv::mw::Availability::Available) => {
             info!("Service is available");
-            if let Ok(observer) = test_controller.create_observer(robustness_service).await {
+            if let Ok(observer) = test_controller.create_observer(sdv_comms).await {
                 message_stream.insert(1, StreamNotifyClose::new(observer));
             }
         }
@@ -220,11 +211,11 @@ async fn handle_availability(
 }
 
 async fn run_subscriber_test(
-    robustness_service: &mut RobustnessChecker,
+    sdv_comms: SdvComms,
     test_controller: Arc<dyn ITestController>,
 ) -> bool {
     let registration_event_stream =
-        test_controller.create_registration_event_stream(robustness_service).await;
+        test_controller.create_registration_event_stream(&sdv_comms).await;
     if let Err(e) = registration_event_stream {
         info!("Robustness checker couldn't create registration event stream - {e:?}");
         return test_controller.is_test_passed();
@@ -262,7 +253,7 @@ async fn run_subscriber_test(
         service_available.store(true, Ordering::Release);
 
         if let Ok(robustness_message_subscriber) =
-            test_controller.create_subscriber(robustness_service).await
+            test_controller.create_subscriber(&sdv_comms).await
         {
             let mut interval = test_controller.get_polling_interval();
             while service_available.load(Ordering::Acquire) && !test_controller.is_test_ended() {
@@ -285,20 +276,6 @@ async fn run_server_test(
         interval.tick().await;
     }
     test_controller.is_test_passed()
-}
-
-struct PhantomServer;
-
-#[async_trait::async_trait]
-impl RobustnessServer for PhantomServer {
-    async fn DoubleNum(
-        &self,
-        _caller_id: sdv::comms::id::ServiceFqin,
-        _request: &RobustnessRequest,
-    ) -> sdv::status::SdvResult<RobustnessResponse> {
-        log::error!("Unexpected RPC request received");
-        Err(sdv::status::SdvStatus::new(sdv::status::SdvStatusCode::Unimplemented))
-    }
 }
 
 struct RpcService {

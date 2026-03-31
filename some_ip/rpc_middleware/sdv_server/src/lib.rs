@@ -141,9 +141,11 @@ fn spawn_execution_thread(
 
 async fn sdv_hello_service_main(context: ContextRef) -> sdv::status::SdvResult<()> {
     let sdv_comms = SdvComms { context };
-    let _service =
-        MwSdvHelloService::new(Arc::new(sdv_comms), (Arc::new(SdvHelloInterfaceImpl::new()),))
-            .await?;
+    let _service = MwSdvHelloService::builder()
+        .set_comms(Arc::new(sdv_comms))
+        .set_server_sdv_hello_interface(Arc::new(SdvHelloInterfaceImpl::new()))
+        .build()
+        .await?;
 
     info!("SdvHello producer service bundle started.");
 

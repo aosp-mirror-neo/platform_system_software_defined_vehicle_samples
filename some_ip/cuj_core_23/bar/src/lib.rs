@@ -15,15 +15,12 @@
 
 use com_android_sdv_someip_cuj23_some_ip_interface_rpc::Client;
 use sdv_mw_rs_com_android_sdv_sample_someip_service_bundle_cuj23_bar::{
-    subscriber, ServiceBundleCuj23Bar,
+    ClientDescriptors, SubscriberDescriptors,
 };
-use std::sync::Arc;
 
+use sdv::mw::clientlib;
 use sdv::mw::ClientOptions;
-use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::SubscribeOptions;
-use sdv::mw::UnitName;
 
 use futures::StreamExt;
 
@@ -56,11 +53,7 @@ impl ServiceBundle for SampleServiceBundle {
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
                 let sdv_comms = SdvComms { context };
-                let cuj23_bar_bundle = ServiceBundleCuj23Bar::new(Arc::new(sdv_comms))
-                    .await
-                    .expect("Service bundle CUJ23 Bar service should start");
-
-                bundle_main(cuj23_bar_bundle).await;
+                bundle_main(sdv_comms).await;
                 log::debug!("Stopped execution of bundle {}.", context.get_self_fqin());
             });
             drop(runtime);
@@ -73,14 +66,13 @@ impl ServiceBundle for SampleServiceBundle {
 }
 
 /// Main entry point for service bundle
-async fn bundle_main(mut cuj23_bar_bundle: ServiceBundleCuj23Bar) {
-    let mut registration_event_stream = cuj23_bar_bundle
-        .create_registration_event_stream(
-            subscriber::Variant::<Cuj23SomeIpPayload>::UNIQUE,
-            &SubscribeOptions::default(),
-        )
-        .await
-        .expect("Unable to create a registration event stream");
+async fn bundle_main(sdv_comms: SdvComms) {
+    let mut registration_event_stream = clientlib::create_registration_event_stream(
+        &sdv_comms,
+        SubscriberDescriptors::<Cuj23SomeIpPayload>::CUJ23_SOME_IP_PAYLOAD,
+    )
+    .await
+    .expect("Availability event stream should be created");
 
     log::debug!("Waiting for CUJ23 Bar SOME/IP publisher");
     loop {
@@ -92,28 +84,23 @@ async fn bundle_main(mut cuj23_bar_bundle: ServiceBundleCuj23Bar) {
     }
     log::debug!("CUJ23 Bar SOME/IP payload publisher is registered!");
 
-    let payload_observer = cuj23_bar_bundle
-        .create_observer(
-            subscriber::Variant::<Cuj23SomeIpPayload>::UNIQUE,
-            &sdv::mw::SubscribeOptions::default(),
-        )
-        .await
-        .expect("Unable to create observer");
+    let payload_observer = clientlib::create_observer(
+        &sdv_comms,
+        SubscriberDescriptors::<Cuj23SomeIpPayload>::CUJ23_SOME_IP_PAYLOAD,
+        &sdv::mw::SubscribeOptions::default(),
+    )
+    .await
+    .expect("Unable to create observer");
 
     tokio::spawn(async move { monitor_publication(payload_observer).await });
 
-    let client: Client = cuj23_bar_bundle
-        .create_rpc_client(
-            UnitName::builder()
-                .package_name("com.android.sdv.someip")
-                .bundle_name("SomeIpBroker")
-                .service_unit_name(Client::DEFAULT_UNIT_NAME)
-                .build()
-                .unwrap(),
-            ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
-        )
-        .await
-        .expect("Client should be created");
+    let client = clientlib::create_rpc_client(
+        &sdv_comms,
+        ClientDescriptors::<Client>::CUJ23_SOME_IP_INTERFACE,
+        ClientOptions::builder().timeout_in_sec(3).build().expect("invalid ClientOptions"),
+    )
+    .await
+    .expect("Client should be created");
 
     let mut request = 0;
 
