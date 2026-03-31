@@ -22,6 +22,7 @@ apex {
     native_shared_libs: [
         "libsdv_lm_performance_tester_normal",
         "libsdv_lm_performance_tester_elevated",
+        "libsdv_lm_performance_tester_realtime",
         "libsdv_lm_performance_tester",
     ],
     // Security contexts to files in the APEX.
@@ -39,15 +40,18 @@ apex {
         // Permissions policy files.
         "com.google.sdv.sample.qos_scheduling.PerformanceTesterNormal.permissions.config",
         "com.google.sdv.sample.qos_scheduling.PerformanceTesterElevated.permissions.config",
+        "com.google.sdv.sample.qos_scheduling.PerformanceTesterRealtime.permissions.config",
         "com.google.sdv.sample.qos_scheduling.PerformanceTester.permissions.config",
         // Orchestration configuration.
         "com_google_sdv_sample_qos_scheduling_orchestration_configurations",
         "com.google.sdv.sample.performance_tester_normal.orch.config",
         "com.google.sdv.sample.performance_tester_elevated.orch.config",
+        "com.google.sdv.sample.performance_tester_realtime.orch.config",
         "com.google.sdv.sample.performance_tester.orch.config",
         // Scheduling configuration.
         "com.google.sdv.sample.performance_tester_normal.scheduling.config",
         "com.google.sdv.sample.performance_tester_elevated.scheduling.config",
+        "com.google.sdv.sample.performance_tester_realtime.scheduling.config",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "com.google.sdv.sample.qos_scheduling.apex_key",

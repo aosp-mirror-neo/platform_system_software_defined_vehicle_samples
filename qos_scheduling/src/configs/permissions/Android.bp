@@ -39,6 +39,18 @@ prebuilt_etc {
     installable: false,
 }
 
+// Permissions policy for PerformanceTesterRealtime service bundle.
+prebuilt_etc {
+    name: "com.google.sdv.sample.qos_scheduling.PerformanceTesterRealtime.permissions.config",
+    sub_dir: "permissions",
+    src: "com.google.sdv.sample.qos_scheduling.PerformanceTesterRealtime.permissions.textproto",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "com.google.sdv.sample.qos_scheduling.PerformanceTesterRealtime.permissions",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
 // Permissions policy for PerformanceTester service bundle.
 prebuilt_etc {
     name: "com.google.sdv.sample.qos_scheduling.PerformanceTester.permissions.config",

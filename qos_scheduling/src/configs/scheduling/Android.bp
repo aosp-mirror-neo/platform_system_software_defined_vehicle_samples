@@ -40,3 +40,16 @@ prebuilt_etc {
     // The configuration will be used only inside of service bundles registry apexes.
     installable: false,
 }
+
+// Scheduling configuration for PerformanceTesterRealtime service bundle.
+prebuilt_etc {
+    name: "com.google.sdv.sample.performance_tester_realtime.scheduling.config",
+    src: "performance_tester_realtime.textproto",
+    // Subdirectory under which the file(s) to be installed into.
+    sub_dir: "scheduling",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "performance_tester_realtime.textproto",
+    // Disable direct installation of the configuration to one of the partitions.
+    // The configuration will be used only inside of service bundles registry apexes.
+    installable: false,
+}

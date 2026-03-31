@@ -26,7 +26,11 @@ rust_library {
     crate_name: "sdv_sample_qos_common",
     product_specific: true,
     rustlibs: [
+        "liblibc",
         "liblog_rust",
+        "libsdv_comms_rs",
+        "libsdv_service_bundles_scheduling",
+        "libsdv_service_bundles_scheduling_proto",
     ],
     apex_available: [
         "//apex_available:platform",
