@@ -15,4 +15,4 @@
 # proto-message: Catalog
 
 output_path: ".."
-vsidlc_gen_args: "--genrule --services --apex --target-api latest"
+vsidlc_gen_args: "--services --apex --target-api latest"

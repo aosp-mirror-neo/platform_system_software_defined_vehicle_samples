@@ -15,5 +15,5 @@
 # proto-message: Catalog, helps to keep generated code updated.
 
 output_path: ".."
-vsidlc_gen_args: "--genrule --target-api latest"
+vsidlc_gen_args: "--target-api latest"
 
