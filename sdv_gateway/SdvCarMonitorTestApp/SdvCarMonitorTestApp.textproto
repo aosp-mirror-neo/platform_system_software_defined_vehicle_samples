@@ -88,36 +88,3 @@ server {
   service: "com.android.sdv.samples.gateway.sunroof.Sunroof"
   channel: "com-android-sdv-samples-gateway-sunroof-sunroof"
 }
-
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
-
-acls { name: "SunroofClients" include: "com.android.sdv.samples.gateway.SunroofClient" }
-
-acls {
-  name: "DTReaders"
-  include: "com.android.sdv.samples.gateway.DtSubscriber"
-  include: "com.android.sdv.samples.gateway.NativeTestApp"
-  include: "com.android.sdv.sample.bar.ServiceBundleBar"
-  include: "com.android.sdv.sample.baz.ServiceBundleBaz"
-  include: "com.android.sdv.sample.qux.ServiceBundleQux"
-}
-
-acls { name: "UserPreferencesPackagePublic" include: "com.android.sdv.sample.user_preferences.*" }
-
-service_units {
-  name: "com-android-sdv-samples-gateway-sunroof-sunroof"
-  acl_names: "SunroofClients"
-}
-
-service_units {
-  name: "com-android-sdv-user-preferences-view-change-notifier"
-  acl_names: "UserPreferencesPackagePublic"
-}
-
-service_units { name: "mirror-position-adjust" acl_names: "DTReaders" }
-
-service_units { name: "tire-pressure" acl_names: "DTReaders" }
-
-service_units { name: "com-android-sdv-sample-foo-foo-message-ivi" acl_names: "DTReaders" }
