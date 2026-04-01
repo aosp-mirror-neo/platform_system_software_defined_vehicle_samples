@@ -19,6 +19,7 @@ use futures_util::Stream;
 use futures_util::StreamExt;
 use log::error;
 use log::info;
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::EngineRpm;
 use protobuf::Message;
 use protobuf::MessageFull;
 use sdv::comms::id::ServiceFqin;
@@ -48,6 +49,7 @@ use std::time::Duration;
 use tap::Pipe;
 
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
+const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
 const LOG_TAG: &str = "someip_carla_client";
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
@@ -80,12 +82,18 @@ async fn main() -> anyhow::Result<()> {
     } else {
         tokio::task::spawn(future::pending())
     };
+    let job5 = if fake_data_mode {
+        tokio::task::spawn(async move { send_fake_rpm_data(ctx).await })
+    } else {
+        tokio::task::spawn(future::pending())
+    };
 
     tokio::select! {
         val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
         val = job2 => error!("job2 unexpectedly completed with: {:?}", val),
         val = job3 => error!("job3 unexpectedly completed with: {:?}", val),
         val = job4 => error!("job4 unexpectedly completed with: {:?}", val),
+        val = job5 => error!("job5 unexpectedly completed with: {:?}", val),
     }
     Ok(())
 }
@@ -128,6 +136,33 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
 
         latitude += 0.0001;
         longitude += 0.0001;
+    }
+}
+
+async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<EngineRpm>::new(DS_ENGINE_RPM_TOPIC),
+    )
+    .await?;
+
+    let mut rpm_value: u32 = 1000;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(1));
+    loop {
+        interval.tick().await;
+
+        let data = EngineRpm { rpm: rpm_value, ..Default::default() };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published RPM data: {:?}", data);
+
+        rpm_value += 10;
+        if rpm_value > 8000 {
+            rpm_value = 1000;
+        }
     }
 }
 

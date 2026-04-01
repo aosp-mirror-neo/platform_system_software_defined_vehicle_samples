@@ -28,3 +28,5 @@ publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
+
+publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
