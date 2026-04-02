@@ -19,7 +19,7 @@ use futures_util::Stream;
 use futures_util::StreamExt;
 use log::error;
 use log::info;
-use oem_harry_vehicle_messages_catalog_v1::vehicledata::EngineRpm;
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::{EngineRpm, VehicleSpeed};
 use protobuf::Message;
 use protobuf::MessageFull;
 use sdv::comms::id::ServiceFqin;
@@ -50,6 +50,7 @@ use tap::Pipe;
 
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
 const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
+const DS_VEHICLE_SPEED_TOPIC: &str = "vehicle-speed";
 const LOG_TAG: &str = "someip_carla_client";
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
@@ -74,19 +75,30 @@ async fn main() -> anyhow::Result<()> {
     let ctx = ContextRef::create(fqin);
 
     let job1 = tokio::task::spawn(async move { process_cli_to_carla_service(ctx).await });
+    info!("Started job1");
     let job2 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
+    info!("Started job2");
     let job3 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
+    info!("Started job3");
     let job4 = if fake_data_mode {
         println!("Starting in fake data mode: client will also publish fake data.");
         tokio::task::spawn(async move { send_fake_gnss_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
+    info!("Started job4");
     let job5 = if fake_data_mode {
         tokio::task::spawn(async move { send_fake_rpm_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
+    info!("Started job5");
+    let job6 = if fake_data_mode {
+        tokio::task::spawn(async move { send_fake_speed_data(ctx).await })
+    } else {
+        tokio::task::spawn(future::pending())
+    };
+    info!("Started job6");
 
     tokio::select! {
         val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
@@ -94,6 +106,7 @@ async fn main() -> anyhow::Result<()> {
         val = job3 => error!("job3 unexpectedly completed with: {:?}", val),
         val = job4 => error!("job4 unexpectedly completed with: {:?}", val),
         val = job5 => error!("job5 unexpectedly completed with: {:?}", val),
+        val = job6 => error!("job6 unexpectedly completed with: {:?}", val),
     }
     Ok(())
 }
@@ -162,6 +175,37 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
         rpm_value += 10;
         if rpm_value > 8000 {
             rpm_value = 1000;
+        }
+    }
+}
+
+async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<VehicleSpeed>::new(DS_VEHICLE_SPEED_TOPIC),
+    )
+    .await?;
+
+    let mut speed_value: u32 = 0;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(1));
+    loop {
+        interval.tick().await;
+
+        let data = VehicleSpeed {
+            speed: speed_value,
+            precise_speed: speed_value as f32,
+            ..Default::default()
+        };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published VehicleSpeed data: {:?}", data);
+
+        speed_value += 1;
+        if speed_value > 120 {
+            speed_value = 0;
         }
     }
 }

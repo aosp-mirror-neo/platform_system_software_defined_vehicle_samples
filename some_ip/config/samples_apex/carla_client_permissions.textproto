@@ -30,3 +30,5 @@ publisher {
 }
 
 publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
+
+publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
