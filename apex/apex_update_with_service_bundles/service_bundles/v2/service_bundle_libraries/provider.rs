@@ -193,7 +193,7 @@ impl TireStatusImpl {
 
     /// Converts the request into `GetTireStatusRequest` if its message full name is
     /// `Self::V1_REQUEST_FULL_NAME`.
-    fn maybe_convert_from_v1_request_to_v2_request(request: &Any) -> Cow<Any> {
+    fn maybe_convert_from_v1_request_to_v2_request(request: &Any) -> Cow<'_, Any> {
         request
             .type_url
             .rsplit_once("/")
