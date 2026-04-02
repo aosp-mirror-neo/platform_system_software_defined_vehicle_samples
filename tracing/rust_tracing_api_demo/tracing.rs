@@ -18,8 +18,6 @@
 
 use tracing::{debug, error, event, info, span, trace, warn, Level};
 
-use atrace_tracing_subscriber::AtraceSubscriber;
-use tracing_subscriber::prelude::*;
 use tracing_subscriber_sdv_sample::SimpleSubscriber;
 
 // Demonstrates basic event and span usage.
@@ -91,29 +89,8 @@ impl UserGreeter {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Here the subscriber is initialized as a tracing-subscriber layer, allowing to combine it with
-    // other layers and filters.
-    // https://docs.rs/tracing-subscriber/latest/tracing_subscriber
-    let subscriber = tracing_subscriber::registry().with(
-        // `AtraceSubscriber` forwards events to ATrace.
-        // https://cs.android.com/android/platform/superproject/main/+/main:system/extras/libatrace_rust
-        AtraceSubscriber::default()
-            // `with_filter()` is an optimization makes the subscriber act as a filter, disabling
-            // tracepoints when a trace is not being collected.
-            // This means that it will disable other layers as well, so this setting should not be
-            // used if you want to receive events on other layers when ATrace is not active.
-            .with_filter(),
-    );
-
-    // By default tracing uses an empty subscriber that does nothing.
-    // `set_global_default` sets a global subscriber for all threads for the duration of the entire
-    // program.
-    //
-    // The global subscriber acts as a fallback if there is no thread-local subscriber.
-    //
-    // Can only be set once and cannot be removed. Libraries should not call this.
-    // https://docs.rs/tracing/latest/tracing/subscriber/fn.set_global_default.html
-    tracing::subscriber::set_global_default(subscriber)?;
+    // Sets ATrace subscriber.
+    sdv_tracing::try_init_tracing()?;
 
     events_and_spans_demo();
 
