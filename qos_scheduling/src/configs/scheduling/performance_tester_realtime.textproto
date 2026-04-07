@@ -1,0 +1,8 @@
+scheduling_preset_name: "CUSTOM"
+thread_scheduling_configuration {
+  key: "execution-thread"
+  value {
+    policy: 1  # SCHED_FIFO
+    priority: 50
+  }
+}

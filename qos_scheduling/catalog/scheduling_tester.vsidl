@@ -35,6 +35,15 @@ service_bundle {
 }
 
 service_bundle {
+  name: "PerformanceTesterRealtime"
+
+  server {
+    service: "SchedulingPerformanceTester"
+    channel: "qos-scheduling-tester-realtime"
+  }
+}
+
+service_bundle {
   name: "PerformanceTester"
 
   client {
@@ -44,5 +53,9 @@ service_bundle {
   client {
     service: "SchedulingPerformanceTester"
     channel: "qos-scheduling-tester-elevated"
+  }
+  client {
+    service: "SchedulingPerformanceTester"
+    channel: "qos-scheduling-tester-realtime"
   }
 }
