@@ -42,7 +42,8 @@ pub struct sched_attr {
     pub sched_period: u64,
 }
 
-fn set_scheduling_policy(config: &ThreadSchedulingConfiguration) {
+/// Sets the scheduling policy for the current thread.
+pub fn set_scheduling_policy(config: &ThreadSchedulingConfiguration) -> std::io::Result<()> {
     let mut attr = sched_attr {
         size: std::mem::size_of::<sched_attr>() as u32,
         sched_policy: config.policy.unwrap_or(0),
@@ -66,13 +67,12 @@ fn set_scheduling_policy(config: &ThreadSchedulingConfiguration) {
         )
     };
     if ret != 0 {
-        log::error!(
-            "Failed to set scheduling policy for thread {}: {}",
-            tid,
-            std::io::Error::last_os_error()
-        );
+        let err = std::io::Error::last_os_error();
+        log::error!("Failed to set scheduling policy for thread {}: {}", tid, err);
+        Err(err)
     } else {
         info!("Successfully set scheduling policy for thread {}", tid);
+        Ok(())
     }
 }
 
@@ -90,7 +90,7 @@ pub fn run_scheduling_performance_test(config: Option<ThreadSchedulingConfigurat
         let config_clone = config.clone();
         handles.push(thread::spawn(move || {
             if let Some(config) = config_clone {
-                set_scheduling_policy(&config);
+                let _ = set_scheduling_policy(&config);
             }
 
             let start = Instant::now();

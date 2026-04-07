@@ -23,6 +23,7 @@ apex {
         "libsdv_lm_performance_tester_normal",
         "libsdv_lm_performance_tester_elevated",
         "libsdv_lm_performance_tester_realtime",
+        "libsdv_lm_policy_offender",
         "libsdv_lm_performance_tester",
     ],
     // Security contexts to files in the APEX.
@@ -41,12 +42,14 @@ apex {
         "com.google.sdv.sample.qos_scheduling.PerformanceTesterNormal.permissions.config",
         "com.google.sdv.sample.qos_scheduling.PerformanceTesterElevated.permissions.config",
         "com.google.sdv.sample.qos_scheduling.PerformanceTesterRealtime.permissions.config",
+        "com.google.sdv.sample.qos_scheduling.PolicyOffender.permissions.config",
         "com.google.sdv.sample.qos_scheduling.PerformanceTester.permissions.config",
         // Orchestration configuration.
         "com_google_sdv_sample_qos_scheduling_orchestration_configurations",
         "com.google.sdv.sample.performance_tester_normal.orch.config",
         "com.google.sdv.sample.performance_tester_elevated.orch.config",
         "com.google.sdv.sample.performance_tester_realtime.orch.config",
+        "com.google.sdv.sample.policy_offender.orch.config",
         "com.google.sdv.sample.performance_tester.orch.config",
         // Scheduling configuration.
         "com.google.sdv.sample.performance_tester_normal.scheduling.config",
