@@ -179,18 +179,6 @@ service_bundle {
     }
 
     publisher {
-      message: "CarlaVehicleSpeed"
-      topic: "carla-vehicle-speed"
-      capacity: 6
-    }
-
-    publisher {
-      message: "CarlaVehicleGnssData"
-      topic: "carla-vehicle-gnss-data"
-      capacity: 6
-    }
-
-    publisher {
       message: "com.android.sdv.sample.foo.FooMessage"
       topic: "someip"
       capacity: 50
@@ -216,8 +204,86 @@ service_bundle {
       channel: "hello-interface"
     }
 
+    ###
+    # start CARLA sim related declarations
+    ###
+    publisher {
+      message: "com.sdv.google.display_safety.EngineRpm"
+      topic: "engine-rpm"
+      capacity: 6
+    }
+
+    publisher {
+      message: "com.sdv.google.display_safety.CurrentGear"
+      topic: "current-gear"
+      capacity: 6
+    }
+
+    publisher {
+      message: "com.sdv.google.display_safety.TellTaleStatus"
+      topic: "trunk-open"
+      topic: "fog-lights"
+      topic: "park-lights"
+      topic: "hibeam"
+      topic: "lowbeam"
+      topic: "turn-signal-left"
+      topic: "turn-signal-right"
+      topic: "speed-limit-displayed"
+      topic: "break"
+      topic: "open-doors"
+      topic: "open-trunk"
+      capacity: 6
+    }
+
+    publisher {
+      message: "com.sdv.google.display_safety.VehicleSpeed"
+      topic: "vehicle-speed"
+      topic: "speedlimit"
+      topic: "max-speed"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaVehicleGnssData"
+      topic: "carla-vehicle-gnss-data"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaAmbientLight"
+      topic: "carla-ambient-light"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaAmbientFog"
+      topic: "carla-ambient-fog"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaVehicleAcceleration"
+      topic: "carla-vehicle-acceleration"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaVehicleOdometer"
+      topic: "carla-vehicle-odometer"
+      capacity: 6
+    }
+
+    publisher {
+      message: "CarlaVehicleDynamics"
+      topic: "carla-vehicle-dynamics"
+      capacity: 6
+    }
+
     server {
       service: "CarlaService"
       channel: "carla-service"
     }
+    ###
+    # end CARLA sim related declarations
+    ###
 }

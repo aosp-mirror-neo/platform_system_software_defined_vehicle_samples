@@ -27,7 +27,7 @@ some_ip_mapping {
       sdv_topic_parameterization {
         key: 0
         value {
-          topic: "carla-vehicle-speed"
+          topic: "vehicle-speed"
           capacity: 6
         }
       }
@@ -38,7 +38,140 @@ some_ip_mapping {
           capacity: 6
         }
       }
-      sdv_service_unit_parameterization {key: 2 value: "carla-generic-command"}
+      sdv_topic_parameterization {
+        key: 2
+        value {
+          topic: "engine-rpm"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 3
+        value {
+          topic: "vehicle-dynamics"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 4
+        value {
+          topic: "odometer-reading"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 5
+        value {
+          topic: "carla-ambient-light"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 6
+        value {
+          topic: "carla-ambient-fog"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 7
+        value {
+          topic: "fog-lights"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 8
+        value {
+          topic: "park-lights"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 9
+        value {
+          topic: "hibeam"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 10
+        value {
+          topic: "lowbeam"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 11
+        value {
+          topic: "turn-signal-left"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 12
+        value {
+          topic: "turn-signal-right"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 13
+        value {
+          topic: "speedlimit"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 14
+        value {
+          topic: "current-gear"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 15
+        value {
+          topic: "speed-limit-displayed"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 16
+        value {
+          topic: "carla-vehicle-acceleration"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 17
+        value {
+          topic: "max-speed"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 18
+        value {
+          topic: "break"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 19
+        value {
+          topic: "open-doors"
+          capacity: 6
+        }
+      }
+      sdv_topic_parameterization {
+        key: 20
+        value {
+          topic: "open-trunk"
+          capacity: 6
+        }
+      }
+      sdv_service_unit_parameterization {key: 21 value: "carla-generic-command"}
     }
     instance_impl {
       offered_event {
@@ -46,14 +179,20 @@ some_ip_mapping {
         event_id: 0xCAFE
         simple_event {
           sdv_unit_type {
-            package_name: "com.android.sdv.someip"
-            type_name: "CarlaVehicleSpeed"
+            package_name: "com.sdv.google.display_safety"
+            type_name: "VehicleSpeed"
           }
           topic: 0
           type_definition {
             length_field_size: ZERO
             field {
-              field_name: "speed_km_h"
+              field_name: "speed"
+              field_type{
+                someip_primitive: UINT32
+              }
+            }
+            field {
+              field_name: "precise_speed"
               field_type{
                 someip_primitive: FLOAT32
               }
@@ -115,12 +254,456 @@ some_ip_mapping {
       }
     }
     instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF2
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "EngineRpm"
+          }
+          topic: 2
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "rpm"
+              field_type{
+                someip_primitive: UINT32
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF3
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaVehicleDynamics"
+          }
+          topic: 3
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "steering_angle_deg"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "accelerator_pedal_pct"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+            field {
+              field_name: "brake_pedal_pct"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF4
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaVehicleOdometer"
+          }
+          topic: 4
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "distance_meters"
+              field_type{
+                someip_primitive: UINT64
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF5
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaAmbientLight"
+          }
+          topic: 5
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "is_night"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF6
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaAmbientFog"
+          }
+          topic: 6
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "is_foggy"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF7
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 7
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF8
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 8
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAF9
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 9
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAFA
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 10
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAFB
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 11
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAFC
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 12
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCAFD
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "VehicleSpeed"
+          }
+          topic: 13
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "speed"
+              field_type{
+                someip_primitive: UINT32
+              }
+            }
+            field {
+              field_name: "precise_speed"
+              field_type{
+                someip_primitive: FLOAT32
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB00
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "CurrentGear"
+          }
+          topic: 14
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "gear"
+              field_type{
+                someip_primitive: UINT8
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB01
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 15
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB02
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.android.sdv.someip"
+            type_name: "CarlaVehicleAcceleration"
+          }
+          topic: 16
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "acceleration_modulus_m_s2"
+              field_type{
+                someip_primitive: FLOAT64
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB03
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "VehicleSpeed"
+          }
+          topic: 17
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "speed"
+              field_type{
+                someip_primitive: UINT32
+              }
+            }
+            field {
+              field_name: "precise_speed"
+              field_type{
+                someip_primitive: FLOAT32
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB04
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 18
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB05
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 19
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+    instance_impl {
+      offered_event {
+        group_id: 0xCAFE
+        event_id: 0xCB06
+        simple_event {
+          sdv_unit_type {
+            package_name: "com.sdv.google.display_safety"
+            type_name: "TellTaleStatus"
+          }
+          topic: 20
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "alert"
+              field_type{
+                someip_primitive: BOOL
+              }
+            }
+          }
+        }
+      }
+    }
+
+    # RPC
+    instance_impl {
       offered_interface {
         sdv_unit_type {
           package_name: "com.android.sdv.someip"
           type_name: "CarlaService"
         }
-        service_unit: 2
+        service_unit: 21
         method {
           procedure: "RequestGeneric"
           # See CARLA sim SOME/IP node for method_id source of truth.

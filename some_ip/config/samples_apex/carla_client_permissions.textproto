@@ -15,8 +15,6 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-subscriber { message: "com.android.sdv.someip.CarlaVehicleSpeed" topic: "carla-vehicle-speed" }
-
 subscriber { message: "com.sdv.refarch.LockCommand" topic: "cloud-lock-command" }
 
 client { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
@@ -26,11 +24,15 @@ subscriber {
   topic: "carla-vehicle-gnss-data"
 }
 
+subscriber { message: "com.sdv.google.display_safety.CurrentGear" topic: "current-gear" }
+
 publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
 
 publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
+subscriber { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
 
 publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
+subscriber { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }

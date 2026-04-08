@@ -21,7 +21,9 @@ use futures_util::Stream;
 use futures_util::StreamExt;
 use log::error;
 use log::info;
-use oem_harry_vehicle_messages_catalog_v1::vehicledata::{EngineRpm, VehicleSpeed};
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::CurrentGear;
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::EngineRpm;
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::VehicleSpeed;
 use protobuf::Message;
 use protobuf::MessageFull;
 use sdv::comms::id::ServiceFqin;
@@ -46,7 +48,6 @@ use sdv_remote_lock_proto::remotelock::LockCommand;
 use someip_messages_catalog::carla_gnss_pub::CarlaVehicleGnssData;
 use someip_messages_catalog::carla_rpc::CarlaCommand as CarlaCommandRpc;
 use someip_messages_catalog::carla_rpc::CarlaResponse;
-use someip_messages_catalog::carla_speed_pub::CarlaVehicleSpeed;
 use std::future;
 use std::io;
 use std::time::Duration;
@@ -83,19 +84,21 @@ async fn main() -> anyhow::Result<()> {
     let job2 = tokio::task::spawn(async move { send_pub_to_carla_command_queue(ctx, tx2).await });
     let job3 = tokio::task::spawn(async move { process_carla_command_queue_to_rpc(ctx, rx).await });
     let job4 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
-    let job5 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
-    let job6 = if fake_data_mode {
+    let job5 = tokio::task::spawn(async move { report_carla_engine_rpm(ctx).await });
+    let job6 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
+    let job7 = tokio::task::spawn(async move { report_carla_gear_data(ctx).await });
+    let job8 = if fake_data_mode {
         println!("Starting in fake data mode: client will also publish fake data.");
         tokio::task::spawn(async move { send_fake_gnss_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
-    let job7 = if fake_data_mode {
+    let job9 = if fake_data_mode {
         tokio::task::spawn(async move { send_fake_rpm_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
     };
-    let job8 = if fake_data_mode {
+    let job10 = if fake_data_mode {
         tokio::task::spawn(async move { send_fake_speed_data(ctx).await })
     } else {
         tokio::task::spawn(future::pending())
@@ -110,6 +113,8 @@ async fn main() -> anyhow::Result<()> {
         val = job6 => error!("job6 unexpectedly completed with: {:?}", val),
         val = job7 => error!("job7 unexpectedly completed with: {:?}", val),
         val = job8 => error!("job8 unexpectedly completed with: {:?}", val),
+        val = job9 => error!("job9 unexpectedly completed with: {:?}", val),
+        val = job10 => error!("job10 unexpectedly completed with: {:?}", val),
     }
     Ok(())
 }
@@ -120,6 +125,17 @@ async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     gnss_data
         .for_each(async |s| {
             info!("carla_gnss_data_on_sdv: {s:?}");
+        })
+        .await;
+    Ok(())
+}
+
+async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
+    let gnss_data = get_topic_stream::<CurrentGear>(ctx, "current-gear").await?;
+    println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gear_data_on_sdv' to observe.");
+    gnss_data
+        .for_each(async |s| {
+            info!("carla_gear_data_on_sdv: {s:?}");
         })
         .await;
     Ok(())
@@ -164,7 +180,7 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     )
     .await?;
 
-    let mut rpm_value: u64 = 1000;
+    let mut rpm_value: u32 = 1000;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
     loop {
@@ -191,7 +207,7 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     )
     .await?;
 
-    let mut speed_value: u64 = 0;
+    let mut speed_value: u32 = 0;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
     loop {
@@ -199,7 +215,7 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
 
         let data = VehicleSpeed {
             speed: speed_value,
-            precise_speed: speed_value as f64,
+            precise_speed: speed_value as f32,
             ..Default::default()
         };
         publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
@@ -319,11 +335,22 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
 }
 
 async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
-    let speed = get_topic_stream::<CarlaVehicleSpeed>(ctx, "carla-vehicle-speed").await?;
+    let speed = get_topic_stream::<VehicleSpeed>(ctx, "vehicle-speed").await?;
     println!("Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
     speed
         .for_each(async |s| {
             info!("Carla speed: {s:?}");
+        })
+        .await;
+    Ok(())
+}
+
+async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
+    let speed = get_topic_stream::<EngineRpm>(ctx, "engine-rpm").await?;
+    println!("Starting to collect Carla Engine Rpm publication. use 'adb logcat | grep someip_carla_client' to observe.");
+    speed
+        .for_each(async |s| {
+            info!("Carla engine rpm: {s:?}");
         })
         .await;
     Ok(())

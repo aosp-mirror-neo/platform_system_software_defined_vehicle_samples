@@ -17,8 +17,7 @@ syntax = "proto3";
 package com.android.sdv.someip;
 
 import "sdv/vsidl/v1/annotations.proto";
-import "google/protobuf/empty.proto";
 
-message CarlaVehicleSpeed {
-  float speed_km_h = 1;
+message CarlaVehicleOdometer {
+  uint64 distance_meters = 1;
 }
