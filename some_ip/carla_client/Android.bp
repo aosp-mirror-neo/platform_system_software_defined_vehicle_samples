@@ -27,7 +27,6 @@ rust_binary {
         "libsdv_log_rust",
         "libsdv_mw_clientlib",
         "liblog_rust",
-        "libsdv_remote_lock_proto",
         "libtap",
         "libtokio",
         "libcom_android_sdv_someip_carla_service_rpc_rs",
