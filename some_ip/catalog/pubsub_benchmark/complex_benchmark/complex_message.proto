@@ -26,10 +26,6 @@ message StartComplexOutflowTestRequest {
 }
 
 message DeepNestedStruct {
-  option (.sdv.vsidl.v1.publication) = {
-    message_count : 8
-    model : SINGLE_PUB
-  };
   A data = 1;
 }
 

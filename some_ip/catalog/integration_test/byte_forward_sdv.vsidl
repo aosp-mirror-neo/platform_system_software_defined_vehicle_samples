@@ -20,5 +20,6 @@ service_bundle {
     name: "ObjectSensorConsumer"
     subscriber {
       message: "com.android.sdv.someip.ObjectSensor"
+      topic: "object-sensor"
     }
 }

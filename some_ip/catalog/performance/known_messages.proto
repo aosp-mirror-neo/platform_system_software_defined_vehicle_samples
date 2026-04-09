@@ -19,11 +19,6 @@ package com.android.sdv.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
 message MessageOne {
-  option (.sdv.vsidl.v1.publication) = {
-    message_count : 10
-    model : SINGLE_PUB
-  };
-
   uint64 a = 1;
   double b = 2;
   uint32 c = 3;

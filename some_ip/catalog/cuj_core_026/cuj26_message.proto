@@ -20,22 +20,12 @@ import "sdv/vsidl/v1/annotations.proto";
 import "google/protobuf/empty.proto";
 
 message Cuj26SomeIpPayload {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 30
-  };
-
   string value = 1 [ (.sdv.vsidl.v1.variable_type_max_size) = 10 ];
   // Optional field with the limit size to 1Mb.
   optional bytes load = 2 [ (.sdv.vsidl.v1.variable_type_max_size) = 1000000 ];
 }
 
 message Cuj26SdvPayload {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 30
-  };
-
   string value = 1 [ (.sdv.vsidl.v1.variable_type_max_size) = 10 ];
   // Optional field with the limit size to 1Mb.
   optional bytes load = 2 [ (.sdv.vsidl.v1.variable_type_max_size) = 1000000 ];

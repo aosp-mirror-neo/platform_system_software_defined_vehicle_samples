@@ -21,9 +21,11 @@ service_bundle {
 
     subscriber {
       message: "com.android.sdv.someip.FirstPart"
+      topic: "first-part"
     }
 
     subscriber {
       message: "com.android.sdv.someip.SecondPart"
+      topic: "second-part"
     }
 }

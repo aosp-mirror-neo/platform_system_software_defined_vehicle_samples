@@ -20,11 +20,6 @@ import "sdv/vsidl/v1/annotations.proto";
 import "google/protobuf/empty.proto";
 
 message Cuj23SdvPayload {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 30
-  };
-
   uint32 value = 1;
 }
 

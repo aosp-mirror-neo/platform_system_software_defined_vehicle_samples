@@ -26,25 +26,30 @@ some_ip_mapping {
     someip_service_id: 0x3450
     version_major: 0x1
     version_minor: 0x0
-    offered_topic {
-      type_definition {
-        length_field_size: ZERO
-        field {
-          field_name: "publisher_id"
-          field_type { someip_primitive: UINT32 }
-        }
-        field {
-          field_name: "temperature"
-          field_type { someip_primitive: FLOAT32 }
-        }
-      }
-      simple_mapping {
-        group_id: 0x2552
-        event_id: 0x1551
-      }
 
-      multipub_topic_info {
-        someip_instance_id: 0x1
+    service_oriented_mapping {
+      publication_mapping {
+        offered_topic {
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "publisher_id"
+              field_type { someip_primitive: UINT32 }
+            }
+            field {
+              field_name: "temperature"
+              field_type { someip_primitive: FLOAT32 }
+            }
+          }
+          simple_mapping {
+            group_id: 0x2552
+            event_id: 0x1551
+          }
+        }
+        topic_mapping {
+          topic: "temperature"
+          instance_id: 0x1
+        }
       }
     }
   }

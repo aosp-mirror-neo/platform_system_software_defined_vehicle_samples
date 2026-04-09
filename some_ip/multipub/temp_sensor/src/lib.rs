@@ -13,10 +13,9 @@
 // limitations under the License.
 //!  SOME/IP sample publisher of multi-pub topic `Temperature`
 
-use std::sync::Arc;
+use sdv_mw_rs_com_android_sdv_sample_someip_temperature_sensor::PublisherDescriptors;
 
-use sdv_mw_rs_com_android_sdv_sample_someip_temperature_sensor::{publisher, TemperatureSensor};
-
+use sdv::mw::clientlib;
 use sdv::mw::SdvComms;
 
 use someip_messages_catalog::temperature::Temperature;
@@ -61,12 +60,8 @@ impl ServiceBundle for SampleServiceBundle {
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
                 let sdv_comms = SdvComms { context };
-                let temperature_sensor_bundle = TemperatureSensor::new(Arc::new(sdv_comms))
-                    .await
-                    .expect("Service bundle TemperatureSensor should start");
-
                 tokio::select! {
-                    _ = bundle_main(temperature_sensor_bundle, publisher_id) => (),
+                    _ = bundle_main(&sdv_comms, publisher_id) => (),
                     _ = cancellation_token.cancelled() => (),
                 };
                 log::debug!("Stopped execution of bundle {}.", context.get_self_fqin());
@@ -82,10 +77,11 @@ impl ServiceBundle for SampleServiceBundle {
 }
 
 /// Main entry point for service bundle
-async fn bundle_main(mut temperature_sensor_bundle: TemperatureSensor, publisher_id: u32) {
-    let payload_publisher = temperature_sensor_bundle
-        .take_publisher(publisher::Variant::<Temperature>::UNIQUE)
-        .expect("Temperature publisher must be created");
+async fn bundle_main(sdv_comms: &SdvComms, publisher_id: u32) {
+    let payload_publisher =
+        clientlib::create_publisher(sdv_comms, PublisherDescriptors::<Temperature>::TEMPERATURE)
+            .await
+            .expect("Temperature publisher must be created");
 
     publish(payload_publisher, publisher_id).await;
 }

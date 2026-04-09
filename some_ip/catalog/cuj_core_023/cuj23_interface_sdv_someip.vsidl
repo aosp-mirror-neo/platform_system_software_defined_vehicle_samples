@@ -26,31 +26,32 @@ some_ip_mapping {
     someip_service_id: 0x48
     version_major: 0x1
     version_minor: 0x0
-    offered_interface {
-      method {
-        procedure: "AddTen"
-        method_id: 0x1600
-        request_payload_mapping {
-          field {
-            field_name: "request"
-            field_type { someip_primitive: UINT32 }
+
+    service_oriented_mapping {
+      rpc_interface_mapping {
+        offered_interface {
+          method {
+            procedure: "AddTen"
+            method_id: 0x1600
+            request_payload_mapping {
+              field {
+                field_name: "request"
+                field_type { someip_primitive: UINT32 }
+              }
+            }
+            response_payload_mapping {
+              field {
+                field_name: "response"
+                field_type { someip_primitive: UINT32 }
+              }
+            }
           }
         }
-        response_payload_mapping {
-          field {
-            field_name: "response"
-            field_type { someip_primitive: UINT32 }
-          }
+        rpc_channel_mapping {
+          channel: "cuj23-sdv-interface"
+          instance_id: 0x0001
         }
       }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "ServiceBundleCuj23Foo"
-        service_unit_name: "com-android-sdv-sample-someip-cuj23-sdv-interface"
-      }
-      instance_id: 0x0001
     }
   }
 }

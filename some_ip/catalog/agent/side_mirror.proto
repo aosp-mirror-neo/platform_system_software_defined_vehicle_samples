@@ -22,11 +22,6 @@ enum Direction {
 }
 
 message SideMirrorPosition {
-  option (.sdv.vsidl.v1.publication) = {
-    instances_enum : "Direction"
-    message_count : 10
-    model : SINGLE_PUB
-  };
   float vertical_angle = 1;
   float horizontal_angle = 2;
 }

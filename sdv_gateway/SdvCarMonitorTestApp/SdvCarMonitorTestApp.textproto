@@ -39,7 +39,7 @@ subscriber {
   topic: "mirror-position-adjust-impl-1"
 }
 
-subscriber { message: "com.android.sdv.sample.foo.FooMessage" topic: "core" }
+subscriber { message: "com.android.sdv.sample.foo.FooMessage" topic: "core" topic: "someip" }
 
 # Permission to publish the topics that sdv_dt_mw_subscriber_rs will subscribe to in the SDV Core
 # VM.

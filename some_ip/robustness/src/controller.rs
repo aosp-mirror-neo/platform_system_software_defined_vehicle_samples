@@ -13,10 +13,13 @@
 // limitations under the License.
 
 use log::{error, info, warn};
+use sdv::mw::clientlib;
+use sdv::mw::SdvComms;
 use sdv::mw::SubscribeOptions;
 use sdv::status::SdvStatus;
 use sdv::status::SdvStatusCode;
-use sdv_mw_rs_com_android_sdv_sample_someip_robustness_checker::{subscriber, RobustnessChecker};
+use sdv_mw_rs_com_android_sdv_sample_someip_robustness_checker::SubscriberDescriptors;
+
 use someip_messages_catalog::foo_message::FooMessage;
 use someip_messages_catalog::robustness::RobustnessRequest;
 use std::sync::{
@@ -39,14 +42,14 @@ pub(crate) trait ITestController: Send + Sync {
 
     async fn create_registration_event_stream(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<Box<dyn futures::Stream<Item = sdv::mw::Availability> + Send>>,
     >;
 
     async fn create_observer(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<
             Box<dyn futures::stream::Stream<Item = sdv::status::SdvResult<Vec<FooMessage>>> + Send>,
@@ -55,7 +58,7 @@ pub(crate) trait ITestController: Send + Sync {
 
     async fn create_subscriber(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<sdv::mw::Subscriber<FooMessage>>;
 
     fn on_dt_messages_received(&self, messages: sdv::status::SdvResult<Vec<FooMessage>>);
@@ -83,7 +86,8 @@ pub(crate) struct SomeIpTestController {
 }
 
 impl SomeIpTestController {
-    const VARIANT: &subscriber::Variant<FooMessage> = subscriber::Variant::SOMEIP;
+    const DESCRIPTOR: &clientlib::SubscriberDescriptor<FooMessage> =
+        SubscriberDescriptors::<FooMessage>::SOMEIP;
 
     pub(crate) fn new() -> Self {
         Self {
@@ -168,13 +172,12 @@ impl ITestController for SomeIpTestController {
 
     async fn create_registration_event_stream(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<Box<dyn futures::Stream<Item = sdv::mw::Availability> + Send>>,
     > {
-        let registration_event_stream = robustness_service
-            .create_registration_event_stream(Self::VARIANT, &SubscribeOptions::default())
-            .await;
+        let registration_event_stream =
+            clientlib::create_registration_event_stream(sdv_comms, Self::DESCRIPTOR).await;
         if registration_event_stream.is_err() {
             error!("Failed to create registration event stream");
             self.test_ended.store(true, Ordering::Release);
@@ -184,7 +187,7 @@ impl ITestController for SomeIpTestController {
 
     async fn create_observer(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<
             Box<dyn futures::stream::Stream<Item = sdv::status::SdvResult<Vec<FooMessage>>> + Send>,
@@ -192,52 +195,65 @@ impl ITestController for SomeIpTestController {
     > {
         const RETRY_INTERVAL_MS: u64 = 100;
 
-        let mut robustness_message_observer = robustness_service
-            .create_observer(
-                Self::VARIANT,
-                &SubscribeOptions::builder().read_on_subscribe(true).build().unwrap(),
-            )
-            .await;
+        let mut robustness_message_observer = clientlib::create_observer(
+            sdv_comms,
+            Self::DESCRIPTOR,
+            &SubscribeOptions::builder()
+                .read_on_subscribe(true)
+                .build()
+                .expect("Subscribe optons should be created"),
+        )
+        .await;
+
         while let Err(e) = robustness_message_observer {
             error!("Failed to create observer - {e:?}");
             info!("Retrying in {RETRY_INTERVAL_MS} ms");
 
             tokio::time::sleep(tokio::time::Duration::from_millis(RETRY_INTERVAL_MS)).await;
 
-            robustness_message_observer = robustness_service
-                .create_observer(
-                    Self::VARIANT,
-                    &SubscribeOptions::builder().read_on_subscribe(true).build().unwrap(),
-                )
-                .await;
+            robustness_message_observer = clientlib::create_observer(
+                sdv_comms,
+                Self::DESCRIPTOR,
+                &SubscribeOptions::builder()
+                    .read_on_subscribe(true)
+                    .build()
+                    .expect("Subscribe optons should be created"),
+            )
+            .await;
         }
         robustness_message_observer
     }
 
     async fn create_subscriber(
         &self,
-        robustness_service: &mut RobustnessChecker,
+        sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<sdv::mw::Subscriber<FooMessage>> {
         const RETRY_INTERVAL_MS: u64 = 50;
 
-        let mut robustness_message_subscriber = robustness_service
-            .create_subscriber(
-                Self::VARIANT,
-                &SubscribeOptions::builder().read_on_subscribe(true).build().unwrap(),
-            )
-            .await;
+        let mut robustness_message_subscriber = clientlib::create_subscriber(
+            sdv_comms,
+            Self::DESCRIPTOR,
+            &SubscribeOptions::builder()
+                .read_on_subscribe(true)
+                .build()
+                .expect("Subscribe optons should be created"),
+        )
+        .await;
         while let Err(e) = robustness_message_subscriber {
             error!("Failed to create susbcriber - {e:?}");
             info!("Retrying in {RETRY_INTERVAL_MS} ms");
 
             tokio::time::sleep(tokio::time::Duration::from_millis(RETRY_INTERVAL_MS)).await;
 
-            robustness_message_subscriber = robustness_service
-                .create_subscriber(
-                    Self::VARIANT,
-                    &SubscribeOptions::builder().read_on_subscribe(true).build().unwrap(),
-                )
-                .await;
+            robustness_message_subscriber = clientlib::create_subscriber(
+                sdv_comms,
+                Self::DESCRIPTOR,
+                &SubscribeOptions::builder()
+                    .read_on_subscribe(true)
+                    .build()
+                    .expect("Subscribe optons should be created"),
+            )
+            .await;
         }
         robustness_message_subscriber
     }
@@ -284,7 +300,7 @@ impl ITestController for SomeIpRpcTestController {
 
     async fn create_registration_event_stream(
         &self,
-        _robustness_service: &mut RobustnessChecker,
+        _sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<Box<dyn futures::Stream<Item = sdv::mw::Availability> + Send>>,
     > {
@@ -293,7 +309,7 @@ impl ITestController for SomeIpRpcTestController {
 
     async fn create_observer(
         &self,
-        _robustness_service: &mut RobustnessChecker,
+        _sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<
         std::pin::Pin<
             Box<dyn futures::stream::Stream<Item = sdv::status::SdvResult<Vec<FooMessage>>> + Send>,
@@ -304,7 +320,7 @@ impl ITestController for SomeIpRpcTestController {
 
     async fn create_subscriber(
         &self,
-        _robustness_service: &mut RobustnessChecker,
+        _sdv_comms: &SdvComms,
     ) -> sdv::status::SdvResult<sdv::mw::Subscriber<FooMessage>> {
         Err(SdvStatus::new(SdvStatusCode::Unimplemented))
     }

@@ -20,5 +20,7 @@ service_bundle {
     name: "SideMirrorTestClient"
     subscriber {
       message: "com.android.sdv.someip.SideMirrorPosition"
+      topic: "side-mirror-position-left"
+      topic: "side-mirror-position-right"
     }
 }

@@ -21,13 +21,16 @@ service_bundle {
 
     subscriber {
         message: "com.android.sdv.someip.CarlaVehicleSpeed"
+        topic: "carla-vehicle-speed"
     }
 
     subscriber {
         message: "com.android.sdv.someip.CarlaVehicleGnssData"
+        topic: "carla-vehicle-gnss-data"
     }
 
     client {
-      interface: "com.android.sdv.someip.CarlaService"
+      service: "com.android.sdv.someip.CarlaService"
+      channel: "carla-service"
     }
 }

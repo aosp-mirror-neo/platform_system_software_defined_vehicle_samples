@@ -27,146 +27,98 @@ subscriber {
   message: "com.android.sdv.health.VmHealth"
 }
 
-publisher {
-  message: "com.android.sdv.someip.FirstPart"
-  topic: "com-android-sdv-someip-first-part-unique"
-}
+publisher { message: "com.android.sdv.someip.FirstPart" topic: "first-part" }
 
-publisher {
-  message: "com.android.sdv.someip.SecondPart"
-  topic: "com-android-sdv-someip-second-part-unique"
-}
+publisher { message: "com.android.sdv.someip.SecondPart" topic: "second-part" }
 
 publisher {
   message: "com.android.sdv.someip.SideMirrorPosition"
-  topic: "com-android-sdv-someip-side-mirror-position-right"
-  topic: "com-android-sdv-someip-side-mirror-position-left"
+  topic: "side-mirror-position-right"
+  topic: "side-mirror-position-left"
 }
 
-publisher {
-  message: "com.android.sdv.sample.someip.CounterLoad"
-  topic: "com-android-sdv-sample-someip-counter-load-load"
-}
+publisher { message: "com.android.sdv.sample.someip.CounterLoad" topic: "counter-load-load" }
 
-publisher {
-  message: "com.android.sdv.sample.someip.Overflow"
-  topic: "com-android-sdv-sample-someip-overflow-overflow"
-}
+publisher { message: "com.android.sdv.sample.someip.Overflow" topic: "overflow" }
 
 subscriber {
   message: "com.android.sdv.sample.someip.CounterLoad"
-  topic: "com-android-sdv-sample-someip-counter-load-load"
-  topic: "com-android-sdv-sample-someip-counter-load-start-counter"
+  topic: "counter-load-load"
+  topic: "counter-load-start-counter"
 }
 
 publisher {
   message: "com.android.sdv.sample.someip.SomeIpTirePressure"
-  topic: "com-android-sdv-sample-someip-some-ip-tire-pressure-rear-right"
+  topic: "some-ip-tire-pressure-rear-right"
 }
 
 publisher {
   message: "com.android.sdv.sample.someip.SomeIpCompositeTirePressure"
-  topic: "com-android-sdv-sample-someip-some-ip-composite-tire-pressure-rear-right"
+  topic: "some-ip-composite-tire-pressure-rear-right"
 }
 
 publisher {
   message: "com.android.sdv.sample.someip.Cuj26SomeIpPayload"
-  topic: "com-android-sdv-sample-someip-cuj26-some-ip-payload-unique"
+  topic: "cuj26-some-ip-payload"
 }
 
-publisher {
-  message: "com.android.sdv.someip.Cuj23SomeIpPayload"
-  topic: "com-android-sdv-someip-cuj23-some-ip-payload-unique"
-}
+publisher { message: "com.android.sdv.someip.Cuj23SomeIpPayload" topic: "cuj23-some-ip-payload" }
 
 publisher {
   message: "com.android.sdv.someip.SeveralPrimitiveFields"
-  topic: "com-android-sdv-someip-several-primitive-fields-unique"
+  topic: "several-primitive-fields"
 }
 
 publisher {
   message: "com.android.sdv.someip.MultiplePrimitiveFields"
-  topic: "com-android-sdv-someip-multiple-primitive-fields-unique"
+  topic: "multiple-primitive-fields"
 }
 
-publisher {
-  message: "com.android.sdv.someip.MixedFieldsSmall"
-  topic: "com-android-sdv-someip-mixed-fields-small-unique"
-}
+publisher { message: "com.android.sdv.someip.MixedFieldsSmall" topic: "mixed-fields-small" }
 
-publisher {
-  message: "com.android.sdv.someip.MixedFieldsMedium"
-  topic: "com-android-sdv-someip-mixed-fields-medium-unique"
-}
+publisher { message: "com.android.sdv.someip.MixedFieldsMedium" topic: "mixed-fields-medium" }
 
-publisher {
-  message: "com.android.sdv.someip.MixedFieldsLarge"
-  topic: "com-android-sdv-someip-mixed-fields-large-unique"
-}
+publisher { message: "com.android.sdv.someip.MixedFieldsLarge" topic: "mixed-fields-large" }
 
-publisher {
-  message: "com.android.sdv.someip.MixedFieldsHuge"
-  topic: "com-android-sdv-someip-mixed-fields-huge-unique"
-}
+publisher { message: "com.android.sdv.someip.MixedFieldsHuge" topic: "mixed-fields-huge" }
 
-publisher {
-  message: "com.android.sdv.someip.RawBytesPayload"
-  topic: "com-android-sdv-someip-raw-bytes-payload-unique"
-}
+publisher { message: "com.android.sdv.someip.RawBytesPayload" topic: "raw-bytes-payload" }
 
-publisher {
-  message: "com.android.sdv.someip.SinglePrimitiveField"
-  topic: "com-android-sdv-someip-single-primitive-field-unique"
-}
+publisher { message: "com.android.sdv.someip.SinglePrimitiveField" topic: "single-primitive-field" }
 
-publisher {
-  message: "com.android.sdv.someip.ObjectSensor"
-  topic: "com-android-sdv-someip-object-sensor-unique"
-}
+publisher { message: "com.android.sdv.someip.ObjectSensor" topic: "object-sensor" }
 
-publisher {
-  message: "com.android.sdv.someip.DeepNestedStruct"
-  topic: "com-android-sdv-someip-deep-nested-struct-unique"
-}
+publisher { message: "com.android.sdv.someip.DeepNestedStruct" topic: "deep-nested-struct" }
 
-publisher {
-  message: "com.android.sdv.someip.MessageOne"
-  topic: "com-android-sdv-someip-message-one-unique"
-}
+publisher { message: "com.android.sdv.someip.MessageOne" topic: "message-one" }
 
 publisher {
   message: "com.android.sdv.someip.WheelDirectionTimestamped"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-front-right"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-front-left"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-rear-right"
-  topic: "com-android-sdv-someip-wheel-direction-timestamped-rear-left"
+  topic: "wheel-direction-timestamped-front-right"
+  topic: "wheel-direction-timestamped-front-left"
+  topic: "wheel-direction-timestamped-rear-right"
+  topic: "wheel-direction-timestamped-rear-left"
 }
 
 publisher {
   message: "com.android.sdv.someip.WheelSpeedTimestamped"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-front-right"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-front-left"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-rear-right"
-  topic: "com-android-sdv-someip-wheel-speed-timestamped-rear-left"
+  topic: "wheel-speed-timestamped-front-right"
+  topic: "wheel-speed-timestamped-front-left"
+  topic: "wheel-speed-timestamped-rear-right"
+  topic: "wheel-speed-timestamped-rear-left"
 }
 
 publisher {
   message: "com.android.sdv.someip.WheelTopTimestamped"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-front-right"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-front-left"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-rear-right"
-  topic: "com-android-sdv-someip-wheel-top-timestamped-rear-left"
+  topic: "wheel-top-timestamped-front-right"
+  topic: "wheel-top-timestamped-front-left"
+  topic: "wheel-top-timestamped-rear-right"
+  topic: "wheel-top-timestamped-rear-left"
 }
 
-publisher {
-  message: "com.android.sdv.someip.CombinedWheelMessage"
-  topic: "com-android-sdv-someip-combined-wheel-message-unique"
-}
+publisher { message: "com.android.sdv.someip.CombinedWheelMessage" topic: "combined-wheel-message" }
 
-publisher {
-  message: "com.android.sdv.sample.foo.FooMessage"
-  topic: "com-android-sdv-sample-foo-foo-message-someip"
-}
+publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "foo-message-someip" }
 
 publisher {
   message: "com.sdv.google.display_safety.CurrentGear"
@@ -185,84 +137,38 @@ publisher {
   topic: "carla-vehicle-gnss-data"
 }
 
+publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
+
 server { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
 
-server {
-  service: "com.android.sdv.someip.BenchmarkInterface"
-  channel: "com-android-sdv-someip-benchmark-interface"
-}
+server { service: "com.android.sdv.someip.BenchmarkInterface" channel: "benchmark-interface" }
 
-server {
-  service: "com.android.sdv.someip.Cuj23SomeIpInterface"
-  channel: "com-android-sdv-someip-cuj23-some-ip-interface"
-}
+server { service: "com.android.sdv.someip.Cuj23SomeIpInterface" channel: "cuj23-some-ip-interface" }
 
-server {
-  service: "com.android.sdv.someip.HeyInterface"
-  channel: "com-android-sdv-someip-hey-interface"
-}
+server { service: "com.android.sdv.someip.HeyInterface" channel: "hey-interface" }
 
-server {
-  service: "com.android.sdv.someip.HelloInterface"
-  channel: "com-android-sdv-someip-hello-interface"
-}
+server { service: "com.android.sdv.someip.HelloInterface" channel: "hello-interface" }
 
-subscriber {
-  message: "com.android.sdv.someip.Temperature"
-  topic: "com-android-sdv-someip-temperature-unique"
-}
+subscriber { message: "com.android.sdv.someip.Temperature" topic: "temperature" }
 
-subscriber {
-  message: "com.android.sdv.sample.someip.Cuj23SdvPayload"
-  topic: "com-android-sdv-sample-someip-cuj23-sdv-payload-unique"
-}
+subscriber { message: "com.android.sdv.sample.someip.Cuj23SdvPayload" topic: "cuj23-sdv-payload" }
 
-subscriber {
-  message: "com.android.sdv.sample.someip.Cuj26SdvPayload"
-  topic: "com-android-sdv-sample-someip-cuj26-sdv-payload-unique"
-}
+subscriber { message: "com.android.sdv.sample.someip.Cuj26SdvPayload" topic: "cuj26-sdv-payload" }
 
 subscriber {
   message: "com.android.sdv.sample.someip.SomeIpTirePressure"
-  topic: "com-android-sdv-sample-someip-some-ip-tire-pressure-rear-left"
+  topic: "some-ip-tire-pressure-rear-left"
 }
 
 subscriber {
   message: "com.android.sdv.sample.someip.SomeIpCompositeTirePressure"
-  topic: "com-android-sdv-sample-someip-some-ip-composite-tire-pressure-rear-left"
+  topic: "some-ip-composite-tire-pressure-rear-left"
 }
 
-client {
-  service: "com.android.sdv.sample.someip.Cuj23SdvInterface"
-  channel: "com-android-sdv-sample-someip-cuj23-sdv-interface"
-}
+client { service: "com.android.sdv.sample.someip.Cuj23SdvInterface" channel: "cuj23-sdv-interface" }
 
-client {
-  service: "com.android.sdv.someip.RobustnessServer"
-  channel: "com-android-sdv-someip-robustness-server"
-}
+client { service: "com.android.sdv.someip.RobustnessServer" channel: "robustness-server" }
 
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
+client { service: "com.android.sdv.sample.someip.TestHello" channel: "test-hello" }
 
-acls { name: "IviSubscriber" include: "com.android.testapp.sdvcarmonitor.SdvCarMonitorTestApp" }
-
-service_units { name: "com-android-sdv-sample-foo-foo-message-someip" acl_names: "IviSubscriber" }
-
-# Service Unit ACL Policy - Only allow subscribers from the
-# `com.sdv.google.display_safety` package
-acls { name: "VehicleDataClients" include: "com.sdv.google.display_safety.*" }
-
-# ACLs for Unit Types owned by SOME/IP broker and used in integration tests
-# and/or samples
-
-service_units {
-  name: "com-sdv-google-display-safety-current-gear-current-gear-ext"
-  acl_names: "VehicleDataClients"
-}
-
-service_units {
-  name: "com-sdv-google-display-safety-vehicle-speed-vehicle-speed-ext"
-  acl_names: "VehicleDataClients"
-}
+client { service: "com.android.sdv.sample.someip.SdvHelloInterface" channel: "sdv-hello-interface" }

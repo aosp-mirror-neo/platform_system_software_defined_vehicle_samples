@@ -29,6 +29,7 @@ rust_ffi_shared {
         "libprotobuf",
         "libfutures",
         "librand",
+        "libbinder_rs",
     ],
     min_sdk_version: "35",
     product_specific: true,

@@ -29,7 +29,6 @@ rust_ffi_shared {
         "libtokio",
         "libtokio_util",
         "libsdv_log_rust",
-        "libsdv_status_rs",
     ],
     product_specific: true,
     min_sdk_version: "35",

@@ -15,12 +15,9 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-publisher {
-  message: "com.android.sdv.sample.someip.Cuj26SdvPayload"
-  topic: "com-android-sdv-sample-someip-cuj26-sdv-payload-unique"
-}
+publisher { message: "com.android.sdv.sample.someip.Cuj26SdvPayload" topic: "cuj26-sdv-payload" }
 
 subscriber {
   message: "com.android.sdv.sample.someip.Cuj26SomeIpPayload"
-  topic: "com-android-sdv-sample-someip-cuj26-some-ip-payload-unique"
+  topic: "cuj26-some-ip-payload"
 }

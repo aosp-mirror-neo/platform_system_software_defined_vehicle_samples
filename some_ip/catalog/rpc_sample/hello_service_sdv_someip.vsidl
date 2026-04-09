@@ -26,41 +26,41 @@ some_ip_mapping {
     someip_service_id: 0x2321
     version_major: 0x1
     version_minor: 0x0
-    offered_interface {
-      method {
-        procedure: "SayHello"
-        method_id: 5000
-        request_payload_mapping {
-            field {
-              field_name: "request"
-              field_type {
-                someip_string {
-                  length_field_size: ONE
-                  string_encoding: UTF_8
+    service_oriented_mapping {
+      rpc_interface_mapping {
+        offered_interface {
+          method {
+            procedure: "SayHello"
+            method_id: 5000
+            request_payload_mapping {
+                field {
+                  field_name: "request"
+                  field_type {
+                    someip_string {
+                      length_field_size: ONE
+                      string_encoding: UTF_8
+                    }
+                  }
                 }
-              }
             }
+            response_payload_mapping {
+                field {
+                  field_name: "response"
+                  field_type {
+                    someip_string {
+                      length_field_size: ONE
+                      string_encoding: UTF_8
+                    }
+                  }
+                }
+            }
+          }
         }
-        response_payload_mapping {
-            field {
-              field_name: "response"
-              field_type {
-                someip_string {
-                  length_field_size: ONE
-                  string_encoding: UTF_8
-                }
-              }
-            }
+        rpc_channel_mapping {
+          channel: "sdv-hello-interface"
+          instance_id: 0x0001
         }
       }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.sample.someip"
-        service_bundle_name: "SdvHelloService"
-        service_unit_name: "com-android-sdv-sample-someip-sdv-hello-interface"
-      }
-      instance_id: 0x0001
     }
   }
 }

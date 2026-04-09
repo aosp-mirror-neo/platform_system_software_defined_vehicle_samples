@@ -19,10 +19,6 @@ package com.android.sdv.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
 message CarlaVehicleGnssData {
-  option (.sdv.vsidl.v1.publication) = {
-    model: SINGLE_PUB
-    message_count: 6
-  };
   double latitude = 1;
   double longitude = 2;
   double altitude = 3;

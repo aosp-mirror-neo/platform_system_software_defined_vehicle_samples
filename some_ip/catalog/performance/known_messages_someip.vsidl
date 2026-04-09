@@ -23,7 +23,7 @@ some_ip_mapping {
     version_minor: 0
     instance {
       instance_id: 1
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-message-one-unique"}
+      sdv_topic_parameterization {key: 0 value { topic: "message-one" capacity: 10 } }
     }
     instance_impl {
       offered_event {
@@ -35,7 +35,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "MessageOne"
           }
-          service_unit: 0
+          topic: 0
           type_definition {
             length_field_size: ZERO
             field {

@@ -26,19 +26,11 @@ import "google/protobuf/empty.proto";
 
 // Message ID=0
 message SinglePrimitiveField {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 500
-  };
   fixed64 counter = 1;
 }
 
 // Message ID=1 with 5*8=40 bytes of payload.
 message SeveralPrimitiveFields {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 500
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;
@@ -48,10 +40,6 @@ message SeveralPrimitiveFields {
 
 // Message ID=2 with 12*8=96 bytes of payload.
 message MultiplePrimitiveFields {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 400
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;
@@ -65,12 +53,9 @@ message MultiplePrimitiveFields {
   int64 payload_j = 11;
   int64 payload_k = 12;
 }
+
 // Message ID=3 with mixed payload of ~400 bytes.
 message MixedFieldsSmall {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 200
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;
@@ -82,10 +67,6 @@ message MixedFieldsSmall {
 
 // Message ID=4 with mixed payload of ~900 bytes.
 message MixedFieldsMedium {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 100
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;
@@ -99,10 +80,6 @@ message MixedFieldsMedium {
 
 // Message ID=5 with mixed payload of ~8k bytes.
 message MixedFieldsLarge {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 50
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;
@@ -118,10 +95,6 @@ message MixedFieldsLarge {
 
 // Message ID=6 with mixed payload of ~80k bytes.
 message MixedFieldsHuge {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 50
-  };
   fixed64 counter = 1;
   int64 payload_a = 2;
   int64 payload_b = 3;

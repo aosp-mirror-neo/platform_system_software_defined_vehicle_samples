@@ -19,10 +19,6 @@ import "sdv/vsidl/v1/annotations.proto";
 // Wrapper message for forwarding raw SOME/IP byte payloads.
 // The raw payload is contained in the `data` field.
 message ObjectSensor {
-  option (.sdv.vsidl.v1.publication) = {
-    message_count : 8
-    model : SINGLE_PUB
-  };
   bytes data = 1 [ (.sdv.vsidl.v1.variable_type_max_size) = 100 ];
 }
 

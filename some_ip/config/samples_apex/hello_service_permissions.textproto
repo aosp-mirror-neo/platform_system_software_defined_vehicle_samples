@@ -15,12 +15,6 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-server {
-  service: "com.android.sdv.someip.RobustnessServer"
-  channel: "com-android-sdv-someip-robustness-server"
-}
+# Permissions
 
-subscriber {
-  message: "com.android.sdv.sample.foo.FooMessage"
-  topic: "com-android-sdv-sample-foo-foo-message-someip"
-}
+client { service: "com.android.sdv.someip.HelloInterface" channel: "hello-interface" }

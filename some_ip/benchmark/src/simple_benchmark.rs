@@ -14,19 +14,26 @@
 
 use tokio::time::Duration;
 
-use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{subscriber, SomeIpBenchmark};
+use sdv::mw::clientlib;
+use sdv::mw::SdvComms;
+use sdv::mw::SubscribeOptions;
+
+use com_android_sdv_someip_benchmark_interface_rpc::Client;
+use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{
+    ClientDescriptors, SubscriberDescriptors,
+};
 use someip_messages_catalog::simple_message::{RawBytesPayload, StartSimpleOutflowTestRequest};
 
 /// Main entry point for simple benchmark
 pub(crate) async fn benchmark_main(
-    mut benchmark_bundle: SomeIpBenchmark,
+    sdv_comms: SdvComms,
     interval_ms: u32,
     payload_sizes: Vec<usize>,
     msg_per_burst: u32,
     num_bursts: u32,
 ) {
-    let subscription_variant = subscriber::Variant::<RawBytesPayload>::UNIQUE;
-    crate::wait_for_benchmark_publisher(&mut benchmark_bundle, subscription_variant).await;
+    let subscription_descriptor = SubscriberDescriptors::<RawBytesPayload>::RAW_BYTES_PAYLOAD;
+    crate::wait_for_benchmark_publisher(&sdv_comms, subscription_descriptor).await;
     log::debug!("SOME/IP simple benchmark publisher is registered!");
 
     const PUBLISH_VALUE: u8 = 42;
@@ -34,11 +41,15 @@ pub(crate) async fn benchmark_main(
 
     let message_bursts = vec![num_bursts];
 
-    let client = crate::create_benchmark_client(&benchmark_bundle).await;
-    let mut payload_observer = benchmark_bundle
-        .create_observer(subscription_variant, &sdv::mw::SubscribeOptions::default())
-        .await
-        .expect("Unable to create observer");
+    let client_descriptor = ClientDescriptors::<Client>::BENCHMARK_INTERFACE;
+    let client = crate::create_benchmark_client(&sdv_comms, client_descriptor).await;
+    let mut payload_observer = clientlib::create_observer(
+        &sdv_comms,
+        subscription_descriptor,
+        &SubscribeOptions::default(),
+    )
+    .await
+    .expect("Unable to create observer");
 
     for payload_size in &payload_sizes {
         let mut durations = Vec::new();

@@ -19,10 +19,5 @@ package com.android.sdv.someip;
 import "sdv/vsidl/v1/annotations.proto";
 
 message FirstPart {
-  option (.sdv.vsidl.v1.publication) = {
-    message_count : 8
-    model : SINGLE_PUB
-  };
-
   bool sample_boolean = 1;
 }

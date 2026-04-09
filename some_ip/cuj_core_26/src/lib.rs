@@ -13,16 +13,14 @@
 // limitations under the License.
 //!  SOME/IP sample client for CUJ_CORE-26.
 
-use std::sync::Arc;
-
 use futures::StreamExt;
 
 use sdv_mw_rs_com_android_sdv_sample_someip_service_bundle_cuj26::{
-    publisher, subscriber, ServiceBundleCuj26,
+    PublisherDescriptors, SubscriberDescriptors,
 };
 
+use sdv::mw::clientlib;
 use sdv::mw::SdvComms;
-use sdv::mw::SubscribeOptions;
 
 use someip_messages_catalog::cuj26_message::{Cuj26SdvPayload, Cuj26SomeIpPayload};
 use tokio::time::Duration;
@@ -54,12 +52,11 @@ impl ServiceBundle for SampleServiceBundle {
         let context = self.context;
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
+                // SdvComms requires a running binder thread.
+                binder::ProcessState::start_thread_pool();
                 let sdv_comms = SdvComms { context };
-                let cuj26_bundle = ServiceBundleCuj26::new(Arc::new(sdv_comms))
-                    .await
-                    .expect("Service bundle CUJ26 service should start");
 
-                bundle_main(cuj26_bundle).await;
+                bundle_main(sdv_comms).await;
                 log::info!("Stopped execution of bundle {}.", context.get_self_fqin());
             });
             drop(runtime);
@@ -72,18 +69,20 @@ impl ServiceBundle for SampleServiceBundle {
 }
 
 /// Main entry point for service bundle
-async fn bundle_main(mut cuj26_bundle: ServiceBundleCuj26) {
-    let mut registration_event_stream = cuj26_bundle
-        .create_registration_event_stream(
-            subscriber::Variant::<Cuj26SomeIpPayload>::UNIQUE,
-            &SubscribeOptions::default(),
-        )
-        .await
-        .expect("Unable to create a registration event stream");
+async fn bundle_main(sdv_comms: SdvComms) {
+    let mut registration_event_stream = clientlib::create_registration_event_stream(
+        &sdv_comms,
+        SubscriberDescriptors::<Cuj26SomeIpPayload>::CUJ26_SOME_IP_PAYLOAD,
+    )
+    .await
+    .expect("Availability event stream should be created");
 
-    let payload_publisher = cuj26_bundle
-        .take_publisher(publisher::Variant::<Cuj26SdvPayload>::UNIQUE)
-        .expect("CUJ26 publisher must be created");
+    let payload_publisher = clientlib::create_publisher(
+        &sdv_comms,
+        PublisherDescriptors::<Cuj26SdvPayload>::CUJ26_SDV_PAYLOAD,
+    )
+    .await
+    .expect("CUJ26 publisher must be created");
 
     tokio::spawn(async move { publish(payload_publisher).await });
 
@@ -97,13 +96,13 @@ async fn bundle_main(mut cuj26_bundle: ServiceBundleCuj26) {
     }
     log::info!("CUJ26 SOME/IP payload publisher is registered!");
 
-    let payload_observer = cuj26_bundle
-        .create_observer(
-            subscriber::Variant::<Cuj26SomeIpPayload>::UNIQUE,
-            &sdv::mw::SubscribeOptions::default(),
-        )
-        .await
-        .expect("Unable to create observer");
+    let payload_observer = clientlib::create_observer(
+        &sdv_comms,
+        SubscriberDescriptors::<Cuj26SomeIpPayload>::CUJ26_SOME_IP_PAYLOAD,
+        &sdv::mw::SubscribeOptions::default(),
+    )
+    .await
+    .expect("Unable to create observer");
 
     tokio::spawn(async move { monitor_publication(payload_observer).await });
 

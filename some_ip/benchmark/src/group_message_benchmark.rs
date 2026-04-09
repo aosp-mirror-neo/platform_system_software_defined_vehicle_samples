@@ -13,12 +13,19 @@
 // limitations under the License.
 
 use futures::stream::StreamExt;
+use sdv::mw::clientlib;
+use sdv::mw::SdvComms;
+use sdv::mw::SubscribeOptions;
 use sdv::status::SdvResult;
+
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 
-use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{subscriber, SomeIpBenchmark};
+use com_android_sdv_someip_benchmark_interface_rpc::Client;
+use sdv_mw_rs_com_android_sdv_sample_someip_some_ip_benchmark::{
+    ClientDescriptors, SubscriberDescriptors,
+};
 use someip_messages_catalog::group_message::{
     CombinedWheelMessage, StartGroupMessageBenchmarkRequest, WheelDirectionTimestamped,
     WheelSpeedTimestamped, WheelTopTimestamped,
@@ -46,17 +53,14 @@ impl BenchmarkState {
     }
 }
 
-async fn setup_combined_message_observer(
-    benchmark_bundle: &mut SomeIpBenchmark,
-    tx: mpsc::Sender<SdvResult<u32>>,
-) {
-    let observer = benchmark_bundle
-        .create_observer(
-            subscriber::Variant::<CombinedWheelMessage>::UNIQUE,
-            &sdv::mw::SubscribeOptions::default(),
-        )
-        .await
-        .expect("Unable to create observer");
+async fn setup_combined_message_observer(sdv_comms: &SdvComms, tx: mpsc::Sender<SdvResult<u32>>) {
+    let observer = clientlib::create_observer(
+        sdv_comms,
+        SubscriberDescriptors::<CombinedWheelMessage>::COMBINED_WHEEL_MESSAGE,
+        &SubscribeOptions::default(),
+    )
+    .await
+    .expect("Unable to create observer");
     tokio::spawn(async move {
         observer
             .for_each(|result| async {
@@ -77,15 +81,12 @@ async fn setup_combined_message_observer(
     });
 }
 
-async fn setup_group_message_observers(
-    benchmark_bundle: &mut SomeIpBenchmark,
-    tx: mpsc::Sender<SdvResult<u32>>,
-) {
-    for variant in subscriber::Variant::<WheelDirectionTimestamped>::ALL_VARIANTS {
-        let observer = benchmark_bundle
-            .create_observer(variant, &sdv::mw::SubscribeOptions::default())
-            .await
-            .expect("Unable to create observer");
+async fn setup_group_message_observers(sdv_comms: &SdvComms, tx: mpsc::Sender<SdvResult<u32>>) {
+    for descriptor in SubscriberDescriptors::<WheelDirectionTimestamped>::ALL_VARIANTS {
+        let observer =
+            clientlib::create_observer(sdv_comms, *descriptor, &SubscribeOptions::default())
+                .await
+                .expect("Unable to create observer");
         let tx_clone = tx.clone();
         tokio::spawn(async move {
             observer
@@ -105,11 +106,11 @@ async fn setup_group_message_observers(
         });
     }
 
-    for variant in subscriber::Variant::<WheelSpeedTimestamped>::ALL_VARIANTS {
-        let observer = benchmark_bundle
-            .create_observer(variant, &sdv::mw::SubscribeOptions::default())
-            .await
-            .expect("Unable to create observer");
+    for descriptor in SubscriberDescriptors::<WheelSpeedTimestamped>::ALL_VARIANTS {
+        let observer =
+            clientlib::create_observer(sdv_comms, *descriptor, &SubscribeOptions::default())
+                .await
+                .expect("Unable to create observer");
         let tx_clone = tx.clone();
         tokio::spawn(async move {
             observer
@@ -129,11 +130,11 @@ async fn setup_group_message_observers(
         });
     }
 
-    for variant in subscriber::Variant::<WheelTopTimestamped>::ALL_VARIANTS {
-        let observer = benchmark_bundle
-            .create_observer(variant, &sdv::mw::SubscribeOptions::default())
-            .await
-            .expect("Unable to create observer");
+    for descriptor in SubscriberDescriptors::<WheelTopTimestamped>::ALL_VARIANTS {
+        let observer =
+            clientlib::create_observer(sdv_comms, *descriptor, &SubscribeOptions::default())
+                .await
+                .expect("Unable to create observer");
         let tx_clone = tx.clone();
         tokio::spawn(async move {
             observer
@@ -155,17 +156,17 @@ async fn setup_group_message_observers(
 }
 
 async fn setup_observers(
-    benchmark_bundle: &mut SomeIpBenchmark,
+    sdv_comms: &SdvComms,
     use_group_message: bool,
     msg_per_burst: u32,
     tx: mpsc::Sender<SdvResult<u32>>,
 ) -> u32 {
     if use_group_message {
-        setup_group_message_observers(benchmark_bundle, tx).await;
+        setup_group_message_observers(sdv_comms, tx).await;
         const NUM_PROTO_MESSAGES: u32 = 12;
         msg_per_burst * NUM_PROTO_MESSAGES
     } else {
-        setup_combined_message_observer(benchmark_bundle, tx).await;
+        setup_combined_message_observer(sdv_comms, tx).await;
         msg_per_burst
     }
 }
@@ -211,15 +212,16 @@ async fn run_and_monitor_benchmark(
 
 /// Main entry point for group message benchmark
 pub(crate) async fn benchmark_main(
-    mut benchmark_bundle: SomeIpBenchmark,
+    sdv_comms: SdvComms,
     msg_per_burst: u32,
     use_group_message: bool,
 ) {
-    let client = crate::create_benchmark_client(&benchmark_bundle).await;
+    let client_descriptor = ClientDescriptors::<Client>::BENCHMARK_INTERFACE;
+    let client = crate::create_benchmark_client(&sdv_comms, client_descriptor).await;
     let (tx, rx) = mpsc::channel::<SdvResult<u32>>(128);
 
     let total_messages_to_receive =
-        setup_observers(&mut benchmark_bundle, use_group_message, msg_per_burst, tx).await;
+        setup_observers(&sdv_comms, use_group_message, msg_per_burst, tx).await;
 
     let test_params = StartGroupMessageBenchmarkRequest {
         message_count: msg_per_burst,

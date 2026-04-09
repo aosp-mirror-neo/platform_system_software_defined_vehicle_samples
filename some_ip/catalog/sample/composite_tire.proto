@@ -19,12 +19,6 @@ import "sdv/vsidl/v1/annotations.proto";
 import "sample/tire.proto";
 
 message SomeIpCompositeTirePressure {
-  option (.sdv.vsidl.v1.publication) = {
-    instances_enum : "Location"
-    message_count : 8
-    model : SINGLE_PUB
-  };
-
   uint32 outer_pressure = 1;
   SomeIpTirePressure nested_pressure = 2;
 }

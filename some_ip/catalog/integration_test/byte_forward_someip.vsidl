@@ -23,7 +23,7 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
         instance_id: 0x1000
-        sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-object-sensor-unique"}
+        sdv_topic_parameterization {key: 0 value { topic: "object-sensor" capacity: 8 } }
     }
     instance_impl {
       offered_event {
@@ -35,7 +35,7 @@ some_ip_mapping {
             service_bundle_name: "SomeIpBroker"
             type_name: "ObjectSensor"
           }
-          service_unit: 0
+          topic: 0
           type_definition {
             # Can be specified or left empty, will be ignored since `message_translation_mode` is
             # set to `INTERPRET_AS_BYTES`

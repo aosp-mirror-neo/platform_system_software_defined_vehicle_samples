@@ -43,7 +43,7 @@ sdv_service_bundle_metadata {
 
   native_library_path: "lib64/libmiddleware_someip_sample.so"
 
-  authorization_policy_path: "etc/rear_tire_acl.textproto"
+  authorization_policy_path: "etc/rear_tire_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -103,7 +103,7 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark this as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  authorization_policy_path: "etc/test_client.acl.textproto"
+  authorization_policy_path: "etc/test_client_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -118,8 +118,8 @@ sdv_service_bundle_metadata {
   native_library_path: "lib64/libtemperature_publisher_someip.so"
   # Path to VSIDL schemas used by this bundle.
   vsidl_schemas_path: "etc/vsidl_provider/TemperatureSensor-vsidl-config.binpb"
-  # Path to ACL policy
-  authorization_policy_path: "etc/multipub_acl.textproto"
+  # Path to permissions file
+  authorization_policy_path: "etc/multipub_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -134,7 +134,7 @@ sdv_service_bundle_metadata {
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
   # Path to VSIDL schemas used by this bundle.
   vsidl_schemas_path: "etc/vsidl_provider/CarlaSomeipClient-vsidl-config.binpb"
-  # Path to Authz policy
+  # Path to permissions file
   authorization_policy_path: "etc/carla_client_permissions.textproto"
 }
 
@@ -148,8 +148,8 @@ sdv_service_bundle_metadata {
   version_name: "1.0"
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libsomeip_rpc_sdv_server.so"
-  # Path to ACL policy
-  authorization_policy_path: "etc/sdv_hello_service_acl.textproto"
+  # Path to permissions file
+  authorization_policy_path: "etc/sdv_hello_service_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -162,6 +162,8 @@ sdv_service_bundle_metadata {
   version_name: "1.0"
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libsomeip_rpc_someip_server.so"
+  # Path to permissions file
+  authorization_policy_path: "etc/hello_service_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -176,8 +178,8 @@ sdv_service_bundle_metadata {
   native_library_path: "lib64/librobustness_sample_someip.so"
   # Path to VSIDL schemas used by this bundle.
   vsidl_schemas_path: "etc/vsidl_provider/RobustnessChecker-vsidl-config.binpb"
-
-  authorization_policy_path: "etc/robustness_acl.textproto"
+  # Path to permissions file
+  authorization_policy_path: "etc/robustness_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {

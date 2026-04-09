@@ -23,11 +23,11 @@ some_ip_mapping {
     version_minor: 0x0
     instance {
       instance_id: 0x1000
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-side-mirror-position-left"}
+      sdv_topic_parameterization {key: 0 value { topic: "side-mirror-position-left" capacity: 10 } }
     }
     instance {
       instance_id: 0x2000
-      sdv_service_unit_parameterization {key: 0 value: "com-android-sdv-someip-side-mirror-position-right"}
+      sdv_topic_parameterization {key: 0 value { topic: "side-mirror-position-right" capacity: 10 } }
     }
     instance_impl {
         offered_event {
@@ -39,7 +39,7 @@ some_ip_mapping {
               service_bundle_name: "SomeIpBroker"
               type_name: "SideMirrorPosition"
             }
-            service_unit: 0
+            topic: 0
             type_definition {
               field {
                 field_name: "vertical_angle"

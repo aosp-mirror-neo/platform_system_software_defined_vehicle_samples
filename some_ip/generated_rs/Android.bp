@@ -25,7 +25,6 @@ genrule {
         ":someip_catalog_protos_with_bp_file",
         ":sdv_vsidl_v1_protos",
         ":someip_catalog_protos",
-        ":vehicledata_catalog_files",
     ],
     tools: [
         "vsidlc",
@@ -41,6 +40,6 @@ genrule {
         "'$(locations :someip_catalog_protos_with_bp_file)' " +
         "$(genDir) " +
         "$(out)" +
-        " '$(locations :someip_catalog_protos) $(locations :vehicledata_catalog_files)'" +
-        " -- --target-api pdk29",
+        " '$(locations :someip_catalog_protos)'" +
+        " -- --target-api latest",
 }

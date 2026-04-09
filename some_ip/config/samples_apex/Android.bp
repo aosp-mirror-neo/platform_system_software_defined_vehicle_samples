@@ -62,18 +62,20 @@ apex {
         "com.android.sdv.sample.someip.CarlaSomeipClient-vsidl-config.binpb",
         // ACL policies for samples
         "com.android.sdv.sample.someip.policies",
-        // ACL policies for TestClient
-        "com.android.sdv.sample.someip.test_client.acl_policy",
-        // ACL policies for TemperatureSensor
-        "com.android.sdv.sample.someip.multipub.acl_policy",
-        // ACL policies for RearTireService
-        "com.android.sdv.sample.someip.rear_tire.acl_policy",
-        // ACL policies for ServiceBundleCuj26
+        // Permissions for TestClient
+        "com.android.sdv.sample.someip.test_client_permissions.textproto",
+        // Permissions for TemperatureSensor
+        "com.android.sdv.sample.someip.multipub_permissions.textproto",
+        // Permissions for RearTireService
+        "com.android.sdv.sample.someip.rear_tire_permissions.textproto",
+        // Permissions for ServiceBundleCuj26
         "com.android.sdv.sample.someip.service_bundle_cuj26_permissions.textproto",
-        // ACL policies for SdvHelloService
-        "com.android.sdv.sample.someip.hello_service.acl_policy",
-        // ACL policies for RobustnessChecker
-        "com.android.sdv.sample.someip.robustness.acl_policy",
+        // Permissions for SdvHelloService
+        "com.android.sdv.sample.someip.sdv_hello_service_permissions.textproto",
+        // Permissions for HelloService
+        "com.android.sdv.sample.someip.hello_service_permissions.textproto",
+        // Permissions for RobustnessChecker
+        "com.android.sdv.sample.someip.robustness_permissions.textproto",
         // Permissions for SomeipGroupEventConsumer
         "com.android.sdv.sample.someip.someip_group_event_consumer_permissions.textproto",
         // Permissions for SideMirrorTestClient
@@ -106,10 +108,10 @@ apex {
 
 // File with the ACL policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.rear_tire.acl_policy",
+    name: "com.android.sdv.sample.someip.rear_tire_permissions.textproto",
     // The source name of the manifest file.
-    src: "rear_tire_acl.textproto",
-    filename: "rear_tire_acl.textproto",
+    src: "rear_tire_permissions.textproto",
+    filename: "rear_tire_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -138,12 +140,12 @@ prebuilt_etc {
     installable: false,
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the permissions policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.test_client.acl_policy",
+    name: "com.android.sdv.sample.someip.test_client_permissions.textproto",
     // The source name of the manifest file.
-    src: "test_client.acl.textproto",
-    filename: "test_client.acl.textproto",
+    src: "test_client_permissions.textproto",
+    filename: "test_client_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -153,10 +155,10 @@ prebuilt_etc {
 
 // File with the ACL policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.multipub.acl_policy",
+    name: "com.android.sdv.sample.someip.multipub_permissions.textproto",
     // The source name of the manifest file.
-    src: "multipub_acl.textproto",
-    filename: "multipub_acl.textproto",
+    src: "multipub_permissions.textproto",
+    filename: "multipub_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -164,12 +166,12 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the permissions policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.hello_service.acl_policy",
+    name: "com.android.sdv.sample.someip.sdv_hello_service_permissions.textproto",
     // The source name of the manifest file.
-    src: "sdv_hello_service_acl.textproto",
-    filename: "sdv_hello_service_acl.textproto",
+    src: "sdv_hello_service_permissions.textproto",
+    filename: "sdv_hello_service_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -177,12 +179,25 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the permissions policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.robustness.acl_policy",
+    name: "com.android.sdv.sample.someip.hello_service_permissions.textproto",
     // The source name of the manifest file.
-    src: "robustness_acl.textproto",
-    filename: "robustness_acl.textproto",
+    src: "hello_service_permissions.textproto",
+    filename: "hello_service_permissions.textproto",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+    // Reduce prebuilt visibility to avoid adding it in another APEX.
+    visibility: ["//visibility:private"],
+}
+
+// File with the permissions policy of service bundle is stored in the apex.
+prebuilt_etc {
+    name: "com.android.sdv.sample.someip.robustness_permissions.textproto",
+    // The source name of the manifest file.
+    src: "robustness_permissions.textproto",
+    filename: "robustness_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,

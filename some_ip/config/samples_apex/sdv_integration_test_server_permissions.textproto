@@ -14,3 +14,5 @@
 # proto-file:
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
+
+server { service: "com.android.sdv.sample.someip.TestHello" channel: "test-hello" }

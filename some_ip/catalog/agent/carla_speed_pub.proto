@@ -20,9 +20,5 @@ import "sdv/vsidl/v1/annotations.proto";
 import "google/protobuf/empty.proto";
 
 message CarlaVehicleSpeed {
-  option (.sdv.vsidl.v1.publication) = {
-    model: SINGLE_PUB
-    message_count: 6
-  };
   float speed_km_h = 1;
 }

@@ -22,9 +22,12 @@ service_bundle {
 
     publisher {
         message: "Cuj26SdvPayload"
+        topic: "cuj26-sdv-payload"
+        capacity: 30
     }
 
     subscriber {
         message: "Cuj26SomeIpPayload"
+        topic: "cuj26-some-ip-payload"
     }
 }

@@ -18,19 +18,7 @@ package com.android.sdv.someip;
 
 import "sdv/vsidl/v1/annotations.proto";
 
-enum WheelType {
-  FRONT_RIGHT = 0;
-  FRONT_LEFT = 1;
-  REAR_RIGHT = 2;
-  REAR_LEFT = 3;
-}
-
 message WheelDirectionTimestamped {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    instances_enum : "WheelType"
-    message_count : 500
-  };
   // Mapped from SOME/IP's UINT8. Represents the state of the value.
   uint32 value_state = 1;
 
@@ -42,11 +30,6 @@ message WheelDirectionTimestamped {
 }
 
 message WheelSpeedTimestamped {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    instances_enum : "WheelType"
-    message_count : 500
-  };
   // Mapped from SOME/IP's UINT8. Represents the state of the value.
   uint32 value_state = 1;
 
@@ -58,11 +41,6 @@ message WheelSpeedTimestamped {
 }
 
 message WheelTopTimestamped {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    instances_enum : "WheelType"
-    message_count : 500
-  };
   // Mapped from SOME/IP's UINT8. Represents the state of the value.
   uint32 value_state = 1;
 
@@ -74,10 +52,6 @@ message WheelTopTimestamped {
 }
 
 message CombinedWheelMessage {
-  option (.sdv.vsidl.v1.publication) = {
-    model : SINGLE_PUB
-    message_count : 500
-  };
   uint32 wheelDirectionFRValueState = 1;
   uint32 wheelDirectionFR = 2;
   uint32 wheelDirectionFRTimestamp = 3;
