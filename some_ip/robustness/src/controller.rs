@@ -104,7 +104,9 @@ impl ITestController for SomeIpTestController {
     }
 
     fn get_polling_interval(&self) -> Interval {
-        tokio::time::interval(tokio::time::Duration::from_millis(50))
+        let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(50));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        interval
     }
 
     fn is_test_ended(&self) -> bool {
@@ -267,7 +269,9 @@ impl ITestController for SomeIpRpcTestController {
     }
 
     fn get_polling_interval(&self) -> Interval {
-        tokio::time::interval(tokio::time::Duration::from_millis(50))
+        let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(50));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        interval
     }
 
     fn is_test_ended(&self) -> bool {

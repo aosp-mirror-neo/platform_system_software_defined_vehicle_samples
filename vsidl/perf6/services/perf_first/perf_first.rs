@@ -167,6 +167,7 @@ async fn publish_test_message(
     mut publishers: Vec<sdv::mw::Publisher<RepeatedNestedTestMessageMultiPub>>,
 ) {
     let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(1000));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
         info!("Publishing test message...");

@@ -118,6 +118,7 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     let mut longitude = GOOGLEPLEX_LON;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
 

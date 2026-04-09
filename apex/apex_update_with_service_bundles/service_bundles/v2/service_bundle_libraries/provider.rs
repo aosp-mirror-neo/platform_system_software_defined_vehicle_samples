@@ -107,6 +107,7 @@ async fn sdv_main(mut service_bundle: Provider) -> sdv_status_rs::SdvResult<()> 
             .collect();
 
     let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(1000));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
         // Go though publications and publish a message each second
