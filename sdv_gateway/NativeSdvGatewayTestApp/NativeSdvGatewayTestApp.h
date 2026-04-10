@@ -103,7 +103,7 @@ public:
     // Creates a Data Tunnel publication and in case of success returns its metadata (that can be
     // used to publish messages).
     std::optional<ASDVGateway_PublicationMetadata_t> createPublication(
-            const ASDVGateway_CreatePublicationParams_t& params);
+            const ASDVGateway_CreatePublicationParamsV2_t& params);
 
     // Subscribes to a Service Unit using its definition.
     void subscribeWithServiceUnitDefinition(

@@ -38,7 +38,7 @@ client {
 
 publisher {
   message: "com.android.sdv.samples.gateway.MirrorPositionAdjust"
-  topic: "mirror-position-adjust-impl-1"
+  topic: "mirror-position-adjust-instances-car-monitor-app"
 }
 
 # -----------------------------------------------------------------
