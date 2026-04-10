@@ -120,15 +120,42 @@ publisher { message: "com.android.sdv.someip.CombinedWheelMessage" topic: "combi
 
 publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "foo-message-someip" }
 
+publisher { message: "com.sdv.google.display_safety.CurrentGear" topic: "current-gear" }
+
 publisher {
-  message: "com.sdv.google.display_safety.CurrentGear"
-  topic: "com-sdv-google-display-safety-current-gear-current-gear-ext"
+  message: "com.sdv.google.display_safety.TellTaleStatus"
+  topic: "trunk-open"
+  topic: "fog-lights"
+  topic: "park-lights"
+  topic: "hibeam"
+  topic: "lowbeam"
+  topic: "turn-signal-left"
+  topic: "turn-signal-right"
+  topic: "speed-limit-displayed"
+  topic: "break"
+  topic: "open-doors"
+  topic: "open-trunk"
 }
 
 publisher {
   message: "com.sdv.google.display_safety.VehicleSpeed"
-  topic: "com-sdv-google-display-safety-vehicle-speed-vehicle-speed-ext"
+  topic: "vehicle-speed"
+  topic: "speedlimit"
+  topic: "max-speed"
 }
+
+publisher { message: "com.android.sdv.someip.CarlaAmbientLight" topic: "carla-ambient-light" }
+
+publisher { message: "com.android.sdv.someip.CarlaAmbientFog" topic: "carla-ambient-fog" }
+
+publisher {
+  message: "com.android.sdv.someip.CarlaVehicleAcceleration"
+  topic: "carla-vehicle-acceleration"
+}
+
+publisher { message: "com.android.sdv.someip.CarlaVehicleOdometer" topic: "odometer-reading" }
+
+publisher { message: "com.android.sdv.someip.CarlaVehicleDynamics" topic: "vehicle-dynamics" }
 
 publisher { message: "com.android.sdv.someip.CarlaVehicleSpeed" topic: "carla-vehicle-speed" }
 
@@ -136,6 +163,7 @@ publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
+publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
 
 publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
 

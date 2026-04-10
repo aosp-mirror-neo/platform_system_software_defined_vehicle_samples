@@ -43,6 +43,7 @@ rust_library {
         "libsdv_rs",
         "libfutures",
         "libsomeip_messages_catalog",
+        "liboem_harry_vehicle_messages_catalog_v1",
         "libvsidl_v1_stdlib_proto_rs",
         "libcom_android_sdv_someip_benchmark_interface_rpc_rs",
         "libcom_android_sdv_someip_cuj23_some_ip_interface_rpc_rs",

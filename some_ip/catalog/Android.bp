@@ -44,6 +44,8 @@ filegroup {
     name: "someip_catalog_protos_with_bp_file",
     srcs: [
         ":someip_catalog_protos",
+        // In some setups, SOME/IP broker is the source of DS related signals. Keep this dependency:
+        ":vehicledata_catalog_files",
         "Android.bp",
     ],
 }
@@ -53,6 +55,5 @@ filegroup {
     srcs: [
         "**/*.proto",
         "**/*.vsidl",
-        ":vehicledata_catalog_files",
     ],
 }
