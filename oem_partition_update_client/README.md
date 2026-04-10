@@ -69,7 +69,8 @@ build (with `m`). `$OUT` represents the out directory where build artifacts
 reside.
 
 ```bash
-ls $OUT/oem_ab.img
+ls $OUT/oem_ab_a.img
+ls $OUT/oem_ab_b.img
 ls $OUT/oem_ab_metadata.img
 ```
 
@@ -90,7 +91,7 @@ After ensuring that the block devices are correctly mapped, run the following to
 create a new VM with the 3 custom images:
 
 ```bash
-cvd create --custom_partition_path="$OUT/oem_ab.img;$OUT/oem_ab.img;$OUT/oem_ab_metadata.img"
+cvd create --custom_partition_path="$OUT/oem_ab_a.img;$OUT/oem_ab_b.img;$OUT/oem_ab_metadata.img"
 ```
 
 Run the following to observe that the `/oem_ab` partition has been successfully
