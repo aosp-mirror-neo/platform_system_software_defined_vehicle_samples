@@ -595,7 +595,7 @@ std::shared_ptr<grpc::Channel> NativeSdvGatewayTestApp::connectToGrpcServer(
 // Creates a publication for publishing MirrorPositionAdjust proto messages and starts
 // publishing messages in a thread.
 void NativeSdvGatewayTestApp::createMirrorPositionAdjustPublicationAndPublishMessagesAsync() {
-    auto publicationMetadata = createPublication(ASDVGateway_CreatePublicationParams_t{
+    auto publicationMetadata = createPublication(ASDVGateway_CreatePublicationParamsV2_t{
             .serviceUnitName = "mirror-position-adjust-impl-1",
             .unitType =
                     ASDVGateway_UnitType_t{
@@ -604,10 +604,11 @@ void NativeSdvGatewayTestApp::createMirrorPositionAdjustPublicationAndPublishMes
                             .unitTypeName = "MirrorPositionAdjust",
                     },
             .publisherUnitMetadata =
-                    ASDVGateway_PublisherUnitMetadata_t{
+                    ASDVGateway_PublisherUnitMetadataV2_t{
                             .version = 1,
                             .messageSizeBytes = 64,
                             .messageCount = 16,
+                            .topicName = "mirror-position-adjust-instances-car-monitor-app",
                     },
     });
 
@@ -653,7 +654,7 @@ void NativeSdvGatewayTestApp::createMirrorPositionAdjustPublicationAndPublishMes
 // Creates a Data Tunnel publication and in case of success returns its metadata (that can be
 // used to publish messages)
 std::optional<ASDVGateway_PublicationMetadata_t> NativeSdvGatewayTestApp::createPublication(
-        const ASDVGateway_CreatePublicationParams_t& params) {
+        const ASDVGateway_CreatePublicationParamsV2_t& params) {
     if (!mClientInitialized) {
         LOG(ERROR) << "Initialized client required. Skipping createPublication";
         return std::nullopt;
@@ -661,7 +662,7 @@ std::optional<ASDVGateway_PublicationMetadata_t> NativeSdvGatewayTestApp::create
 
     ASDVGateway_PublicationMetadata_t metadata;
     StatusWithErrorMsg statusWithErrorMsg;
-    ASDVGateway_Client_createPublication(mClient, &params, &metadata, &statusWithErrorMsg);
+    ASDVGateway_Client_createPublicationV2(mClient, &params, &metadata, &statusWithErrorMsg);
 
     printStatus("ASDVGateway_Client_createPublication", statusWithErrorMsg);
     if (statusWithErrorMsg.statusCode == ASDVGateway_StatusCode_OK) {
