@@ -15,8 +15,8 @@
  */
 //! Service Bundle Bar.
 
-use futures::stream::Stream;
-use futures::StreamExt;
+use async_stream::stream;
+use futures::stream::{Stream, StreamExt};
 use log::{debug, error, info, trace, warn};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -268,23 +268,73 @@ async fn monitor_server_availability_and_rpc(comms: Arc<dyn Communicate>) {
 }
 
 async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
-    let mut interval =
-        get_communication_interval_or_default(SYS_PROP_INTERVAL_MS, DEFAULT_RPC_INTERVAL_MS);
-    let request = GetFooRequest {
-        request: 2024,
-        load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
-        ..Default::default()
-    };
-    debug!("Set up to call `foo` every {:?} with {}.", interval.period(), request.display());
-    loop {
-        interval.tick().await;
-        match foo_rpc_client.foo(&request).await {
-            Ok(response) => {
-                info!("Request: {}, Response: {}", request.display(), response.display())
-            }
-            Err(e) => error!("FooRPC error for {}: {e}", request.display()),
+    let client = Arc::new(foo_rpc_client);
+    let interval_ms =
+        get_communication_interval_or_default(SYS_PROP_INTERVAL_MS, DEFAULT_RPC_INTERVAL_MS)
+            .period()
+            .as_millis() as u64;
+
+    // 1. Concurrent Unary RPC Task
+    let c1 = client.clone();
+    tokio::spawn(async move {
+        let request = GetFooRequest {
+            request: 2024,
+            load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
+            ..Default::default()
         };
-    }
+        let mut interval = tokio::time::interval(std::time::Duration::from_millis(interval_ms));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            interval.tick().await;
+            match c1.foo(&request).await {
+                Ok(resp) => info!("Request: {}, Response: {}", request.display(), resp.display()),
+                Err(e) => error!("Request failed: {:?}", e),
+            }
+        }
+    });
+
+    // 2. Concurrent Server-Streaming Task (Infinite)
+    let c2 = client.clone();
+    tokio::spawn(async move {
+        let ss_request = GetFooRequest {
+            request: 42,
+            load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
+            ..Default::default()
+        };
+        loop {
+            match c2.fooServerStream(&ss_request).await {
+                Ok(mut stream) => {
+                    while let Some(Ok(r)) = stream.next().await {
+                        info!("fooServerStream Response: {}", r.response);
+                    }
+                }
+                Err(e) => error!("fooServerStream failed: {:?}", e),
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        }
+    });
+
+    // 3. Concurrent Client-Streaming Task (Infinite)
+    let c3 = client.clone();
+    tokio::spawn(async move {
+        loop {
+            let cs_output = stream! {
+                for i in 1.. {
+                    yield GetFooRequest {
+                        request: i,
+                        load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
+                        ..Default::default()
+                    };
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+            };
+            match c3.fooClientStream(Box::pin(cs_output)).await {
+                Ok(resp) => info!("fooClientStream Response: {}", resp.response),
+                Err(e) => error!("fooClientStream failed: {:?}", e),
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        }
+    });
 }
 
 async fn monitor_topic(

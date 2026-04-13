@@ -34,4 +34,6 @@ message GetFooResponse {
 // Service bundle instances are defined in *.vsidl files.
 service FooRPC {
   rpc foo(GetFooRequest) returns (GetFooResponse) {}
+  rpc fooClientStream(stream GetFooRequest) returns (GetFooResponse) {}
+  rpc fooServerStream(GetFooRequest) returns (stream GetFooResponse) {}
 }
