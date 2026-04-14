@@ -20,24 +20,3 @@
 publisher { message: "com.android.sdv.sample.qux.QuxMessage" topic: "unique" }
 
 subscriber { message: "com.android.sdv.sample.foo.FooMessage" topic: "core" topic: "ivi" }
-
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
-
-# ------------------------------ DT ------------------------------
-
-# DT topic ACL: who can publish into that topic.
-acls { name: "qux-message-topic-acl" include: "com.android.sdv.sample.qux.ServiceBundleQux" }
-
-# DT publisher ACL: who can discover and receive messages.
-acls { name: "qux-message-publisher-acl" include: "com.android.sdv.sample.foo.ServiceBundleFoo" }
-
-# QuxMessage Pub/Sub unit type (i.e. topic).
-unit_types { name: "QuxMessage" acl_names: "qux-message-topic-acl" }
-
-# QuxMessage Pub/Sub service unit (i.e. publisher).
-service_units {
-  name: "com-android-sdv-sample-qux-qux-message-unique"
-  acl_names: "qux-message-publisher-acl"
-}
