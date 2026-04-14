@@ -36,3 +36,5 @@ subscriber { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-r
 
 publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
 subscriber { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
+
+publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "max-speed" }
