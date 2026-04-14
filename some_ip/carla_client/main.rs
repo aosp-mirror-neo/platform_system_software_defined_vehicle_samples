@@ -26,6 +26,7 @@ use oem_harry_vehicle_messages_catalog_v1::vehicledata::EngineRpm;
 use oem_harry_vehicle_messages_catalog_v1::vehicledata::VehicleSpeed;
 use protobuf::Message;
 use protobuf::MessageFull;
+use rand::Rng;
 use sdv::comms::id::ServiceFqin;
 use sdv::comms::rpc::Client;
 use sdv::comms::rpc::ClientOptions;
@@ -56,6 +57,7 @@ use tap::Pipe;
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
 const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
 const DS_VEHICLE_SPEED_TOPIC: &str = "vehicle-speed";
+const DS_MAX_SPEED_TOPIC: &str = "max-speed";
 const LOG_TAG: &str = "someip_carla_client";
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
@@ -80,45 +82,55 @@ async fn main() -> anyhow::Result<()> {
     let (tx1, rx) = mpsc::channel::<CarlaCommand>(10);
     let tx2 = tx1.clone(); // mpsc sender clone, cheap
 
-    let job1 = tokio::task::spawn(async move { send_cli_to_carla_command_queue(tx1).await });
-    let job2 = tokio::task::spawn(async move { send_pub_to_carla_command_queue(ctx, tx2).await });
-    let job3 = tokio::task::spawn(async move { process_carla_command_queue_to_rpc(ctx, rx).await });
-    let job4 = tokio::task::spawn(async move { report_carla_vehicle_speed(ctx).await });
-    let job5 = tokio::task::spawn(async move { report_carla_engine_rpm(ctx).await });
-    let job6 = tokio::task::spawn(async move { report_carla_gnss_data(ctx).await });
-    let job7 = tokio::task::spawn(async move { report_carla_gear_data(ctx).await });
-    let job8 = if fake_data_mode {
-        println!("Starting in fake data mode: client will also publish fake data.");
-        tokio::task::spawn(async move { send_fake_gnss_data(ctx).await })
-    } else {
-        tokio::task::spawn(future::pending())
-    };
-    let job9 = if fake_data_mode {
-        tokio::task::spawn(async move { send_fake_rpm_data(ctx).await })
-    } else {
-        tokio::task::spawn(future::pending())
-    };
-    let job10 = if fake_data_mode {
-        tokio::task::spawn(async move { send_fake_speed_data(ctx).await })
-    } else {
-        tokio::task::spawn(future::pending())
-    };
+    let mut jobs = tokio::task::JoinSet::new();
 
-    tokio::select! {
-        val = job1 => error!("job1 unexpectedly completed with: {:?}", val),
-        val = job2 => error!("job2 unexpectedly completed with: {:?}", val),
-        val = job3 => error!("job3 unexpectedly completed with: {:?}", val),
-        val = job4 => error!("job4 unexpectedly completed with: {:?}", val),
-        val = job5 => error!("job5 unexpectedly completed with: {:?}", val),
-        val = job6 => error!("job6 unexpectedly completed with: {:?}", val),
-        val = job7 => error!("job7 unexpectedly completed with: {:?}", val),
-        val = job8 => error!("job8 unexpectedly completed with: {:?}", val),
-        val = job9 => error!("job9 unexpectedly completed with: {:?}", val),
-        val = job10 => error!("job10 unexpectedly completed with: {:?}", val),
+    if !fake_data_mode {
+        jobs.spawn(async move {
+            send_cli_to_carla_command_queue(tx1).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            send_pub_to_carla_command_queue(ctx, tx2).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            process_carla_command_queue_to_rpc(ctx, rx)
+                .await
+                .map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            report_carla_vehicle_speed(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            report_carla_engine_rpm(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            report_carla_gnss_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            report_carla_gear_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+    } else {
+        println!("Starting in fake data mode: client will also publish fake data.");
+        jobs.spawn(async move {
+            send_fake_gnss_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(
+            async move { send_fake_rpm_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e)) },
+        );
+        jobs.spawn(async move {
+            send_fake_speed_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            send_fake_max_speed_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+    }
+
+    if let Some(val) = jobs.join_next().await {
+        error!("A job unexpectedly completed with: {:?}", val);
     }
     Ok(())
 }
 
+#[allow(dead_code)]
 async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CarlaVehicleGnssData>(ctx, CARLA_GNSS_DATA_TOPIC).await?;
     println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe.");
@@ -130,6 +142,7 @@ async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     Ok(())
 }
 
+#[allow(dead_code)]
 async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CurrentGear>(ctx, "current-gear").await?;
     println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gear_data_on_sdv' to observe.");
@@ -145,6 +158,7 @@ async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
 /// Carla client publishes some fake Gnss data itself. This allows
 /// development of downstream data consumers, without bringing up
 /// the full carla simulator setup
+#[allow(dead_code)]
 async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -171,6 +185,7 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
+#[allow(dead_code)]
 async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -198,6 +213,7 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
+#[allow(dead_code)]
 async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -230,6 +246,41 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
 }
 
 #[allow(dead_code)]
+async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<VehicleSpeed>::new(DS_MAX_SPEED_TOPIC),
+    )
+    .await?;
+
+    let speeds = [35, 45, 55, 65];
+    let mut speed_value: u32 = speeds[rand::thread_rng().gen_range(0..speeds.len())];
+    let mut ticks_until_switch: u32 = rand::thread_rng().gen_range(20..=40);
+
+    let mut interval = tokio::time::interval(Duration::from_secs(1));
+    loop {
+        interval.tick().await;
+
+        let data = VehicleSpeed {
+            speed: speed_value,
+            precise_speed: speed_value as f32,
+            ..Default::default()
+        };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published MaxSpeed data: {:?}", data);
+
+        ticks_until_switch = ticks_until_switch.saturating_sub(1);
+        if ticks_until_switch == 0 {
+            speed_value = speeds[rand::thread_rng().gen_range(0..speeds.len())];
+            ticks_until_switch = rand::thread_rng().gen_range(20..=40);
+        }
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 struct CarlaCommand(&'static str, u32); /* (name,command_id) */
 const CARLA_COMMANDS: [CarlaCommand; 4] = [
@@ -248,6 +299,7 @@ impl CarlaCommand {
     }
 }
 
+#[allow(dead_code)]
 async fn send_cli_to_carla_command_queue(mut tx: mpsc::Sender<CarlaCommand>) -> anyhow::Result<()> {
     loop {
         let command = tokio::task::spawn_blocking(|| {
@@ -269,6 +321,7 @@ async fn send_cli_to_carla_command_queue(mut tx: mpsc::Sender<CarlaCommand>) -> 
         tx.send(command).await?;
     }
 }
+#[allow(dead_code)]
 async fn send_pub_to_carla_command_queue(
     ctx: ContextRef,
     mut rx: mpsc::Sender<CarlaCommand>,
@@ -292,6 +345,7 @@ async fn send_pub_to_carla_command_queue(
     Ok(())
 }
 
+#[allow(dead_code)]
 async fn process_carla_command_queue_to_rpc(
     ctx: ContextRef,
     mut rx: mpsc::Receiver<CarlaCommand>,
@@ -308,6 +362,7 @@ async fn process_carla_command_queue_to_rpc(
     Err(anyhow!("Carla command channel closed unexpectedly"))
 }
 
+#[allow(dead_code)]
 async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
     let sd = ServiceDiscoveryManager::new(ctx);
     let mut carla_rpc_registration_stream = sd
@@ -334,8 +389,9 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
     Client::create(ctx, server_identifier, &ClientOptions::default()).await?.pipe(Ok)
 }
 
+#[allow(dead_code)]
 async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
-    let speed = get_topic_stream::<VehicleSpeed>(ctx, "vehicle-speed").await?;
+    let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_VEHICLE_SPEED_TOPIC).await?;
     println!("Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
     speed
         .for_each(async |s| {
@@ -345,8 +401,21 @@ async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
+#[allow(dead_code)]
+async fn report_carla_max_speed(ctx: ContextRef) -> SdvResult<()> {
+    let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_MAX_SPEED_TOPIC).await?;
+    println!("Starting to collect Carla Max Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
+    speed
+        .for_each(async |s| {
+            info!("Carla max speed: {s:?}");
+        })
+        .await;
+    Ok(())
+}
+
+#[allow(dead_code)]
 async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
-    let speed = get_topic_stream::<EngineRpm>(ctx, "engine-rpm").await?;
+    let speed = get_topic_stream::<EngineRpm>(ctx, DS_ENGINE_RPM_TOPIC).await?;
     println!("Starting to collect Carla Engine Rpm publication. use 'adb logcat | grep someip_carla_client' to observe.");
     speed
         .for_each(async |s| {
@@ -356,6 +425,7 @@ async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
+#[allow(dead_code)]
 fn flatten_mw<T: Send>(
     s: impl Stream<Item = SdvResult<Vec<T>>> + Send + Unpin,
 ) -> impl Stream<Item = SdvResult<T>> + Send + Unpin {
