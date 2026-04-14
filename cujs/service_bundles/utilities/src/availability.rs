@@ -30,9 +30,9 @@
 #[macro_export]
 macro_rules! monitor_publisher_availability {
     (
-        $comms:expr,
-        $descriptor:expr,
-        $subscribe_options:expr,
+        $comms:expr_2021,
+        $descriptor:expr_2021,
+        $subscribe_options:expr_2021,
         $create_listener_fn:ident,
         $monitor_task_fn:ident
     ) => {

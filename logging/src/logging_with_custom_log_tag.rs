@@ -18,7 +18,7 @@
 use crate::{ContextRef, ServiceBundle};
 use log::info;
 
-extern "C" {
+unsafe extern "C" {
     fn log_message_from_cpp_library();
 }
 
