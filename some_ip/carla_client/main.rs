@@ -199,6 +199,7 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     let mut rpm_value: u32 = 1000;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
 
@@ -227,6 +228,7 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mut speed_value: u32 = 0;
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
 
@@ -261,6 +263,7 @@ async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mut ticks_until_switch: u32 = rand::thread_rng().gen_range(20..=40);
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
 
