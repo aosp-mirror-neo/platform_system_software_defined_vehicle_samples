@@ -43,7 +43,8 @@ rust_protobuf {
 filegroup {
     name: "someip_catalog_protos_with_bp_file",
     srcs: [
-        ":someip_catalog_protos",
+        ":someip_protos",
+        ":someip_vsidl",
         // In some setups, SOME/IP broker is the source of DS related signals. Keep this dependency:
         ":vehicledata_catalog_files",
         "Android.bp",
@@ -51,9 +52,23 @@ filegroup {
 }
 
 filegroup {
-    name: "someip_catalog_protos",
+    name: "someip_protos",
     srcs: [
         "**/*.proto",
+    ],
+}
+
+filegroup {
+    name: "gnss_protos",
+    srcs: [
+        "agent/carla_sim/carla_gnss_pub.proto",
+        "carla_client/light_command.proto",
+    ],
+}
+
+filegroup {
+    name: "someip_vsidl",
+    srcs: [
         "**/*.vsidl",
     ],
 }

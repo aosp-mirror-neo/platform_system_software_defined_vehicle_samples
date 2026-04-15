@@ -47,6 +47,7 @@ use sdv::status::SdvStatusCode;
 use someip_messages_catalog::carla_gnss_pub::CarlaVehicleGnssData;
 use someip_messages_catalog::carla_rpc::CarlaCommand as CarlaCommandRpc;
 use someip_messages_catalog::carla_rpc::CarlaResponse;
+use someip_messages_catalog::light_command::LightCommand;
 use someip_messages_catalog::lock_command::LockAction;
 use someip_messages_catalog::lock_command::LockCommand;
 use std::future;
@@ -58,6 +59,7 @@ const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
 const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
 const DS_VEHICLE_SPEED_TOPIC: &str = "vehicle-speed";
 const DS_MAX_SPEED_TOPIC: &str = "max-speed";
+const LIGHT_COMMAND_TOPIC: &str = "light-command";
 const LOG_TAG: &str = "someip_carla_client";
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
@@ -121,6 +123,9 @@ async fn main() -> anyhow::Result<()> {
         });
         jobs.spawn(async move {
             send_fake_max_speed_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            send_fake_light_command_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
     }
 
@@ -277,6 +282,37 @@ async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
             speed_value = speeds[rand::thread_rng().gen_range(0..speeds.len())];
             ticks_until_switch = rand::thread_rng().gen_range(20..=40);
         }
+    }
+}
+
+#[allow(dead_code)]
+async fn send_fake_light_command_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<LightCommand>::new(LIGHT_COMMAND_TOPIC),
+    )
+    .await?;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(10));
+    let mut toggle = false;
+
+    loop {
+        interval.tick().await;
+
+        let data = LightCommand {
+            park_lights_on: toggle,
+            fog_lights_on: !toggle,
+            lowbeam_on: toggle,
+            highbeam_on: !toggle,
+            ..Default::default()
+        };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published LightCommand data: {:?}", data);
+
+        toggle = !toggle;
     }
 }
 
