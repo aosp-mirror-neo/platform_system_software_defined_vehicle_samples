@@ -16,4 +16,4 @@
 
 output_path: "../src"
 dependency_catalog_paths: "../../../automotive_services/concal/catalog"
-vsidlc_gen_args: "--genrule --target-api latest"
+vsidlc_gen_args: "--target-api latest"

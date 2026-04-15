@@ -17,7 +17,7 @@
 output_path: "."
 dependency_catalog_paths: "../../../../automotive_services/diagnostics/vsidl/v1"
 dependency_catalog_paths: "../common/proto"
-vsidlc_gen_args: "--genrule --target-api pdk29"
+vsidlc_gen_args: "--target-api pdk29"
 
 # test_targets: "todo add when automating cuj-apex-020 sample"
 

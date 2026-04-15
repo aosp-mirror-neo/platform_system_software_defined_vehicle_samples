@@ -16,4 +16,4 @@
 
 output_path: ".."
 dependency_catalog_paths: "../../../../common/protos/com/android/sdv/test_messages"
-vsidlc_gen_args: "--genrule --apex --target-api latest"
+vsidlc_gen_args: "--apex --target-api latest"
