@@ -225,6 +225,7 @@ async fn read_test_message_using_polling(
     mut subscriber: sdv::mw::Subscriber<impl protobuf::Message>,
 ) {
     let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(1000));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
         info!("Reading test message...");
@@ -311,6 +312,7 @@ where
     F: FnMut() -> M + Send + 'static,
 {
     let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(1000));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         interval.tick().await;
         info!("Publishing test message...");
