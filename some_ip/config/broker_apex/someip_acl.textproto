@@ -124,7 +124,6 @@ publisher { message: "com.sdv.google.display_safety.CurrentGear" topic: "current
 
 publisher {
   message: "com.sdv.google.display_safety.TellTaleStatus"
-  topic: "trunk-open"
   topic: "fog-lights"
   topic: "park-lights"
   topic: "hibeam"
