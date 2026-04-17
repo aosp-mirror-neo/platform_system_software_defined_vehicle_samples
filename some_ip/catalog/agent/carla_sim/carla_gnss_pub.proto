@@ -16,8 +16,6 @@ syntax = "proto3";
 
 package com.android.sdv.someip;
 
-import "sdv/vsidl/v1/annotations.proto";
-
 message CarlaVehicleGnssData {
   double latitude = 1;
   double longitude = 2;

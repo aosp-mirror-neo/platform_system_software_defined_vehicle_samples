@@ -38,3 +38,5 @@ publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicl
 subscriber { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
 
 publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "max-speed" }
+
+publisher { message: "com.android.sdv.someip.LightCommand" topic: "light-command" }
