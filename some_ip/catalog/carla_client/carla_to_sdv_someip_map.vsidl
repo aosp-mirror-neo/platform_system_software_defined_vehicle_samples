@@ -153,7 +153,7 @@ some_ip_mapping {
       sdv_topic_parameterization {
         key: 18
         value {
-          topic: "break"
+          topic: "brake"
           capacity: 6
         }
       }

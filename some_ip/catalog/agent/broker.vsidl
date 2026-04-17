@@ -229,7 +229,7 @@ service_bundle {
       topic: "turn-signal-left"
       topic: "turn-signal-right"
       topic: "speed-limit-displayed"
-      topic: "break"
+      topic: "brake"
       topic: "open-doors"
       topic: "open-trunk"
       capacity: 6
