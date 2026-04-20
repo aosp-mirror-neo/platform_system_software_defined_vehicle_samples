@@ -16,7 +16,8 @@ service vendor.sdv-vehicle-hal-emulator /vendor/bin/hw/android.hardware.automoti
     disabled
     class early_hal
     user vehicle_network
-    group system inet
+    group system
+    enter_namespace net /mnt/run/sdv_rpc_ns
 
 on property:apex.all.ready=true
     start vendor.sdv-vehicle-hal-emulator

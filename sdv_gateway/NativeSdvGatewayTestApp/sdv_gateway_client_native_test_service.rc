@@ -15,8 +15,8 @@
 # init.rc file for SDV sample services on IVI.
 
 service native_sdv_gateway_test_app /vendor/bin/native_sdv_gateway_test_app
+    enter_namespace net /mnt/run/sdv_rpc_ns
     class core
     disabled
     user vendor_sdv_sample
-    group inet # Running as inet group is necessary for setprocnetwork.
     oneshot
