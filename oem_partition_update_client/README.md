@@ -25,7 +25,7 @@ partition via the OemUpdater.
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
 
     # Follow 'Pre-requisites' section to start VM with the custom images
@@ -77,9 +77,9 @@ ls $OUT/oem_ab_metadata.img
 **Important Note:** By default cuttlefish will map the custom partition paths
 using the following nomenclature: custom, custom_1, custom_2, etc.
 
-Thus, ensure that in `device/google/sdv/sdv_core_cf/BoardConfig.mk` the
-following are used to specify the block devices correctly for slots A and B. For
-example the following are set:
+Thus, ensure that in `device/google/sdv/aosp_cf_x86_64_sdv_core/BoardConfig.mk`
+the following are used to specify the block devices correctly for slots A and B.
+For example the following are set:
 
 ```bash
 BOARD_BOOTCONFIG += \
@@ -158,7 +158,7 @@ If utilizing the library in another service, import the
 `oem_partition_client.rs`.
 
 Furthermore, specify the SELinux policies defined in
-`device/google/sdv/sdv_core_cf/sepolicy/system_ext/private/oem_partition_client.te`
+`device/google/sdv/aosp_cf_x86_64_sdv_core/sepolicy/system_ext/private/oem_partition_client.te`
 
 Depending on the `user` and `group` defined for the service, one may also need
 to change the ownership in `device/google/sdv/sdv_core_base/oem_partition.rc`.

@@ -21,12 +21,12 @@ an outstretched hand. The name "Rochambeau" is a reference to Count Rochambeau,
 a French general who fought against the British during the American
 Revolutionary War.
 
-The sample consists of two binaries: `rochambeau_player_rs` and `rochambeau_judge_rs`.
-`rochambeau_player_rs` is an RPC server that generates random player actions; it
-registers itself to SDV Service Discovery. `rochambeau_judge_rs` is an RPC
-client that receives and prints player actions; it discovers the player using
-SDV Service Discovery. Both the client and server are implemented in Rust and
-they communicate with SDV RPC.
+The sample consists of two binaries: `rochambeau_player_rs` and
+`rochambeau_judge_rs`. `rochambeau_player_rs` is an RPC server that generates
+random player actions; it registers itself to SDV Service Discovery.
+`rochambeau_judge_rs` is an RPC client that receives and prints player actions;
+it discovers the player using SDV Service Discovery. Both the client and server
+are implemented in Rust and they communicate with SDV RPC.
 
 ## Usage
 
@@ -47,30 +47,30 @@ it gets executed.
 
 ## Testing
 
-0. Build
+1.  Build
 
     ```bash
     cd path/to/android-repo
     source build/envsetup.sh
-    lunch sdv_core_cf-userdebug
+    lunch aosp_cf_x86_64_sdv_core-userdebug
     m
     ```
 
-1. Launch SDV device
+2.  Launch SDV device
 
     ```bash
     cvd start
     # Expect tons of logs finishing by "Virtual device booted successfully"
     ```
 
-2. Switch to root
+3.  Switch to root
 
     ```bash
     adb root
     # Expected "restarting adbd as root"
     ```
 
-3. Start a new terminal and run player (server)
+4.  Start a new terminal and run player (server)
 
     ```bash
     adb shell
@@ -79,7 +79,7 @@ it gets executed.
     # Expect "Rochambeau Rust server starting..." in stdout.
     ```
 
-4. Start a new terminal and run the judge (client)
+5.  Start a new terminal and run the judge (client)
 
     ```bash
     adb shell

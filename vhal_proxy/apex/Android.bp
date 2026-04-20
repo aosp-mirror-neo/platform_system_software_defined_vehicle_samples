@@ -21,7 +21,7 @@ apex {
     manifest: "apex_manifest.json",
     key: "com.android.sdv.sample.vsidl_vhal_proxy_integration.key",
     certificate: ":com.android.sdv.sample.vsidl_vhal_proxy_integration.certificate",
-    // The sdv_core_cf target is based on vsoc_x86_64
+    // The aosp_cf_x86_64_sdv_core target is based on vsoc_x86_64
     compile_multilib: "64",
     product_specific: true,
     file_contexts: "file_contexts",

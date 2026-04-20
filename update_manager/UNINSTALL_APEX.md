@@ -20,7 +20,7 @@
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
     cvd create
     adb wait-for-device && adb root
@@ -58,9 +58,9 @@
     1.  Find the ID of the last known good build (LKGB) in
         ab/git_main-swcar-dev.
 
-    2.  Find "com.android.sdv.sample.apex.provider.v2.apex" in its artifacts list
-        (replace [BUILD_ID] with real ID):
-        "<https://android-build.corp.google.com/build_explorer/artifacts_list/[BUILD_ID]/sdv_core_cf-next-userdebug/latest/>"
+    2.  Find "com.android.sdv.sample.apex.provider.v2.apex" in its artifacts
+        list (replace [BUILD_ID] with real ID):
+        "<https://android-build.corp.google.com/build_explorer/artifacts_list/[BUILD_ID]/aosp_cf_x86_64_sdv_core-next-userdebug/latest/>"
         and download it.
 
     3.  Copy the downloaded APEX file to the host machine of the VM via `scp`,

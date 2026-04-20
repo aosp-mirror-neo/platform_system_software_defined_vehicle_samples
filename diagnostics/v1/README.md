@@ -21,8 +21,8 @@ with Diagnostics Agent and exposes a number of diagnostics entities.
 
 ### Build the image
 
-Image `sdv_core_cf` includes samples already. So just run the following command
-to build it:
+Image `aosp_cf_x86_64_sdv_core` includes samples already. So just run the
+following command to build it:
 
 `m`
 

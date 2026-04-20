@@ -28,7 +28,7 @@ Setup the environment and build the SDV VM.
 ```bash
 export OUT_DIR=out_sdv
 source build/envsetup.sh
-lunch sdv_core_cf-trunk_staging-userdebug
+lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
 m
 ```
 

@@ -28,59 +28,60 @@ using the `sdv_telemetry_service_agent` executable.
 
 ## How to Use Sample Telemetry Client Application
 
-1. Lunch your preferred target.
+1.  Lunch your preferred target.
 
-   Core:
+    Core:
 
-   ```bash
-   lunch sdv_core_cf-trunk_staging-userdebug
-   ```
+    ```bash
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
+    ```
 
-   IVI:
+    IVI:
 
-   ```bash
-   lunch sdv_ivi_cf-trunk_staging-userdebug
-   ```
+    ```bash
+    lunch sdv_ivi_cf-trunk_staging-userdebug
+    ```
 
-2. Create Cuttlefish VM.
+2.  Create Cuttlefish VM.
 
     ```bash
     cvd create
     adb root
     ```
 
-3. Upload metrics configuration.
+3.  Upload metrics configuration.
 
-   Push **each** metrics configuration to the VM either in binary format or as
-   textproto following legacy proto2 format. You can find sample metrics configuration in
-   [sample_protos](sample_protos) directory.
+    Push **each** metrics configuration to the VM either in binary format or as
+    textproto following legacy proto2 format. You can find sample metrics
+    configuration in [sample_protos](sample_protos) directory.
 
-   ```bash
-   adb push [config-path-on-host] /data/local/tmp/[config-file-name]
-   ```
+    ```bash
+    adb push [config-path-on-host] /data/local/tmp/[config-file-name]
+    ```
 
-4. Start logcat.
+4.  Start logcat.
 
-   ```bash
-   adb logcat | grep -i 'telemetry'
-   ```
+    ```bash
+    adb logcat | grep -i 'telemetry'
+    ```
 
-5. Run sample telemetry client application.
+5.  Run sample telemetry client application.
 
-   Open new terminal window and start sample telemetry client application with the paths to each
-config **on the VM** (e.g. `/data/local/tmp/metrics_config.textproto`):
+    Open new terminal window and start sample telemetry client application with
+    the paths to each config **on the VM** (e.g.
+    `/data/local/tmp/metrics_config.textproto`):
 
-   ```bash
-   adb shell telemetry_rust_c_client <path_to_config> ... <path_to_config>
-   ```
+    ```bash
+    adb shell telemetry_rust_c_client <path_to_config> ... <path_to_config>
+    ```
 
-6. Check the logs.
+6.  Check the logs.
 
-   For each passed metrics config you should see logs about the success/failure of adding and
-   activating the config similar to the following logs.
+    For each passed metrics config you should see logs about the success/failure
+    of adding and activating the config similar to the following logs.
 
-   ```bash
-   SdvTelemetryService: sdv_telemetry: addMetricsConfig: MetricsConfig { ... }
+    ```bash
+    SdvTelemetryService: sdv_telemetry: addMetricsConfig: MetricsConfig { ... }
 
-   SdvTelemetryService: sdv_telemetry: activateMetricsConfig: ...
-   ```
+    SdvTelemetryService: sdv_telemetry: activateMetricsConfig: ...
+    ```

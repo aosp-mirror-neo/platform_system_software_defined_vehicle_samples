@@ -149,13 +149,12 @@ m com.android.sdv.sample.diagnostics_update.v2
 ```
 
 Build output, the built apex, should reside in:
-`${ANDROID_BUILD_TOP}/out/target/product/sdv_core_cf/product/apex/`
+`${ANDROID_BUILD_TOP}/out/target/product/aosp_cf_x86_64_sdv_core/product/apex/`
 
 ### Update service bundle to v2
 
 For additional information and debugging tips, see update manager sample, and
-the detailed
-[README](../../../../samples/update_manager/README.md)
+the detailed [README](../../../../samples/update_manager/README.md)
 
 Run:
 
@@ -168,7 +167,7 @@ adb shell mkdir data/mydir
 ```
 
 ```bash
-adb push ${ANDROID_BUILD_TOP}/out/target/product/sdv_core_cf/product/apex/com.android.sdv.sample.diagnostics_update.v2.apex /data/mydir/
+adb push ${ANDROID_BUILD_TOP}/out/target/product/aosp_cf_x86_64_sdv_core/product/apex/com.android.sdv.sample.diagnostics_update.v2.apex /data/mydir/
 ```
 
 ```bash

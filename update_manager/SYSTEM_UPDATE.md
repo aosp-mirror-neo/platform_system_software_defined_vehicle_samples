@@ -25,7 +25,7 @@ update image.
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
     sdv-cf create --instance_name=instance1
     ```
@@ -36,10 +36,10 @@ update image.
     ```bash
     export OUT_DIR=out_update
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m ota_from_target_files
     m dist DIST_DIR=dist_output
-    ota_from_target_files dist_output/sdv_core_cf-target_files-$USER.zip ota_update.zip
+    ota_from_target_files dist_output/aosp_cf_x86_64_sdv_core-target_files-$USER.zip ota_update.zip
     ```
 
     There is now an `ota_update.zip` in your current directory which contains

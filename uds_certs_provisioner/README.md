@@ -22,22 +22,22 @@ creates the `uds_certs` file on the `/vvmtruststore` partition. See
 
 ## Executing the sample
 
-1. Use either the `sdv_core_cf` or the `sdv_ivi_cf` target.
+1.  Use either the `aosp_cf_x86_64_sdv_core` or the `sdv_ivi_cf` target.
 
-2. Create a VM with a writable `/vvmtruststore` partition which means booting
+2.  Create a VM with a writable `/vvmtruststore` partition which means booting
     in `unlocked` SDV mesh mode:
 
     ```bash
     sdv-cf create --blank --boot_mode=unlocked --instance_name=instance1
     ```
 
-3. Root the shell:
+3.  Root the shell:
 
     ```bash
     adb root
     ```
 
-4. (Optional) Verify that there's no `uds_certs` file provisioned:
+4.  (Optional) Verify that there's no `uds_certs` file provisioned:
 
     ```bash
     adb shell ls -lZ /vvmtruststore/uds_certs
@@ -49,13 +49,13 @@ creates the `uds_certs` file on the `/vvmtruststore` partition. See
     ls: /vvmtruststore/uds_certs: No such file or directory
     ```
 
-5. Trigger `init` to launch the `sdv_uds_certs_provisioner_sample` `service`:
+5.  Trigger `init` to launch the `sdv_uds_certs_provisioner_sample` `service`:
 
     ```bash
     adb shell start sdv_uds_certs_provisioner_sample
     ```
 
-6. Observe that the `uds_certs` file was created and has the expected SELinux
+6.  Observe that the `uds_certs` file was created and has the expected SELinux
     label:
 
     ```bash
