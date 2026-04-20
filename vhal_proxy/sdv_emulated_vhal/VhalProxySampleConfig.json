@@ -23,6 +23,26 @@
         "syntax": "proto3"
       },
       {
+        "name": "parking_brake_state.proto",
+        "package": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
+        "messageType": [
+          {
+            "name": "ParkingBrakeState",
+            "field": [
+              {
+                "name": "parking_brake_on",
+                "number": 1,
+                "label": "LABEL_OPTIONAL",
+                "type": "TYPE_BOOL",
+                "jsonName": "parking_brake_on"
+              }
+            ],
+            "options": {}
+          }
+        ],
+        "syntax": "proto3"
+      },
+      {
         "name": "range_remaining.proto",
         "package": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
         "messageType": [
@@ -261,6 +281,52 @@
           "unitName": "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-vhal-night-mode",
           "packageName": "com.android.sdv.sample.someip",
           "serviceBundleName": "CarlaSomeipClient"
+        }
+      ]
+    },
+    {
+      "property": {
+        "prop": 287310850,
+        "access": "READ",
+        "changeMode": "ON_CHANGE",
+        "configArray": [
+          1,
+          2,
+          3
+        ],
+        "configString": "YW55",
+        "minSampleRate": 1.0,
+        "maxSampleRate": 2.0
+      },
+      "defaultValue": {
+        "int32Values": [
+          1
+        ]
+      },
+      "messageMapping": {
+        "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeState",
+        "fieldPath": "parking_brake_on",
+        "messageSize": 6,
+        "messageCount": 8,
+        "dtAction": "ACTION_SUBSCRIBE"
+      },
+      "areas": [
+        {
+          "area": {
+            "areaId": 0,
+            "supportedEnumValues": [
+              "1"
+            ],
+            "access": "READ"
+          },
+          "defaultValue": {
+            "int32Values": [
+              1
+            ]
+          },
+          "unitName": "sdv-sample-vhal-proxy-parking-brake-state",
+          "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
+          "serviceBundleName": "ParkingBrakeStatePublisher"
         }
       ]
     }
