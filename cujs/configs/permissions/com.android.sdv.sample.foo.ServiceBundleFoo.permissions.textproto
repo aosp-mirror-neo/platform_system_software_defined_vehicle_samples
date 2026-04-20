@@ -21,6 +21,18 @@ publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "core" }
 
 subscriber { message: "com.android.sdv.sample.qux.QuxMessage" topic: "unique" }
 
+# This permission is needed for the SdvCommsStackMultiRebootTestCliTool test.
+publisher {
+  message: "com.android.sdv.sample.foo.FooMessage"
+  topic: "com-android-sdv-sample-foo-foo-message-unique"
+}
+
+# This permission is needed for the SdvCommsStackMultiRebootTestCliTool test.
+subscriber {
+  message: "com.android.sdv.sample.foo.FooMessage"
+  topic: "com-android-sdv-sample-foo-foo-message-unique"
+}
+
 # ------------------------------ RPC ------------------------------
 
 server { service: "com.android.sdv.sample.foo.FooRPC" channel: "main" }
