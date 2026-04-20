@@ -41,6 +41,26 @@
           }
         ],
         "syntax": "proto3"
+      },
+      {
+        "name": "night_mode.proto",
+        "package": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
+        "messageType": [
+          {
+            "name": "NightMode",
+            "field": [
+              {
+                "name": "on",
+                "number": 1,
+                "label": "LABEL_OPTIONAL",
+                "type": "TYPE_BOOL",
+                "jsonName": "on"
+              }
+            ],
+            "options": {}
+          }
+        ],
+        "syntax": "proto3"
       }
     ]
   },
@@ -195,6 +215,52 @@
           "unitName": "sdv-sample-vhal-proxy-range-remaining",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
           "serviceBundleName": "RangeRemainingPublisher"
+        }
+      ]
+    },
+    {
+      "property": {
+        "prop": 287310855,
+        "access": "READ",
+        "changeMode": "ON_CHANGE",
+        "configArray": [
+          1,
+          2,
+          3
+        ],
+        "configString": "YW55",
+        "minSampleRate": 1.0,
+        "maxSampleRate": 2.0
+      },
+      "defaultValue": {
+        "int32Values": [
+          1
+        ]
+      },
+      "messageMapping": {
+        "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.NightMode",
+        "fieldPath": "on",
+        "messageSize": 6,
+        "messageCount": 8,
+        "dtAction": "ACTION_SUBSCRIBE"
+      },
+      "areas": [
+        {
+          "area": {
+            "areaId": 0,
+            "supportedEnumValues": [
+              "1"
+            ],
+            "access": "READ"
+          },
+          "defaultValue": {
+            "int32Values": [
+              1
+            ]
+          },
+          "unitName": "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-vhal-night-mode",
+          "packageName": "com.android.sdv.sample.someip",
+          "serviceBundleName": "CarlaSomeipClient"
         }
       ]
     }

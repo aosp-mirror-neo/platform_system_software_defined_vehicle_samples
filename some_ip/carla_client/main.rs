@@ -55,6 +55,7 @@ use std::future;
 use std::io;
 use std::time::Duration;
 use tap::Pipe;
+use vhal_proxy_catalog::night_mode::NightMode;
 use vhal_proxy_catalog::range_remaining::RangeRemaining;
 
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
@@ -67,6 +68,7 @@ const DS_SHOULD_DISPLAY_SPEED_LIMIT_TOPIC: &str = "speed-limit-displayed";
 const LIGHT_COMMAND_TOPIC: &str = "light-command";
 const ALL_DOORS_TOPIC: &str = "open-doors";
 const TRUNK_TOPIC: &str = "open-trunk";
+const VHAL_NIGHT_MODE_TOPIC: &str = "vhal-night-mode";
 const LOG_TAG: &str = "someip_carla_client";
 
 const GOOGLEPLEX_LAT: f64 = 37.422006;
@@ -168,6 +170,9 @@ async fn main() -> anyhow::Result<()> {
         });
         jobs.spawn(async move {
             send_fake_remaining_range_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            send_fake_night_mode_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
     }
 
@@ -453,7 +458,33 @@ async fn send_fake_door_telltale_data(context: ContextRef) -> anyhow::Result<()>
 }
 
 #[allow(dead_code)]
+async fn send_fake_night_mode_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<NightMode>::new(VHAL_NIGHT_MODE_TOPIC),
+    )
+    .await?;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(5));
+    let mut is_night = false;
+
+    loop {
+        interval.tick().await;
+
+        let data = NightMode { on: Some(is_night), ..Default::default() };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published NightMode data: {:?}", data);
+
+        is_night = !is_night;
+    }
+}
+
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
+
 struct CarlaCommand(&'static str, u32); /* (name,command_id) */
 const CARLA_COMMANDS: [CarlaCommand; 12] = [
     CarlaCommand(COMMAND_TOGGLE_FOG, 0),

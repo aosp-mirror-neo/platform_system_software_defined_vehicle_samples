@@ -61,3 +61,11 @@ publisher {
   topic: "open-trunk"
   topic: "speed-limit-displayed"
 }
+
+publisher { message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.NightMode" topic: "vhal-night-mode" }
+
+##############
+# ACL Legacy #
+##############
+acls { name: "Reader" include: "*" }
+service_units { name: "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-vhal-night-mode" acl_names: "Reader" }
