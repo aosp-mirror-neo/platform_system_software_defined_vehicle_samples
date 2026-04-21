@@ -38,6 +38,7 @@ rust_binary {
         "libbinder_rs",
         "libfutures",
         "libfutures_util",
+        "libvhal_proxy_catalog",
     ],
     product_specific: true,
 }

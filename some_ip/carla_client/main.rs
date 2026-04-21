@@ -55,11 +55,15 @@ use std::future;
 use std::io;
 use std::time::Duration;
 use tap::Pipe;
+use vhal_proxy_catalog::range_remaining::RangeRemaining;
 
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";
+const REMAINING_RANGE_TOPIC: &str = "range-remaining";
 const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
 const DS_VEHICLE_SPEED_TOPIC: &str = "vehicle-speed";
 const DS_MAX_SPEED_TOPIC: &str = "max-speed";
+const DS_SPEED_LIMIT_TOPIC: &str = "speedlimit";
+const DS_SHOULD_DISPLAY_SPEED_LIMIT_TOPIC: &str = "speed-limit-displayed";
 const LIGHT_COMMAND_TOPIC: &str = "light-command";
 const ALL_DOORS_TOPIC: &str = "open-doors";
 const TRUNK_TOPIC: &str = "open-trunk";
@@ -154,10 +158,16 @@ async fn main() -> anyhow::Result<()> {
             send_fake_max_speed_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
         jobs.spawn(async move {
+            send_fake_speed_limit_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
             send_fake_light_command_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
         jobs.spawn(async move {
             send_fake_door_telltale_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            send_fake_remaining_range_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
     }
 
@@ -248,6 +258,35 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
+async fn send_fake_remaining_range_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<RangeRemaining>::new(REMAINING_RANGE_TOPIC),
+    )
+    .await?;
+
+    let full_range: u64 = 400;
+    let mut range: u64 = full_range;
+
+    let mut interval = tokio::time::interval(Duration::from_millis(100));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        interval.tick().await;
+
+        let data = RangeRemaining { range, ..Default::default() };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published remaining range data: {:?}", data);
+
+        range -= 5;
+        if range == 0 {
+            range = full_range;
+        }
+    }
+}
+
 async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -289,6 +328,35 @@ async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
     )
     .await?;
 
+    let speed = 150; // max speed of car is always 150 m/hr
+
+    let mut interval = tokio::time::interval(Duration::from_secs(1));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        interval.tick().await;
+
+        let data = VehicleSpeed { speed, precise_speed: speed as f32, ..Default::default() };
+        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published MaxSpeed data: {:?}", data);
+    }
+}
+
+async fn send_fake_speed_limit_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let display_limit_pub = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<TellTaleStatus>::new(DS_SHOULD_DISPLAY_SPEED_LIMIT_TOPIC),
+    )
+    .await?;
+
+    let limit_value_pub = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<VehicleSpeed>::new(DS_SPEED_LIMIT_TOPIC),
+    )
+    .await?;
+
     let speeds = [35, 45, 55, 65];
     let mut speed_value: u32 = speeds[rand::thread_rng().gen_range(0..speeds.len())];
     let mut ticks_until_switch: u32 = rand::thread_rng().gen_range(20..=40);
@@ -303,9 +371,14 @@ async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
             precise_speed: speed_value as f32,
             ..Default::default()
         };
-        publisher.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+        limit_value_pub.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
 
-        info!("Published MaxSpeed data: {:?}", data);
+        let should_display_data = TellTaleStatus { alert: true, ..Default::default() };
+        display_limit_pub
+            .publish(&should_display_data)
+            .map_err(|e| anyhow!("Failed to write message: {}", e))?;
+
+        info!("Published speed limit data: {:?}", data);
 
         ticks_until_switch = ticks_until_switch.saturating_sub(1);
         if ticks_until_switch == 0 {
