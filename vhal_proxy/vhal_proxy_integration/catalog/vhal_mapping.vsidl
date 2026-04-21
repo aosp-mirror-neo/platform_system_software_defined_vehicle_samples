@@ -22,6 +22,7 @@ service_bundle {
 
     publisher {
         message: "sdv.sample.vsidl.vhal_proxy_integration.Temperature"
+        channel: "UNIQUE"
     }
 }
 
