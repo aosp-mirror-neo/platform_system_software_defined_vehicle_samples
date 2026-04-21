@@ -41,6 +41,7 @@ service_bundle {
 
     subscriber {
         message: "Temperature"
+        channel: "UNIQUE"
     }
 }
 
