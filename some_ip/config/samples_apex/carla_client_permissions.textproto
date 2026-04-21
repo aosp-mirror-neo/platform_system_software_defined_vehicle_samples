@@ -34,11 +34,23 @@ publisher {
 publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
 subscriber { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
 
-publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
-subscriber { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "vehicle-speed" }
+publisher {
+  message: "com.sdv.google.display_safety.VehicleSpeed"
+  topic: "vehicle-speed"
+  topic: "max-speed"
+  topic: "speedlimit"
+}
+subscriber {
+  message: "com.sdv.google.display_safety.VehicleSpeed"
+  topic: "vehicle-speed"
+  topic: "max-speed"
+  topic: "speedlimit"
+}
 
-publisher { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "max-speed" }
-subscriber { message: "com.sdv.google.display_safety.VehicleSpeed" topic: "max-speed" }
+publisher {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.RangeRemaining"
+  topic: "range-remaining"
+}
 
 publisher { message: "com.android.sdv.someip.LightCommand" topic: "light-command" }
 subscriber { message: "com.android.sdv.someip.LightCommand" topic: "light-command" }
@@ -47,4 +59,5 @@ publisher {
   message: "com.sdv.google.display_safety.TellTaleStatus"
   topic: "open-doors"
   topic: "open-trunk"
+  topic: "speed-limit-displayed"
 }
