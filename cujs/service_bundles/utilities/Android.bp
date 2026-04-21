@@ -20,7 +20,9 @@ rust_library {
     name: "libsample_cuj_utilities",
     srcs: ["src/lib.rs"],
     crate_name: "sample",
-    defaults: ["sdv@rust_defaults"],
+    defaults: [
+        "sdv@rust_defaults",
+    ],
     rustlibs: [
         // SDV VSIDL CUJ(s) catalog.
         "libcuj_sample_catalog_proto",
@@ -32,6 +34,10 @@ rust_library {
         "libprotobuf",
         // Contains all SDV libraries accessed from the user code.
         "libsdv_rs",
+        // Rust lightweight logging *facade*.
+        "liblog_rust",
+        // Rust foundations for asynchronous programming.
+        "libfutures",
     ],
     // Allows the library to have unused methods.
     flags: ["-A dead_code"],

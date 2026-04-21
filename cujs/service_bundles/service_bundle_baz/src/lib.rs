@@ -22,8 +22,8 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 // Utilities.
+use sample::availability::wait_for_topic_availability;
 use sample::message_formatter_ext::MessageFormatterExt;
-use sample::monitor_publisher_availability;
 use sample::service_bundle_configuration::{create_load, get_communication_interval_or_default};
 
 // SDV libraries.
@@ -174,13 +174,27 @@ async fn baz_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
 
     for variant_ref in SubscriberDescriptors::<FooMessage>::ALL_VARIANTS {
         let comms_clone = comms.clone();
-        futures_join_set.spawn(monitor_publisher_availability!(
-            comms_clone.as_ref(),
-            *variant_ref,
-            &SubscribeOptions::default(),
-            create_subscriber,
-            monitor_topic_at_constant_interval
-        ));
+        futures_join_set.spawn(async move {
+            if let Err(e) = wait_for_topic_availability(comms_clone.as_ref(), *variant_ref).await {
+                error!("Error waiting for publisher: {e}");
+                return;
+            }
+            match clientlib::create_subscriber(
+                comms_clone.as_ref(),
+                *variant_ref,
+                &SubscribeOptions::default(),
+            )
+            .await
+            {
+                Ok(subscriber) => {
+                    debug!("Successfully created subscriber.");
+                    monitor_topic_at_constant_interval(subscriber).await;
+                }
+                Err(e) => {
+                    error!("Unable to create subscriber: {e}");
+                }
+            }
+        });
     }
     debug!("Spawned availability and data monitors for all FooMessage variants.");
 

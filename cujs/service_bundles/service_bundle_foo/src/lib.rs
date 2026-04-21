@@ -23,6 +23,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::instrument;
 
 // Utilities.
+use sample::availability::wait_for_topic_availability;
 use sample::message_formatter_ext::MessageFormatterExt;
 use sample::service_bundle_configuration::{
     create_load, get_communication_interval_or_default, get_property, get_property_or_none,
@@ -32,7 +33,7 @@ use sample::service_bundle_configuration::{
 // SDV libraries.
 use sdv::comms::id::ServiceFqin;
 use sdv::mw::{Communicate, SdvComms, SubscribeOptions};
-use sdv::status::{SdvResult, SdvStatus, SdvStatusCode};
+use sdv::status::{SdvStatus, SdvStatusCode};
 use sdv_mw_clientlib as clientlib;
 
 // Generated code and libraries.
@@ -205,7 +206,7 @@ async fn foo_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
 
     // -- Subscription to QuxMessages --
     let descriptor = SubscriberDescriptors::<QuxMessage>::UNIQUE;
-    wait_for_publisher_to_be_available(comms.as_ref(), descriptor).await?;
+    wait_for_topic_availability(comms.as_ref(), descriptor).await?;
     match clientlib::create_observer(comms.as_ref(), descriptor, &SubscribeOptions::default()).await
     {
         Ok(sub) => {
@@ -301,28 +302,6 @@ impl com_android_sdv_sample_foo_foo_rpc_rpc::Interface for FooRPCImpl {
         let response = self.default_response.unwrap_or(request.request);
         Ok(GetFooResponse { response, load: request.load.clone(), ..Default::default() })
     }
-}
-
-// Wait for the `descriptor` to become available on this or cross-VM.
-#[instrument(skip_all)]
-async fn wait_for_publisher_to_be_available<Proto: protobuf::Message + std::fmt::Debug>(
-    comms: &dyn Communicate,
-    descriptor: &clientlib::SubscriberDescriptor<Proto>,
-) -> SdvResult<()> {
-    let mut registration_event_stream =
-        clientlib::create_registration_event_stream(comms, descriptor)
-            .await
-            .expect("unable to generate a registration event");
-    debug!("Waiting for publisher {descriptor:#?}");
-    loop {
-        match registration_event_stream.next().await {
-            Some(sdv::mw::Availability::Available) => break, // Subscription topic registered.
-            Some(sdv::mw::Availability::Unavailable) => {}   // Topic unregistered (ignore for now).
-            None => {}                                       // Stream termination (ignore for now).
-        }
-    }
-    debug!("Publisher found");
-    Ok(())
 }
 
 // Monitor QuxMessages and log received values.
