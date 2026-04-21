@@ -124,7 +124,6 @@ publisher { message: "com.sdv.google.display_safety.CurrentGear" topic: "current
 
 publisher {
   message: "com.sdv.google.display_safety.TellTaleStatus"
-  topic: "trunk-open"
   topic: "fog-lights"
   topic: "park-lights"
   topic: "hibeam"
@@ -132,7 +131,7 @@ publisher {
   topic: "turn-signal-left"
   topic: "turn-signal-right"
   topic: "speed-limit-displayed"
-  topic: "break"
+  topic: "brake"
   topic: "open-doors"
   topic: "open-trunk"
 }

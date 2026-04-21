@@ -23,6 +23,7 @@ use log::error;
 use log::info;
 use oem_harry_vehicle_messages_catalog_v1::vehicledata::CurrentGear;
 use oem_harry_vehicle_messages_catalog_v1::vehicledata::EngineRpm;
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::TellTaleStatus;
 use oem_harry_vehicle_messages_catalog_v1::vehicledata::VehicleSpeed;
 use protobuf::Message;
 use protobuf::MessageFull;
@@ -60,9 +61,25 @@ const DS_ENGINE_RPM_TOPIC: &str = "engine-rpm";
 const DS_VEHICLE_SPEED_TOPIC: &str = "vehicle-speed";
 const DS_MAX_SPEED_TOPIC: &str = "max-speed";
 const LIGHT_COMMAND_TOPIC: &str = "light-command";
+const ALL_DOORS_TOPIC: &str = "open-doors";
+const TRUNK_TOPIC: &str = "open-trunk";
 const LOG_TAG: &str = "someip_carla_client";
+
 const GOOGLEPLEX_LAT: f64 = 37.422006;
 const GOOGLEPLEX_LON: f64 = -122.085286;
+
+const COMMAND_TOGGLE_FOG: &str = "toggle_fog";
+const COMMAND_TOGGLE_ALL_DOORS_OPENED_CLOSED: &str = "toggle_all_doors_opened_closed";
+const COMMAND_LOCK: &str = "lock_command_lock";
+const COMMAND_UNLOCK: &str = "lock_command_unlock";
+const COMMAND_LIGHT_PARK_LIGHTS_ON: &str = "light_command_park_lights_on";
+const COMMAND_LIGHT_PARK_LIGHTS_OFF: &str = "light_command_park_lights_off";
+const COMMAND_LIGHT_FOG_ON: &str = "light_command_fog_on";
+const COMMAND_LIGHT_FOG_OFF: &str = "light_command_fog_off";
+const COMMAND_LIGHT_LOWBEAM_ON: &str = "light_command_lowbeam_on";
+const COMMAND_LIGHT_LOWBEAM_OFF: &str = "light_command_lowbeam_off";
+const COMMAND_LIGHT_HIGHBEAM_ON: &str = "light_command_highbeam_on";
+const COMMAND_LIGHT_HIGHBEAM_OFF: &str = "light_command_highbeam_off";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -83,23 +100,32 @@ async fn main() -> anyhow::Result<()> {
     let ctx = ContextRef::create(fqin);
     let (tx1, rx) = mpsc::channel::<CarlaCommand>(10);
     let tx2 = tx1.clone(); // mpsc sender clone, cheap
+    let tx3 = tx1.clone(); // mpsc sender clone, cheap
 
     let mut jobs = tokio::task::JoinSet::new();
 
+    jobs.spawn(async move {
+        process_carla_command_queue_to_rpc(ctx, rx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+    });
+
+    jobs.spawn(async move {
+        send_lock_command_pub_to_carla_command_queue(ctx, tx2)
+            .await
+            .map_err(|e| anyhow::anyhow!("{:?}", e))
+    });
+
+    jobs.spawn(async move {
+        send_light_command_pub_to_carla_command_queue(ctx, tx3)
+            .await
+            .map_err(|e| anyhow::anyhow!("{:?}", e))
+    });
+
     if !fake_data_mode {
         jobs.spawn(async move {
-            send_cli_to_carla_command_queue(tx1).await.map_err(|e| anyhow::anyhow!("{:?}", e))
-        });
-        jobs.spawn(async move {
-            send_pub_to_carla_command_queue(ctx, tx2).await.map_err(|e| anyhow::anyhow!("{:?}", e))
-        });
-        jobs.spawn(async move {
-            process_carla_command_queue_to_rpc(ctx, rx)
-                .await
-                .map_err(|e| anyhow::anyhow!("{:?}", e))
-        });
-        jobs.spawn(async move {
             report_carla_vehicle_speed(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
+        jobs.spawn(async move {
+            report_carla_max_speed(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
         jobs.spawn(async move {
             report_carla_engine_rpm(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
@@ -111,7 +137,10 @@ async fn main() -> anyhow::Result<()> {
             report_carla_gear_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
     } else {
-        println!("Starting in fake data mode: client will also publish fake data.");
+        println!("Starting in fake data mode: client will publish fake data.");
+        jobs.spawn(async move {
+            send_cli_to_carla_command_queue(tx1).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
         jobs.spawn(async move {
             send_fake_gnss_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
@@ -127,6 +156,9 @@ async fn main() -> anyhow::Result<()> {
         jobs.spawn(async move {
             send_fake_light_command_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
         });
+        jobs.spawn(async move {
+            send_fake_door_telltale_data(ctx).await.map_err(|e| anyhow::anyhow!("{:?}", e))
+        });
     }
 
     if let Some(val) = jobs.join_next().await {
@@ -135,7 +167,6 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CarlaVehicleGnssData>(ctx, CARLA_GNSS_DATA_TOPIC).await?;
     println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe.");
@@ -147,7 +178,6 @@ async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CurrentGear>(ctx, "current-gear").await?;
     println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gear_data_on_sdv' to observe.");
@@ -163,7 +193,6 @@ async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
 /// Carla client publishes some fake Gnss data itself. This allows
 /// development of downstream data consumers, without bringing up
 /// the full carla simulator setup
-#[allow(dead_code)]
 async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -191,7 +220,6 @@ async fn send_fake_gnss_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
-#[allow(dead_code)]
 async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -220,7 +248,6 @@ async fn send_fake_rpm_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
-#[allow(dead_code)]
 async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -253,7 +280,6 @@ async fn send_fake_speed_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
-#[allow(dead_code)]
 async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -289,7 +315,6 @@ async fn send_fake_max_speed_data(context: ContextRef) -> anyhow::Result<()> {
     }
 }
 
-#[allow(dead_code)]
 async fn send_fake_light_command_data(context: ContextRef) -> anyhow::Result<()> {
     let mw_comms = SdvComms { context };
 
@@ -320,14 +345,57 @@ async fn send_fake_light_command_data(context: ContextRef) -> anyhow::Result<()>
     }
 }
 
+async fn send_fake_door_telltale_data(context: ContextRef) -> anyhow::Result<()> {
+    let mw_comms = SdvComms { context };
+
+    let publisher_all_doors = create_publisher(
+        &mw_comms,
+        &PublisherDescriptorFull::<TellTaleStatus>::new(ALL_DOORS_TOPIC),
+    )
+    .await?;
+
+    let publisher_trunk =
+        create_publisher(&mw_comms, &PublisherDescriptorFull::<TellTaleStatus>::new(TRUNK_TOPIC))
+            .await?;
+
+    let mut interval = tokio::time::interval(Duration::from_secs(5));
+    let mut toggle = false;
+
+    loop {
+        interval.tick().await;
+
+        let data = TellTaleStatus { alert: toggle, ..Default::default() };
+        publisher_all_doors
+            .publish(&data)
+            .map_err(|e| anyhow!("Failed to write message: {}", e))?;
+        info!("Published All Door Telltale: {data:?}",);
+
+        interval.tick().await;
+
+        publisher_trunk.publish(&data).map_err(|e| anyhow!("Failed to write message: {}", e))?;
+        info!("Published Trunk Telltale: {data:?}");
+
+        toggle = !toggle;
+    }
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 struct CarlaCommand(&'static str, u32); /* (name,command_id) */
-const CARLA_COMMANDS: [CarlaCommand; 4] = [
-    CarlaCommand("toggle_fog", 0),
-    CarlaCommand("toggle_all_doors_opened_closed", 1),
-    CarlaCommand("lock_command_lock", 2),
-    CarlaCommand("lock_command_unlock", 3),
+const CARLA_COMMANDS: [CarlaCommand; 12] = [
+    CarlaCommand(COMMAND_TOGGLE_FOG, 0),
+    CarlaCommand(COMMAND_TOGGLE_ALL_DOORS_OPENED_CLOSED, 1),
+    CarlaCommand(COMMAND_LOCK, 2),
+    CarlaCommand(COMMAND_UNLOCK, 3),
+    // Light commands:
+    CarlaCommand(COMMAND_LIGHT_PARK_LIGHTS_ON, 4),
+    CarlaCommand(COMMAND_LIGHT_PARK_LIGHTS_OFF, 5),
+    CarlaCommand(COMMAND_LIGHT_FOG_ON, 6),
+    CarlaCommand(COMMAND_LIGHT_FOG_OFF, 7),
+    CarlaCommand(COMMAND_LIGHT_LOWBEAM_ON, 8),
+    CarlaCommand(COMMAND_LIGHT_LOWBEAM_OFF, 9),
+    CarlaCommand(COMMAND_LIGHT_HIGHBEAM_ON, 10),
+    CarlaCommand(COMMAND_LIGHT_HIGHBEAM_OFF, 11),
 ];
 impl CarlaCommand {
     fn from_command_id(command_id: u32) -> anyhow::Result<CarlaCommand> {
@@ -337,9 +405,15 @@ impl CarlaCommand {
             .ok_or_else(|| anyhow!("Not a valid command. Try again."))
             .copied()
     }
+    fn from_command_name(command_name: &str) -> anyhow::Result<CarlaCommand> {
+        CARLA_COMMANDS
+            .iter()
+            .find(|c| c.0 == command_name)
+            .ok_or_else(|| anyhow!("Not a valid command. Try again."))
+            .copied()
+    }
 }
 
-#[allow(dead_code)]
 async fn send_cli_to_carla_command_queue(mut tx: mpsc::Sender<CarlaCommand>) -> anyhow::Result<()> {
     loop {
         let command = tokio::task::spawn_blocking(|| {
@@ -361,8 +435,7 @@ async fn send_cli_to_carla_command_queue(mut tx: mpsc::Sender<CarlaCommand>) -> 
         tx.send(command).await?;
     }
 }
-#[allow(dead_code)]
-async fn send_pub_to_carla_command_queue(
+async fn send_lock_command_pub_to_carla_command_queue(
     ctx: ContextRef,
     mut rx: mpsc::Sender<CarlaCommand>,
 ) -> anyhow::Result<()> {
@@ -372,8 +445,10 @@ async fn send_pub_to_carla_command_queue(
         .for_each(move |a| {
             info!("carla_lock_action: {a:?}");
             match a.unwrap_or(LockCommand::default()).action.enum_value_or_default() {
-                LockAction::LOCK => Some(CARLA_COMMANDS[2]),
-                LockAction::UNLOCK => Some(CARLA_COMMANDS[3]),
+                LockAction::LOCK => Some(CarlaCommand::from_command_name(COMMAND_LOCK).unwrap()),
+                LockAction::UNLOCK => {
+                    Some(CarlaCommand::from_command_name(COMMAND_UNLOCK).unwrap())
+                }
                 _ => None,
             }
             .inspect(|c| {
@@ -385,7 +460,56 @@ async fn send_pub_to_carla_command_queue(
     Ok(())
 }
 
-#[allow(dead_code)]
+async fn send_light_command_pub_to_carla_command_queue(
+    ctx: ContextRef,
+    mut rx: mpsc::Sender<CarlaCommand>,
+) -> anyhow::Result<()> {
+    let mut light_action_stream =
+        get_topic_stream::<LightCommand>(ctx, LIGHT_COMMAND_TOPIC).await?;
+    println!("Starting to collect LightCommand publication. use 'adb logcat | grep carla_light_action' to observe.");
+    while let Some(a) = light_action_stream.next().await {
+        let a = a?;
+        info!("carla_light_action: {a:?}");
+        let park_light_command = if a.park_lights_on {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_PARK_LIGHTS_ON)?
+        } else {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_PARK_LIGHTS_OFF)?
+        };
+
+        let fog_light_command = if a.fog_lights_on {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_FOG_ON)?
+        } else {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_FOG_OFF)?
+        };
+
+        let lowbeam_command = if a.lowbeam_on {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_LOWBEAM_ON)?
+        } else {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_LOWBEAM_OFF)?
+        };
+
+        let highbeam_command = if a.highbeam_on {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_HIGHBEAM_ON)?
+        } else {
+            CarlaCommand::from_command_name(COMMAND_LIGHT_HIGHBEAM_OFF)?
+        };
+
+        rx.try_send(park_light_command).unwrap_or_else(|_e|{
+            info!("light command channel full, carla rpc not ready. Probably in fake mode, dropping command")
+        });
+        rx.try_send(fog_light_command).unwrap_or_else(|_e|{
+            info!("light command channel full, carla rpc not ready. Probably in fake mode, dropping command");
+        });
+        rx.try_send(lowbeam_command).unwrap_or_else(|_e|{
+            info!("light command channel full, carla rpc not ready. Probably in fake mode, dropping command");
+        });
+        rx.try_send(highbeam_command).unwrap_or_else(|_e|{
+            info!("light command channel full, carla rpc not ready. Probably in fake mode, dropping command");
+        });
+    }
+    Ok(())
+}
+
 async fn process_carla_command_queue_to_rpc(
     ctx: ContextRef,
     mut rx: mpsc::Receiver<CarlaCommand>,
@@ -402,7 +526,6 @@ async fn process_carla_command_queue_to_rpc(
     Err(anyhow!("Carla command channel closed unexpectedly"))
 }
 
-#[allow(dead_code)]
 async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
     let sd = ServiceDiscoveryManager::new(ctx);
     let mut carla_rpc_registration_stream = sd
@@ -429,7 +552,6 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
     Client::create(ctx, server_identifier, &ClientOptions::default()).await?.pipe(Ok)
 }
 
-#[allow(dead_code)]
 async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_VEHICLE_SPEED_TOPIC).await?;
     println!("Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
@@ -441,7 +563,6 @@ async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 async fn report_carla_max_speed(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_MAX_SPEED_TOPIC).await?;
     println!("Starting to collect Carla Max Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
@@ -453,7 +574,6 @@ async fn report_carla_max_speed(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<EngineRpm>(ctx, DS_ENGINE_RPM_TOPIC).await?;
     println!("Starting to collect Carla Engine Rpm publication. use 'adb logcat | grep someip_carla_client' to observe.");
@@ -465,7 +585,6 @@ async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 fn flatten_mw<T: Send>(
     s: impl Stream<Item = SdvResult<Vec<T>>> + Send + Unpin,
 ) -> impl Stream<Item = SdvResult<T>> + Send + Unpin {
