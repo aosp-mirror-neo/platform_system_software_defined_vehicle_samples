@@ -18,12 +18,12 @@ package {
 }
 
 rust_ffi_shared {
-    name: "libsdv_lm_manager",
+    name: "libsdv_lm_com_android_sdv_sample_quickstart_manager",
     srcs: ["src/main.rs"],
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_manager",
+    crate_name: "sdv_lm_com_android_sdv_sample_quickstart_manager",
     product_specific: true,
     rustlibs: [
         "libtokio",

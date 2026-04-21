@@ -18,12 +18,12 @@ package {
 }
 
 rust_ffi_shared {
-    name: "libsdv_lm_monitor",
+    name: "libsdv_lm_com_android_sdv_sample_quickstart_monitor",
     srcs: ["src/main.rs"],
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_monitor",
+    crate_name: "sdv_lm_com_android_sdv_sample_quickstart_monitor",
     product_specific: true,
     rustlibs: [
         "libtokio",

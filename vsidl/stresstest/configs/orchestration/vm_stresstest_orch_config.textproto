@@ -17,9 +17,10 @@
 # proto-message: VmConfig
 
 # Group all subgroups to be started on boot.
+# Default group mapping
 group_mapping { group: "auto_start" subgroup: "vm_stresstest_auto_start" }
 
-# Start `auto_start` service bundles when system is started.
+# Default states
 state {
   condition {
     or { power_state: "ON" power_state: "POWER_OFF_EXIT" power_state: "SUSPEND_TO_RAM_EXIT" }
@@ -27,7 +28,6 @@ state {
   groups_states { started: "auto_start" }
 }
 
-# Stop `auto_start` service bundles when system is suspending to RAM.
 state {
   condition {
     or {

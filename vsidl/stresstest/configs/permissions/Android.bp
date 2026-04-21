@@ -18,23 +18,17 @@ package {
 // Permissions policy for Source service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.stresstest.Source.permissions.config",
-    sub_dir: "permissions",
-    src: "com.android.sdv.sample.stresstest.Source.permissions.textproto",
-    // Filename is used in sdv service bundle metadata manifest.
-    filename: "com.android.sdv.sample.stresstest.Source.permissions",
-    // Disable direct installation of the manifest to one of the partitions.
-    // The manifest will be used only inside of service bundles registry apexes.
+    relative_install_path: "permissions",
+    src: "com.android.sdv.sample.stresstest.Source.textproto",
+    filename: "com.android.sdv.sample.stresstest.Source.textproto",
     installable: false,
 }
 
 // Permissions policy for Sink service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.stresstest.Sink.permissions.config",
-    sub_dir: "permissions",
-    src: "com.android.sdv.sample.stresstest.Sink.permissions.textproto",
-    // Filename is used in sdv service bundle metadata manifest.
-    filename: "com.android.sdv.sample.stresstest.Sink.permissions",
-    // Disable direct installation of the manifest to one of the partitions.
-    // The manifest will be used only inside of service bundles registry apexes.
+    relative_install_path: "permissions",
+    src: "com.android.sdv.sample.stresstest.Sink.textproto",
+    filename: "com.android.sdv.sample.stresstest.Sink.textproto",
     installable: false,
 }
