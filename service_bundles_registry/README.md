@@ -56,7 +56,7 @@ VM startup.
 
 ```bash
 source build/envsetup.sh
-lunch sdv_core_cf-userdebug
+lunch aosp_cf_x86_64_sdv_core-userdebug
 m
 ```
 
@@ -89,7 +89,8 @@ complex examples.
     # Expected "libservice_bundle_rust_for_service_bundles_registry.so"
     ```
 
-4.  Check that the Service Bundles Registry Agent is registered as a Binder service.
+4.  Check that the Service Bundles Registry Agent is registered as a Binder
+    service.
 
     ```bash
     # Checks that IRegistry is available in the system.

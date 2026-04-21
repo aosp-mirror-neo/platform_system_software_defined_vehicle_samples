@@ -21,15 +21,15 @@ Gateway by using the SDV Gateway Client Library's C API.
 
 At a high level the instructions do the steps:
 
-1. Start a gRPC server and Data Tunnel publisher on the SDV VM
-2. Start the IVI Service Bundle. It will
-    * subscribe to the SDV publication and read messages as they become
+1.  Start a gRPC server and Data Tunnel publisher on the SDV VM
+2.  Start the IVI Service Bundle. It will
+    *   subscribe to the SDV publication and read messages as they become
         available.
-    * connect to the SDV RPC server and read a message from it.
-3. Update the messages the gRPC server serves and the Data Tunnel publisher
+    *   connect to the SDV RPC server and read a message from it.
+3.  Update the messages the gRPC server serves and the Data Tunnel publisher
     publishes on the SDV VM, and verify that the communication between the SDV
     and IVI Service Bundles is good.
-4. Update the message schema the gRPC client consumes on the IVI VM, and verify
+4.  Update the message schema the gRPC client consumes on the IVI VM, and verify
     that the communication between the SDV and IVI Service Bundles is good.
 
 ## Build the SDV VM
@@ -39,7 +39,7 @@ Setup the environment and build the SDV VM.
 ```bash
 export OUT_DIR=out_sdv
 source build/envsetup.sh
-lunch sdv_core_cf-trunk_staging-userdebug
+lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
 m
 ```
 
@@ -93,7 +93,7 @@ ivi_service_bundle_apex_update: native_sdv_gateway_test_app.cpp:* Read data tunn
 
 ## Update the Service Bundle on SDV VM
 
-1. Upload the updated APEX to the device (replacing the apex paths with paths
+1.  Upload the updated APEX to the device (replacing the apex paths with paths
     from the previous step). In SDV Terminal:
 
     ```bash
@@ -102,7 +102,7 @@ ivi_service_bundle_apex_update: native_sdv_gateway_test_app.cpp:* Read data tunn
     adb -s 0.0.0.0:6520 push $OUT/product/apex/com.android.sdv.sample.apex.provider.v2.apex /data/mydir/com.android.sdv.sample.apex.provider.v2.apex
     ```
 
-2. Run the following command to prepare an update in SDV Terminal:
+2.  Run the following command to prepare an update in SDV Terminal:
 
     ```bash
     adb -s 0.0.0.0:6520 shell /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
@@ -120,7 +120,7 @@ ivi_service_bundle_apex_update: native_sdv_gateway_test_app.cpp:* Read data tunn
     Prepare completed
     ```
 
-3. Run the following command to activate the update in SDV Terminal:
+3.  Run the following command to activate the update in SDV Terminal:
 
     ```bash
     adb -s 0.0.0.0:6520 shell /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client activate
@@ -135,7 +135,7 @@ ivi_service_bundle_apex_update: native_sdv_gateway_test_app.cpp:* Read data tunn
     Activate pre-reboot completed
     ```
 
-4. Reboot the device to complete the update in SDV Terminal:
+4.  Reboot the device to complete the update in SDV Terminal:
 
     ```bash
     adb -s 0.0.0.0:6520 reboot

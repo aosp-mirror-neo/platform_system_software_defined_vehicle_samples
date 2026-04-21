@@ -16,48 +16,50 @@
 
 # Publisher Samples
 
-This directory contains reference data source (publisher) implementations. The references include
-Data Tunnel (Pub/Sub) based sources, RPC-based sources (including sources generated via [SDV
-Middleware](../../middleware)), and data sources which connect to the Telemetry service using the
-Telemetry Configurable Publisher Registry API.
+This directory contains reference data source (publisher) implementations. The
+references include Data Tunnel (Pub/Sub) based sources, RPC-based sources
+(including sources generated via [SDV Middleware](../../middleware)), and data
+sources which connect to the Telemetry service using the Telemetry Configurable
+Publisher Registry API.
 
 ## How to use sample publishers
 
 Skip steps 1 and 2 if you already have Cuttlefish VM running.
 
-1. Lunch your preferred target.
+1.  Lunch your preferred target.
 
-   Core:
+    Core:
 
-   ```bash
-   lunch sdv_core_cf-trunk_staging-userdebug
-   ```
+    ```bash
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
+    ```
 
-   IVI:
+    IVI:
 
-   ```bash
-   lunch sdv_ivi_cf-trunk_staging-userdebug
-   ```
+    ```bash
+    lunch sdv_ivi_cf-trunk_staging-userdebug
+    ```
 
-2. Create Cuttlefish VM.
+2.  Create Cuttlefish VM.
 
     ```bash
     cvd create
     adb root
     ```
 
-3. Run the data source application.
+3.  Run the data source application.
 
-   Choose sample data source and execute its binary on the device, for example:
+    Choose sample data source and execute its binary on the device, for example:
 
-   ```bash
-   adb shell telemetry_sample_publisher
-   ```
+    ```bash
+    adb shell telemetry_sample_publisher
+    ```
 
-4. Start logcat and see logs procuded by the publisher.
+4.  Start logcat and see logs procuded by the publisher.
 
-   ```bash
-   adb logcat -s TelemetrySamplConfigPub
-   ```
+    ```bash
+    adb logcat -s TelemetrySamplConfigPub
+    ```
 
-   `TelemetrySamplConfigPub` is the log tag used by the `telemetry_sample_publisher` binary.
+    `TelemetrySamplConfigPub` is the log tag used by the
+    `telemetry_sample_publisher` binary.

@@ -28,11 +28,11 @@ Security best practices recommend utilizing pre-installed APEX whenever
 possible. In case of brand-new APEX, partners are obligated to maintain
 comprehensive security protocols, which include
 
-- Pre-install and maintain the confidentiality of keypairs
+-   Pre-install and maintain the confidentiality of keypairs
 
-- Establish a robust process for identifying and blocking malicious packages
+-   Establish a robust process for identifying and blocking malicious packages
 
-- Retroactively pre-install brand-new APEX where applicable
+-   Retroactively pre-install brand-new APEX where applicable
 
 Configurations are needed in order to utilize the feature of brand-new APEX
 installation/update.
@@ -107,31 +107,31 @@ prebuilt_etc {
 
 ### Install an allowed brand-new APEX
 
-1. Open a terminal, build the original image, and start the VM.
+1.  Open a terminal, build the original image, and start the VM.
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
     cvd create
     adb wait-for-device && adb root
     ```
 
-2. Obtain brand-new APEX artifact
+2.  Obtain brand-new APEX artifact
 
     If you have access to the code:
 
-    1. Build the APEX:
+    1.  Build the APEX:
 
         ```bash
         m com.android.sdv.sample.hello.brand_new.allowed
         ```
 
-    2. Find the APEX file in the build directory:
+    2.  Find the APEX file in the build directory:
 
-        - `$OUT/product/apex/com.android.sdv.sample.hello.brand_new.allowed.apex`
+        -   `$OUT/product/apex/com.android.sdv.sample.hello.brand_new.allowed.apex`
 
-3. Upload the updated APEX to the device (replacing the apex paths with paths
+3.  Upload the updated APEX to the device (replacing the apex paths with paths
     from the previous step).
 
     ```bash
@@ -139,7 +139,7 @@ prebuilt_etc {
     adb push $OUT/product/apex/com.android.sdv.sample.hello.brand_new.allowed.apex /data/mydir
     ```
 
-4. Run the following command to prepare an update:
+4.  Run the following command to prepare an update:
 
     ```bash
     adb shell /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
@@ -157,7 +157,7 @@ prebuilt_etc {
     Prepare completed
     ```
 
-5. Run the following command to activate the update:
+5.  Run the following command to activate the update:
 
     ```bash
     adb shell /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client activate
@@ -172,7 +172,7 @@ prebuilt_etc {
     Activate pre-reboot completed
     ```
 
-6. Reboot the device to complete the update:
+6.  Reboot the device to complete the update:
 
     ```bash
     adb reboot
@@ -189,21 +189,21 @@ prebuilt_etc {
 
 ### Install a blocked brand-new APEX
 
-1. Obtain brand-new APEX artifact
+1.  Obtain brand-new APEX artifact
 
     If you have access to the code:
 
-    1. Build the APEX:
+    1.  Build the APEX:
 
         ```bash
         m com.android.sdv.sample.hello.brand_new.blocked
         ```
 
-    2. Find the APEX file in the build directory:
+    2.  Find the APEX file in the build directory:
 
-        - `$OUT/product/apex/com.android.sdv.sample.hello.brand_new.blocked.apex`
+        -   `$OUT/product/apex/com.android.sdv.sample.hello.brand_new.blocked.apex`
 
-2. Upload the APEX to the device (replacing the apex paths with paths from the
+2.  Upload the APEX to the device (replacing the apex paths with paths from the
     previous step).
 
     ```bash
@@ -211,7 +211,7 @@ prebuilt_etc {
     adb push $OUT/product/apex/com.android.sdv.sample.hello.brand_new.blocked.apex /data/mydir
     ```
 
-3. Run the following command to prepare an update:
+3.  Run the following command to prepare an update:
 
     ```bash
     adb shell /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \

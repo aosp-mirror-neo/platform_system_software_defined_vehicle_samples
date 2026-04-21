@@ -62,7 +62,7 @@ For Core profile run in terminal 1
 ```sh
 export OUT_DIR=out_sdv
 source build/envsetup.sh
-lunch sdv_core_cf-trunk_staging-userdebug
+lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
 m
 ```
 
@@ -154,7 +154,7 @@ For Core profile run in terminal 1
 ```sh
 export OUT_DIR=out_sdv
 source build/envsetup.sh
-lunch sdv_core_cf-trunk_staging-userdebug
+lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
 m
 ```
 

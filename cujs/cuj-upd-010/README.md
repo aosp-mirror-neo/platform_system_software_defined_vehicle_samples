@@ -30,7 +30,7 @@ updated image.
 
     ```
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
     cvd create
     ```
@@ -45,7 +45,7 @@ updated image.
     ```
 
     When this is complete it will be located at
-    `dist/sdv_core_cf-ota-$USER.zip`.
+    `dist/aosp_cf_x86_64_sdv_core-ota-$USER.zip`.
 
     Alternatively, if you have access to build artifacts, the similarly named
     file may be downloaded.

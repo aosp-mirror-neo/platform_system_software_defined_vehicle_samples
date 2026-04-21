@@ -67,7 +67,7 @@ mm vsidlc
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-userdebug
+    lunch aosp_cf_x86_64_sdv_core-userdebug
     m
     m lib_override_tests
     ```

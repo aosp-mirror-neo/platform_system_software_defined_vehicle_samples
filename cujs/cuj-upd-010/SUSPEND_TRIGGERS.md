@@ -35,7 +35,7 @@ sample client. This will send a Suspend() request when the UpdateProgress hits a
 status and progress equal to or greater than the value given. For example:
 
 ```
-$ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/sdv_core_cf-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1 --interrupt-action suspend
+$ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/aosp_cf_x86_64_sdv_core-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1 --interrupt-action suspend
 ```
 
 Will send a Suspend() request once the UpdateProgress indicates a value of
@@ -72,7 +72,7 @@ status >= 3 and a progress value >= 0.1 (10%).
 1.  In another host terminal in the android source tree run:
 
     ```
-    $ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/downloaded/sdv_core_cf-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1
+    $ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/downloaded/aosp_cf_x86_64_sdv_core-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1
     /mnt/android/main-swcar-dev-2/dist/care_map.pb: 1 file pushed, 0 skipped. 5.8 MB/s (649 bytes in 0.000s)
     PrepareResponse received: PrepareResponse {
         special_fields: SpecialFields {
@@ -134,7 +134,7 @@ status >= 3 and a progress value >= 0.1 (10%).
 1.  In another host terminal in the android source tree run:
 
     ```
-    $ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/downloaded/sdv_core_cf-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1
+    $ ./system/software_defined_vehicle/samples/update_manager/scripts/prepare.sh <path/to/downloaded/aosp_cf_x86_64_sdv_core-ota-xxxxxxxx.zip> --interrupt-threshold 3,0.1
     /mnt/android/main-swcar-dev-2/dist/care_map.pb: 1 file pushed, 0 skipped. 5.8 MB/s (649 bytes in 0.000s)
     PrepareResponse received: PrepareResponse {
         special_fields: SpecialFields {

@@ -18,7 +18,7 @@ An example JSON file to use as input for the `vvmconfig_generator` tool.
 
 It produces a `vvmconfig.example` target.
 
-`vvmconfig.example` is used by the sample SDV VMs `sdv_core_cf` and
+`vvmconfig.example` is used by the sample SDV VMs `aosp_cf_x86_64_sdv_core` and
 `sdv_ivi_cf`.
 
 ## 'policies' field

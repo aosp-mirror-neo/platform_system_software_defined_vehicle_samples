@@ -23,7 +23,7 @@ Sample client and server communicating over SDV RPC.
 ```bash
   cd path/to/android-repo
   source build/envsetup.sh
-  lunch sdv_core_cf-trunk_staging-userdebug
+  lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
   m
 ```
 
@@ -69,38 +69,40 @@ Sample client and server communicating over SDV RPC.
 #### Performance measurements
 
 The performance client sdv_comms_performance_rpc_client_rs supports an optional
---payload-size argument (in bytes) for latency and throughput tests.
-The default payload size is 0 bytes. For complete information and all options, run:
+--payload-size argument (in bytes) for latency and throughput tests. The default
+payload size is 0 bytes. For complete information and all options, run:
 
-    ```bash
-    adb -s 0.0.0.0:6520 shell sdv_comms_performance_rpc_client_rs --help
-    ```
+````
+```bash
+adb -s 0.0.0.0:6520 shell sdv_comms_performance_rpc_client_rs --help
+```
+````
 
-7.  To measure latency on same VM
+1.  To measure latency on same VM
 
     ```bash
     adb -s 0.0.0.0:6520 shell sdv_comms_performance_rpc_client_rs latency
     ```
 
-8.  To measure latency cross VM
+2.  To measure latency cross VM
 
     ```bash
     adb -s 0.0.0.0:6521 shell sdv_comms_performance_rpc_client_rs latency
     ```
 
-9.  To measure throughput on same VM
+3.  To measure throughput on same VM
 
     ```bash
     adb -s 0.0.0.0:6520 shell sdv_comms_performance_rpc_client_rs throughput
     ```
 
-10.  To measure throughput cross VM
+4.  To measure throughput cross VM
 
     ```bash
     adb -s 0.0.0.0:6521 shell sdv_comms_performance_rpc_client_rs throughput
     ```
 
-11.  Check the results. They are printed in terminal and in logcat. E.g. logcat:
+5.  Check the results. They are printed in terminal and in logcat. E.g. logcat:
 
     ```bash
     adb -s 0.0.0.0:6521 logcat | grep rpc_performance_client

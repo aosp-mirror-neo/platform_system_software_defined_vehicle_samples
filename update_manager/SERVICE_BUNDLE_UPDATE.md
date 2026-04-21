@@ -20,7 +20,7 @@
 
     ```bash
     source build/envsetup.sh
-    lunch sdv_core_cf-trunk_staging-userdebug
+    lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
     m
     cvd create
     adb wait-for-device && adb root
@@ -92,8 +92,8 @@
 
     2.  Find the APEX files in the build directory:
 
-        -   `out/target/product/sdv_core_cf/product/apex/com.android.sdv.sample.apex.consumer.v2.apex`
-        -   `out/target/product/sdv_core_cf/product/apex/com.android.sdv.sample.apex.provider.v2.apex`
+        -   `out/target/product/aosp_cf_x86_64_sdv_core/product/apex/com.android.sdv.sample.apex.consumer.v2.apex`
+        -   `out/target/product/aosp_cf_x86_64_sdv_core/product/apex/com.android.sdv.sample.apex.provider.v2.apex`
 
     If you don't have access to the code:
 
@@ -103,7 +103,7 @@
     2.  Find "com.android.sdv.sample.apex.provider.v2.apex" and
         "com.android.sdv.sample.apex.consumer.v2.apex" in its artifacts list
         (replace [BUILD_ID] with real ID):
-        "<https://android-build.corp.google.com/build_explorer/artifacts_list/[BUILD_ID]/sdv_core_cf-next-userdebug/latest/>"
+        "<https://android-build.corp.google.com/build_explorer/artifacts_list/[BUILD_ID]/aosp_cf_x86_64_sdv_core-next-userdebug/latest/>"
         and download it.
 
     3.  Copy the downloaded APEX files to the host machine of the VM via `scp`,

@@ -50,7 +50,7 @@ Setup the environment and build the SDV VM.
 ```bash
 export OUT_DIR=out_sdv
 source build/envsetup.sh
-lunch sdv_core_cf-trunk_staging-userdebug
+lunch aosp_cf_x86_64_sdv_core-trunk_staging-userdebug
 m
 ```
 
@@ -81,12 +81,13 @@ Expect some output finishing with `VIRTUAL_DEVICE_BOOT_COMPLETED` to know that
 the VM is ready to be used.
 
 This command starts the VM using the preconfigured `instance1` values from the
-SDV development mesh (see `device/google/sdv/sdv_core_cf/config/Android.bp` for
-details). Although this configuration uses test secrets, it is set to `locked`
-SDV boot mode—the production configuration where TLS is enabled for RPC. In
-contrast, TLS is disabled in `unlocked` SDV boot mode. Ensure the companion IVI
-VM is also started in `locked` SDV boot mode to enable communication. For more
-information, see
+SDV development mesh (see
+`device/google/sdv/aosp_cf_x86_64_sdv_core/config/Android.bp` for details).
+Although this configuration uses test secrets, it is set to `locked` SDV boot
+mode—the production configuration where TLS is enabled for RPC. In contrast, TLS
+is disabled in `unlocked` SDV boot mode. Ensure the companion IVI VM is also
+started in `locked` SDV boot mode to enable communication. For more information,
+see
 [Mesh status and provisioning](https://docs.partner.android.com/automotive/sdv/workstreams/core/vm-attestation/provisioning).
 
 ## Run the IVI VM in an IVI terminal
