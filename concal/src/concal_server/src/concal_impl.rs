@@ -35,7 +35,7 @@ use crate::trie::*;
 use crate::versioned_object::VersionedObject;
 
 macro_rules! acquire_lock_or_return_err {
-    ($mutex:expr,$return_type:ident) => {{
+    ($mutex:expr_2021,$return_type:ident) => {{
         match $mutex.lock() {
             Ok(x) => x,
             Err(e) => {
@@ -289,7 +289,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                     format!("Update with ID {id:?} already in progress"),
                 ));
             }
-            None => Some(rand::thread_rng().gen::<i64>()),
+            None => Some(rand::thread_rng().r#gen::<i64>()),
         };
 
         mlock.overrides.snapshot();

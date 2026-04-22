@@ -18,7 +18,7 @@ use log::{debug, error, info, trace, warn};
 use log_sdv_rust_lib_sample::log_message_from_rust_library;
 use sdv_log::init_logger;
 
-extern "C" {
+unsafe extern "C" {
     fn log_message_from_cpp_library();
 }
 

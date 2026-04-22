@@ -56,7 +56,7 @@ async fn start_server() -> Result<Server> {
 
     let rng = orig_rng.clone();
     let get_player_action = RpcMethod::Unary(Arc::new(move |_, _| {
-        let response: Vec<u8> = rng.lock().unwrap().gen::<Rochambeau>().into();
+        let response: Vec<u8> = rng.lock().unwrap().r#gen::<Rochambeau>().into();
         Box::pin(async move { Ok(response) })
     }));
 
@@ -71,7 +71,7 @@ async fn start_server() -> Result<Server> {
                 }
                 let num_actions = req[0];
                 let actions = std::iter::repeat_with(move || {
-                    let action: Vec<u8> = rng.lock().unwrap().gen::<Rochambeau>().into();
+                    let action: Vec<u8> = rng.lock().unwrap().r#gen::<Rochambeau>().into();
                     Ok(action)
                 });
                 let response = tokio_stream::iter(actions.take(num_actions as usize));
