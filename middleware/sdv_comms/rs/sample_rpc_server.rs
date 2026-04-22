@@ -16,13 +16,13 @@
 
 use lazy_static::lazy_static;
 //use log::info;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::rpc::{Server, ServerOptions, UnaryRpcMethod};
 use sdv_comms::sd::ServerUnitMetadata;
 use sdv_comms::sd::UnitMetadata;
 use sdv_comms::sd::UnitRegistrationArgs;
 use sdv_comms::sd::UnitType;
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use std::collections::HashMap;
 use std::str::FromStr;
@@ -48,9 +48,8 @@ async fn create_server(ctx: ContextRef) -> SdvResult<Server> {
         unit_registration_args.set_unit_type(&UNIT_TYPE);
         unit_registration_args.set_unit_metadata(&UnitMetadata::Server(server_unit_metadata));
     }
-    let method: UnaryRpcMethod = Arc::new(|_, x: &[u8]| {
-        //        info!("Processing request");
-        //        println!("Processing request");
+    let method: UnaryRpcMethod = Arc::new(|caller_fqin, x: &[u8]| {
+        log::info!("Processing request from client: {caller_fqin}");
         let response = x.to_vec();
         Box::pin(async move { Ok(response) })
     });
@@ -64,6 +63,8 @@ async fn create_server(ctx: ContextRef) -> SdvResult<Server> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    sdv_log::init_logger("sdv_sample_rpc_server")?;
+
     // This will be obtained from Service Lifecycle functions.
     let fqin = ServiceFqin::from_str(SERVER_FQIN_STR).expect("Valid ServiceFqin");
     let ctx: ContextRef = ContextRef::create(fqin.clone());
