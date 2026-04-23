@@ -25,6 +25,7 @@ genrule {
         ":someip_catalog_protos_with_bp_file",
         ":sdv_vsidl_v1_protos",
         ":someip_protos",
+        ":gnss_protos",
         ":someip_vsidl",
         ":vehicledata_catalog_files",
         ":vehicledata_catalog_protos_only",
@@ -44,6 +45,6 @@ genrule {
         "'$(locations :someip_catalog_protos_with_bp_file)' " +
         "$(genDir) " +
         "$(out)" +
-        " '$(locations :someip_protos) $(locations :vehicledata_catalog_files) $(locations :vehicledata_catalog_protos_only) $(locations :driverui_proto_only)'" +
+        " '$(locations :someip_protos) $(locations :gnss_protos) $(locations :someip_vsidl) $(locations :vehicledata_catalog_files) $(locations :vehicledata_catalog_protos_only) $(locations :driverui_proto_only)'" +
         " -- --target-api latest",
 }
