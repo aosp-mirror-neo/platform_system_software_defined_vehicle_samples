@@ -20,6 +20,11 @@ publisher {
   topic: "sdv-sample-vhal-proxy-range-remaining"
 }
 
+subscriber {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeState"
+  topic: "sdv-sample-vhal-proxy-parking-brake-state"
+}
+
 # -----------------------------------------------------------------
 # Legacy ACLs for compatibility
 # -----------------------------------------------------------------
