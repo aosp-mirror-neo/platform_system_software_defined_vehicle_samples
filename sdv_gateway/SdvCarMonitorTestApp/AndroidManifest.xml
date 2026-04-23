@@ -18,12 +18,8 @@
           package="com.android.testapp.sdvcarmonitor"
           android:sharedUserId="android.uid.shared">
 
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS" />
+    <!-- Required for SDV RPC server. But not required for SDV RPC clients. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <uses-permission android:name="android.permission.MANAGE_ETHERNET_NETWORKS" />
-    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
         android:icon="@mipmap/ic_launcher"
