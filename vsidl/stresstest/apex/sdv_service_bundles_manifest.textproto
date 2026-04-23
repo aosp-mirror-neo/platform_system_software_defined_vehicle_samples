@@ -20,15 +20,15 @@ sdv_service_bundle_metadata {
   name: "Source"
   version_number: 0
   version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/permissions/com.android.sdv.sample.stresstest.Source.permissions"
-  orchestration_config_path: "etc/orch/source.config"
-  native_library_path: "lib64/libsdv_lm_source.so"
+  authorization_policy_path: "etc/permissions/com.android.sdv.sample.stresstest.Source.textproto"
+  orchestration_config_path: "etc/orch/source.textproto"
+  native_library_path: "lib64/libsdv_lm_com_android_sdv_sample_stresstest_source.so"
 }
 sdv_service_bundle_metadata {
   name: "Sink"
   version_number: 0
   version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/permissions/com.android.sdv.sample.stresstest.Sink.permissions"
-  orchestration_config_path: "etc/orch/sink.config"
-  native_library_path: "lib64/libsdv_lm_sink.so"
+  authorization_policy_path: "etc/permissions/com.android.sdv.sample.stresstest.Sink.textproto"
+  orchestration_config_path: "etc/orch/sink.textproto"
+  native_library_path: "lib64/libsdv_lm_com_android_sdv_sample_stresstest_sink.so"
 }

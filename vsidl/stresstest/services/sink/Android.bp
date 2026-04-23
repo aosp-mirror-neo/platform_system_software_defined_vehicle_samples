@@ -18,12 +18,12 @@ package {
 }
 
 rust_ffi_shared {
-    name: "libsdv_lm_sink",
+    name: "libsdv_lm_com_android_sdv_sample_stresstest_sink",
     srcs: ["sink.rs"],
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_sink",
+    crate_name: "sdv_lm_com_android_sdv_sample_stresstest_sink",
     product_specific: true,
     rustlibs: [
         "libtokio",

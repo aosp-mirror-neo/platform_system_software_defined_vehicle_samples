@@ -20,8 +20,8 @@ package {
 apex {
     name: "com.android.sdv.sample.stresstest",
     native_shared_libs: [
-        "libsdv_lm_source",
-        "libsdv_lm_sink",
+        "libsdv_lm_com_android_sdv_sample_stresstest_source",
+        "libsdv_lm_com_android_sdv_sample_stresstest_sink",
     ],
     // Security contexts to files in the APEX.
     file_contexts: "file_contexts",
@@ -35,13 +35,14 @@ apex {
         "com.android.sdv.sample.stresstest.manifest",
         // Linker configuration to enable loading library from apex.
         "com.android.sdv.sample.stresstest.linker-config",
-        // Permissions policy files.
+        // Authorization policy files.
         "com.android.sdv.sample.stresstest.Source.permissions.config",
         "com.android.sdv.sample.stresstest.Sink.permissions.config",
         // Orchestration configuration.
         "com_android_sdv_sample_stresstest_orchestration_configurations",
         "com.android.sdv.sample.source.orch.config",
         "com.android.sdv.sample.sink.orch.config",
+
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "com.android.sdv.sample.stresstest.apex_key",

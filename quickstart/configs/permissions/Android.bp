@@ -18,23 +18,17 @@ package {
 // Permissions policy for Manager service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.quickstart.Manager.permissions.config",
-    sub_dir: "permissions",
-    src: "com.android.sdv.sample.quickstart.Manager.permissions.textproto",
-    // Filename is used in sdv service bundle metadata manifest.
-    filename: "com.android.sdv.sample.quickstart.Manager.permissions",
-    // Disable direct installation of the manifest to one of the partitions.
-    // The manifest will be used only inside of service bundles registry apexes.
+    relative_install_path: "permissions",
+    src: "com.android.sdv.sample.quickstart.Manager.textproto",
+    filename: "com.android.sdv.sample.quickstart.Manager.textproto",
     installable: false,
 }
 
 // Permissions policy for Monitor service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.quickstart.Monitor.permissions.config",
-    sub_dir: "permissions",
-    src: "com.android.sdv.sample.quickstart.Monitor.permissions.textproto",
-    // Filename is used in sdv service bundle metadata manifest.
-    filename: "com.android.sdv.sample.quickstart.Monitor.permissions",
-    // Disable direct installation of the manifest to one of the partitions.
-    // The manifest will be used only inside of service bundles registry apexes.
+    relative_install_path: "permissions",
+    src: "com.android.sdv.sample.quickstart.Monitor.textproto",
+    filename: "com.android.sdv.sample.quickstart.Monitor.textproto",
     installable: false,
 }

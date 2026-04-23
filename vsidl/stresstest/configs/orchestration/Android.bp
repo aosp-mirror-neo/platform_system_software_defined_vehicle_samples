@@ -18,11 +18,11 @@ package {
 // Orchestration configuration for Source service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.source.orch.config",
-    src: "source_config.textproto",
+    src: "source.textproto",
     // Subdirectory under which the file(s) to be installed into.
-    sub_dir: "orch",
+    relative_install_path: "orch",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "source.config",
+    filename: "source.textproto",
     // Disable direct installation of the configuration to one of the partitions.
     // The configuration will be used only inside of service bundles registry apexes.
     installable: false,
@@ -31,24 +31,22 @@ prebuilt_etc {
 // Orchestration configuration for Sink service bundle.
 prebuilt_etc {
     name: "com.android.sdv.sample.sink.orch.config",
-    src: "sink_config.textproto",
+    src: "sink.textproto",
     // Subdirectory under which the file(s) to be installed into.
-    sub_dir: "orch",
+    relative_install_path: "orch",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "sink.config",
+    filename: "sink.textproto",
     // Disable direct installation of the configuration to one of the partitions.
     // The configuration will be used only inside of service bundles registry apexes.
     installable: false,
 }
 
 // Global (SDV VM instance) orchestration configurations.
-// One or another are to be set with `persist.sdv.orchestrator_config_path` property.
 prebuilt_etc {
     name: "com_android_sdv_sample_stresstest_orchestration_configurations",
     srcs: [
-        // Configuration to start service bundles on boot.
         "vm_stresstest_orch_config.textproto",
     ],
     // Subdirectory under which the file(s) to be installed into.
-    sub_dir: "orch",
+    relative_install_path: "orch",
 }
