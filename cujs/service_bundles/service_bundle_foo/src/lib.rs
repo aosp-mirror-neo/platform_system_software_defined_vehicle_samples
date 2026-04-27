@@ -15,8 +15,10 @@
  */
 //! Service Bundle Foo.
 
-use futures::StreamExt;
+use async_stream::try_stream;
+use futures::stream::{Stream, StreamExt};
 use log::{debug, error, info, trace, warn};
+use std::pin::Pin;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -301,6 +303,41 @@ impl com_android_sdv_sample_foo_foo_rpc_rpc::Interface for FooRPCImpl {
     ) -> sdv::status::SdvResult<GetFooResponse> {
         let response = self.default_response.unwrap_or(request.request);
         Ok(GetFooResponse { response, load: request.load.clone(), ..Default::default() })
+    }
+
+    async fn fooClientStream(
+        &self,
+        _caller_id: ServiceFqin,
+        mut request: Pin<Box<dyn Stream<Item = GetFooRequest> + Send>>,
+    ) -> sdv::status::SdvResult<GetFooResponse> {
+        let mut last_request = 0;
+        let mut last_load = None;
+        while let Some(req) = request.next().await {
+            info!("Request: fooClientStream request: {}", req.request);
+            last_request = req.request;
+            last_load = req.load;
+        }
+        let response = self.default_response.unwrap_or(last_request);
+        Ok(GetFooResponse { response, load: last_load, ..Default::default() })
+    }
+
+    async fn fooServerStream(
+        &self,
+        _caller_id: ServiceFqin,
+        request: &GetFooRequest,
+    ) -> sdv::status::SdvResult<
+        Pin<Box<dyn Stream<Item = sdv::status::SdvResult<GetFooResponse>> + Send>>,
+    > {
+        info!("Request: fooServerStream request: {}", request.request);
+        let load = request.load.clone();
+        let output = try_stream! {
+            for i in 1.. {
+                info!("Response: fooServerStream response #{}", i);
+                yield GetFooResponse { response: i, load: load.clone(), ..Default::default() };
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        };
+        Ok(Box::pin(output))
     }
 }
 

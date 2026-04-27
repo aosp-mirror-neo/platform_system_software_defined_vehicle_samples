@@ -21,7 +21,7 @@ service bundles `Foo`, `Bar` and `Baz` with VSIDL, MW, Lifecycle, FQIN,
 UnitType, APEX deployment, cross VM Pub/Sub.
 
 This sample additionally demonstrates Orchestration configurations, ACLs and
-focuses on cross VM RPC and cross VM Pub/Sub communication of service bundles
+focuses on cross VM RPC (including streaming) and cross VM Pub/Sub communication of service bundles
 `Foo` and `Bar`.
 
 ## Components
@@ -31,6 +31,9 @@ focuses on cross VM RPC and cross VM Pub/Sub communication of service bundles
 Please, read the [CUJ-8 README](../cuj-core-8/README.md) to get familiar with
 [CUJs VSIDL catalog](/system/software_defined_vehicle/samples/cujs/catalog),
 service bundles `ServiceBundleFoo` and `ServiceBundleBar`.
+
+It also extends `FooRPC` in `foo_rpc.proto` to
+demonstrate streaming RPC capabilities.
 
 ### Lifecycle management
 
@@ -169,6 +172,22 @@ adb -s $SERIAL2 logcat *:F com_android_sdv_sample_foo_ServiceBundleFoo_instance:
 
 ```bash
 adb -s $SERIAL2 logcat *:F com_android_sdv_sample_foo_ServiceBundleFoo_instance:* com_android_sdv_sample_bar_ServiceBundleBar_instance:*  | grep -A 10 "GetFooResponse "
+```
+
+### Check Streaming RPC
+
+Check `ServiceBundleBar` called the Streaming RPC on `ServiceBundleFoo`:
+
+#### Server Streaming
+Verify responses from server on client VM:
+```bash
+adb -s $SERIAL2 logcat *:F com_android_sdv_sample_foo_ServiceBundleFoo_instance:* com_android_sdv_sample_bar_ServiceBundleBar_instance:* | grep "fooServerStream Response:"
+```
+
+#### Client Streaming
+Verify requests received on server VM:
+```bash
+adb -s $SERIAL1 logcat *:F com_android_sdv_sample_foo_ServiceBundleFoo_instance:* | grep "Request: fooClientStream request:"
 ```
 
 ### Check ACLs

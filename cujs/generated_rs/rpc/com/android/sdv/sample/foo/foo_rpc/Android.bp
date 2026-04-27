@@ -36,6 +36,7 @@ rust_library {
     rustlibs: [
         "libsdv_rs",
         "libcuj_sample_catalog_proto",
+        "libfutures",
     ],
     proc_macros: [
         "libasync_trait",

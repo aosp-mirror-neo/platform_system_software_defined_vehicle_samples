@@ -41,6 +41,7 @@ rust_defaults {
         "libtokio_util",
         // Rust foundations for asynchronous programming.
         "libfutures",
+        "libasync_stream",
         // Idiomatic error handling in Rust.
         "libanyhow",
     ],
