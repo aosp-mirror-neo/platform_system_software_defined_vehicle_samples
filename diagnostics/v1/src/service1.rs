@@ -20,7 +20,7 @@ use sdv::diagnostics::{
     data_item::*, fault_listener::*, io_control::*, routine::*, DiagnosticsResult,
 };
 use sdv::mw::SdvComms;
-use sdv_dump::DumpBinderConnection;
+use sdv_debug_utils::DebugBinderConnection;
 use sdv_mw_rs_com_android_sdv_sample_oem_diagnostics_diagnostics_provider1::{
     diagnostics::Diagnostics, DiagnosticsProvider1,
 };
@@ -215,11 +215,11 @@ fn spawn_execution_thread(
 }
 
 async fn diagnostics_provider1_service_main(ctx: ContextRef) -> sdv::status::SdvResult<()> {
-    sdv_dump::ProcessState::start_thread_pool();
+    sdv_debug_utils::ProcessState::start_thread_pool();
     sdv_comms::wait_for_agents()?;
 
     // Implementing dump() for the sample to be able to reliably monitor it from automated tests
-    let dm = DumpBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
+    let dm = DebugBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
 
     let sdv_comms = SdvComms { context: ctx };
     dm.set_self_fqin(ctx.get_self_fqin().to_string());
