@@ -262,6 +262,7 @@ async fn monitor_server_availability_and_rpc(comms: Arc<dyn Communicate>) {
                 if let Some(handle) = monitor_handle.take() {
                     handle.abort();
                 }
+                break;
             }
         }
     }
@@ -274,9 +275,11 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
             .period()
             .as_millis() as u64;
 
+    let mut join_set = tokio::task::JoinSet::new();
+
     // 1. Concurrent Unary RPC Task
     let c1 = client.clone();
-    tokio::spawn(async move {
+    join_set.spawn(async move {
         let request = GetFooRequest {
             request: 2024,
             load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
@@ -295,7 +298,7 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
 
     // 2. Concurrent Server-Streaming Task (Infinite)
     let c2 = client.clone();
-    tokio::spawn(async move {
+    join_set.spawn(async move {
         let ss_request = GetFooRequest {
             request: 42,
             load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
@@ -316,13 +319,15 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
 
     // 3. Concurrent Client-Streaming Task (Infinite)
     let c3 = client.clone();
-    tokio::spawn(async move {
+    join_set.spawn(async move {
+        let load = create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE);
         loop {
+            let load_clone = load.clone();
             let cs_output = stream! {
                 for i in 1.. {
                     yield GetFooRequest {
                         request: i,
-                        load: create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE),
+                        load: load_clone.clone(),
                         ..Default::default()
                     };
                     tokio::time::sleep(std::time::Duration::from_millis(10)).await;
@@ -335,13 +340,21 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
         }
     });
+
+    // Keep monitor_rpc running so the JoinSet is not dropped.
+    while let Some(res) = join_set.join_next().await {
+        info!("Task completed: {res:?}");
+    }
 }
 
 async fn monitor_topic(
     mut subscription: Pin<Box<dyn Stream<Item = SdvResult<Vec<FooMessage>>> + Send>>,
 ) {
     // Reading incoming messages and logging them.
-    while let Some(Ok(messages)) = subscription.next().await {
-        info!("Received: {}", messages.as_slice().display());
+    while let Some(messages) = subscription.next().await {
+        match messages {
+            Ok(messages) => info!("Received: {}", messages.as_slice().display()),
+            Err(e) => warn!("Detected error in FooMessage subscription: {e}"),
+        }
     }
 }
