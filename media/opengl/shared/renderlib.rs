@@ -486,7 +486,7 @@ impl RenderContext {
     ///
     /// Receiving the page flip event means the front buffer is no longer in use
     /// and can now be safely used for rendering.
-    pub fn wait_for_page_flip(&mut self) -> Result<impl Iterator<Item = crtc::Handle>> {
+    pub fn wait_for_page_flip(&mut self) -> Result<impl Iterator<Item = crtc::Handle> + use<>> {
         // Page flip events are signaled on the DRM device file descriptor.
         let mut crtcs = Vec::new();
         let mut poll_fds = [rustix::event::PollFd::new(&self.device, rustix::event::PollFlags::IN)];
