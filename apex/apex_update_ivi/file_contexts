@@ -21,4 +21,6 @@
 # s0. For more detail see
 # https://source.android.com/docs/security/features/selinux/concepts#security_contexts
 (/.*)?                u:object_r:vendor_file:s0
-/bin/ivi_service_bundle_apex_update  u:object_r:vendor_shell_exec:s0
+/bin/ivi_service_bundle_apex_update  u:object_r:ivi_service_bundle_apex_update_exec:s0
+/etc/ivi_service_bundle_apex_update.rc  u:object_r:vendor_configs_file:s0
+
