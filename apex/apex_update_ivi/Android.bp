@@ -30,6 +30,9 @@ apex {
     certificate: ":com.android.sdv.sample.ivi.service.certificate",
     updatable: true,
     min_sdk_version: "35",
+    prebuilts: [
+        "ivi_service_bundle_apex_update.rc",
+    ],
     required: [
         "IVIServiceBundle-permissions",
     ],
@@ -41,6 +44,12 @@ prebuilt_etc {
     sub_dir: "sdv_authz_acls/com.android.sdv.sample.ivi.service",
     filename: "IVIServiceBundle.textproto",
     vendor: true,
+}
+
+prebuilt_etc {
+    name: "ivi_service_bundle_apex_update.rc",
+    src: "ivi_service_bundle_apex_update.rc",
+    installable: false,
 }
 
 // V2 target of the APEX, not included in image
@@ -57,6 +66,9 @@ apex {
     certificate: ":com.android.sdv.sample.ivi.service.certificate",
     updatable: true,
     min_sdk_version: "35",
+    prebuilts: [
+        "ivi_service_bundle_apex_update.rc",
+    ],
 }
 
 apex_key {
