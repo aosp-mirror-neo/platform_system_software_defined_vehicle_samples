@@ -21,10 +21,8 @@ use protobuf::well_known_types::timestamp::Timestamp;
 use protobuf::MessageField;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::ContextRef;
-use sdv_mw_rs_com_android_sdv_sample_lifecycle_lifecycle_cpp_sample_service_bundle::LifecycleCppSampleServiceBundle;
+use sdv_mw_rs_com_android_sdv_sample_lifecycle_lifecycle_cpp_sample_service_bundle::ClientDescriptors;
 use sdv_mw_rs_comms::ClientOptions;
-use sdv_mw_rs_comms::RpcClient;
-use sdv_mw_rs_comms::UnitName;
 use sdv_mw_rs_sdv_comms::SdvComms;
 use sdv_orch_api_stable::local_custom_modes::SetCustomStateRequest;
 use sdv_status_rs::SdvResult;
@@ -46,18 +44,12 @@ fn create_context() -> SdvResult<ContextRef> {
 }
 
 async fn create_client(comms: SdvComms) -> SdvResult<Client> {
-    let client = LifecycleCppSampleServiceBundle::new(Arc::new(comms.clone())).await?;
-    client
-        .create_rpc_client::<Client>(
-            UnitName::builder()
-                .vm_name(comms.context.get_self_fqin().get_sdv_vm_name())
-                .package_name("com.android.sdv.orchestrator")
-                .bundle_name("OrchestratorServiceBundle")
-                .service_unit_name(Client::DEFAULT_UNIT_NAME)
-                .build()?,
-            ClientOptions::default(),
-        )
-        .await
+    sdv_mw_clientlib::create_rpc_client(
+        &comms,
+        ClientDescriptors::<Client>::COM_ANDROID_SDV_ORCHESTRATOR_CUSTOM_STATE_SERVICE,
+        ClientOptions::default(),
+    )
+    .await
 }
 
 /// Sample can be run by either providing the arguments for the custom mode and its value from command line or
