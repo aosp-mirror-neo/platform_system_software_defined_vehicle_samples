@@ -16,6 +16,7 @@
 
 #include "grpc_tls_credentials_manager.h"
 
+#include <android-base/expected.h>
 #include <openssl/base.h>
 #include <openssl/base64.h>
 #include <openssl/obj_mac.h>
@@ -57,32 +58,63 @@ std::string base32DnsSec(const std::string& input) {
 
     return result;
 }
+
+android::base::expected<UniquePtr<STACK_OF(X509)>, grpc::Status> parsePemCertChain(
+        std::string_view pemFullChain) {
+    UniquePtr<BIO> bio(BIO_new_mem_buf(pemFullChain.data(), pemFullChain.size()));
+    if (!bio) {
+        LOG(ERROR) << "Failed to create BIO (size = " << pemFullChain.size() << ")";
+        return android::base::unexpected(
+                grpc::Status(grpc::StatusCode::INTERNAL,
+                             "Failed to create structure for certificate verification"));
+    }
+    UniquePtr<STACK_OF(X509)> chain(sk_X509_new_null());
+    if (!chain) {
+        LOG(ERROR) << "Failed to create X509 chain";
+        return android::base::unexpected(
+                grpc::Status(grpc::StatusCode::INTERNAL,
+                             "Failed to create certificate chain for certificate verification"));
+    }
+
+    for (X509* cert = nullptr; (cert = PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr));) {
+        // sk_X509_push "takes" the ownership of cert.
+        sk_X509_push(chain.get(), cert);
+    }
+    return chain;
+}
+
+grpc::Status checkNoIntermediateCerts(STACK_OF(X509) * chain) {
+    if (chain == nullptr) {
+        return grpc::Status(grpc::StatusCode::INVALID_ARGUMENT, "Certificate chain is null");
+    }
+    int chain_len = sk_X509_num(chain);
+    if (chain_len > 2) {
+        LOG(ERROR) << "Certificate chain too long: " << chain_len;
+        return grpc::Status(grpc::StatusCode::UNAUTHENTICATED,
+                            "Intermediate certificates are not allowed in the chain");
+    }
+    if (chain_len == 2) {
+        X509* root = sk_X509_value(chain, 1);
+        if (X509_check_issued(root, root) != X509_V_OK) {
+            LOG(ERROR) << "Second certificate in chain is not self-signed";
+            return grpc::Status(grpc::StatusCode::UNAUTHENTICATED,
+                                "Intermediate certificates are not allowed in the chain");
+        }
+    }
+    return grpc::Status::OK;
+}
 }  // namespace
 
 // RootCertificateCache
 grpc::Status RootCertificateCache::verify(std::string_view pemFullChain) {
     // When verify is called, the TLS handshare should be finished, thus pemFullChain must be a
     // valid certificate chain of the client.
-    UniquePtr<BIO> bio(BIO_new_mem_buf(pemFullChain.data(), pemFullChain.size()));
-    if (!bio) {
-        LOG(ERROR) << "Failed to create BIO (size = " << pemFullChain.size() << ")";
-        return grpc::Status(grpc::StatusCode::INTERNAL,
-                            "Failed to create structure for certificate verification");
+    auto chain_or_status = parsePemCertChain(pemFullChain);
+    if (!chain_or_status.has_value()) {
+        return chain_or_status.error();
     }
-    UniquePtr<STACK_OF(X509)> chain(sk_X509_new_null());
-    if (!chain) {
-        LOG(ERROR) << "Failed to create X509 chain";
-        return grpc::Status(grpc::StatusCode::INTERNAL,
-                            "Failed to create certificate chain for certificate verification");
-    }
-
-    bool hasCert = false;
-    for (X509* cert = nullptr; (cert = PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr));) {
-        // sk_X509_push "takes" the ownership of cert.
-        sk_X509_push(chain.get(), cert);
-        hasCert = true;
-    }
-    if (!hasCert) {
+    auto chain = std::move(chain_or_status.value());
+    if (sk_X509_num(chain.get()) == 0) {
         return grpc::Status(grpc::StatusCode::UNAUTHENTICATED, "No valid cert chain received");
     }
 
@@ -91,6 +123,11 @@ grpc::Status RootCertificateCache::verify(std::string_view pemFullChain) {
 
 grpc::Status RootCertificateCache::verifyCertificateChain(UniquePtr<STACK_OF(X509)> chain) {
     std::lock_guard lock(mTrustStoreMutex);
+
+    grpc::Status chain_status = checkNoIntermediateCerts(chain.get());
+    if (!chain_status.ok()) {
+        return chain_status;
+    }
 
     UniquePtr<X509_STORE_CTX> ctx(X509_STORE_CTX_new());
     if (!ctx) {
@@ -207,6 +244,25 @@ bool IssuerCommonNameVerifier::Verify(
         std::function<void(grpc::Status)>, grpc::Status* sync_status) {
     if (request == nullptr) {
         *sync_status = grpc::Status(grpc::StatusCode::INVALID_ARGUMENT, "Request cannot be null");
+        return true;
+    }
+
+    // Enforce no intermediates rule
+    grpc::string_ref chain_pem = request->peer_cert_full_chain();
+    auto chain_or_status =
+            parsePemCertChain(std::string_view(chain_pem.data(), chain_pem.length()));
+    if (!chain_or_status.has_value()) {
+        LOG(INFO) << "Verification error: Certificate chain parsing failed: "
+                  << chain_or_status.error().error_message();
+        *sync_status = chain_or_status.error();
+        return true;
+    }
+    auto chain = std::move(chain_or_status.value());
+    grpc::Status chain_status = checkNoIntermediateCerts(chain.get());
+    if (!chain_status.ok()) {
+        LOG(INFO) << "Verification error: Certificate chain invalid: "
+                  << chain_status.error_message();
+        *sync_status = chain_status;
         return true;
     }
 
