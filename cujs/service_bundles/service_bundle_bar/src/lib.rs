@@ -307,8 +307,14 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
         loop {
             match c2.fooServerStream(&ss_request).await {
                 Ok(mut stream) => {
-                    while let Some(Ok(r)) = stream.next().await {
-                        info!("fooServerStream Response: {}", r.response);
+                    while let Some(result) = stream.next().await {
+                        match result {
+                            Ok(r) => info!("fooServerStream Response: {}", r.response),
+                            Err(e) => {
+                                error!("fooServerStream element error: {:?}", e);
+                                break;
+                            }
+                        }
                     }
                 }
                 Err(e) => error!("fooServerStream failed: {:?}", e),
