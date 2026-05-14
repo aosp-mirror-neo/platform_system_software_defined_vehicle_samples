@@ -38,7 +38,6 @@ rust_ffi_shared {
         "libprotobuf",
         "libsdv_proto_test_messages",
         "libsdv_status_rs",
-        "liblog_rust",
         "librand",
         "libsample_perf5_utils",
     ],
