@@ -59,6 +59,7 @@ rust_binary {
     ],
     rustlibs: [
         "libanyhow",
+        "libbinder_rs",
         "libclap",
         "libfutures",
         "liblazy_static",
