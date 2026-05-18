@@ -22,10 +22,7 @@ client {
   channel: "vsidl-provider-server"
 }
 
-subscriber {
-  topic: "com-android-sdv-health-vm-health-unique"
-  message: "com.android.sdv.health.VmHealth"
-}
+subscriber { topic: "vm-health" message: "com.android.sdv.health.VmHealth" }
 
 publisher { message: "com.android.sdv.someip.FirstPart" topic: "first-part" }
 

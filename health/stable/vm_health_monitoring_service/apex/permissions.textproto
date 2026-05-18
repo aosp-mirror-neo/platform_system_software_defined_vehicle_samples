@@ -21,12 +21,6 @@ publisher {
   topic: "com-android-sdv-health-service-heartbeat-unique"
 }
 
-client {
-  service: "com.android.sdv.health.HealthMonitorService"
-  channel: "com-android-sdv-health-health-monitor-service"
-}
+client { service: "com.android.sdv.health.HealthMonitorService" channel: "health-monitor-service" }
 
-subscriber {
-  message: "com.android.sdv.health.VmHealth"
-  topic: "com-android-sdv-health-vm-health-unique"
-}
+subscriber { message: "com.android.sdv.health.VmHealth" topic: "vm-health" }

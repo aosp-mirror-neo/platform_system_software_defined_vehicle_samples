@@ -34,7 +34,7 @@ apex {
         "HealthMonitoredServiceBundleConfig",
         "com.android.sdv.sample.oem.health.monitored.manifest",
         "com.android.sdv.sample.oem.health.monitored.manifest.linker-config",
-        "com.android.sdv.sample.oem.health.monitored.acl_policy",
+        "com.android.sdv.sample.oem.health.monitored.permissions",
         "SampleHMBundle-orch-config",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
@@ -103,12 +103,12 @@ linker_config {
     installable: false,
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the permissions of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.oem.health.monitored.acl_policy",
+    name: "com.android.sdv.sample.oem.health.monitored.permissions",
     // The source name of the manifest file.
-    src: "acl.textproto",
-    filename: "acl.textproto",
+    src: "permissions.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,

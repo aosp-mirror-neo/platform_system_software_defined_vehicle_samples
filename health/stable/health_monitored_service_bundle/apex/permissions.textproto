@@ -15,12 +15,9 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-publisher {
-  message: "com.android.sdv.health.ServiceHeartbeat"
-  topic: "com-android-sdv-health-service-heartbeat-unique"
-}
+publisher { message: "com.android.sdv.health.ServiceHeartbeat" topic: "sample-bundle-heartbeats" }
 
 client {
   service: "com.android.sdv.health.HealthMonitorRegistrationService"
-  channel: "com-android-sdv-health-health-monitor-registration-service"
+  channel: "health-monitor-registration-service"
 }
