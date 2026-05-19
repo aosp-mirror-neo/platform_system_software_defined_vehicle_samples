@@ -20,19 +20,3 @@ server {
   service: "com.android.sdv.samples.gateway.tpms.Tpms"
   channel: "com-android-sdv-samples-gateway-tpms-tpms"
 }
-
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
-
-acls { name: "TpmsServers" include: "com.android.sdv.samples.gateway.TpmsServer" }
-
-acls {
-  name: "TpmsClients"
-  include: "com.android.testapp.sdvcarmonitor.SdvCarMonitorTestApp"
-  include: "com.android.sdv.samples.gateway.TpmsClient"
-}
-
-unit_types { name: "tpms.Tpms" acl_names: "TpmsServers" }
-
-service_units { name: "com-android-sdv-samples-gateway-tpms-tpms" acl_names: "TpmsClients" }

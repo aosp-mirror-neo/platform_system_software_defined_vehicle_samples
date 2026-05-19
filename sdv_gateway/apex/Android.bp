@@ -29,6 +29,7 @@ apex {
         "com.android.sdv.samples.gateway.cluster_server.acl_policy",
         "com.android.sdv.samples.gateway.dt_publisher.acl_policy",
         "com.android.sdv.samples.gateway.tpms_server.acl_policy",
+        "com.android.sdv.samples.gateway.tpms_client.authz_policy",
         "com.android.sdv.samples.gateway.sunroof_client.acl_policy",
         "com.android.sdv.samples.gateway.dt_subscriber.acl_policy",
     ],
@@ -122,6 +123,14 @@ prebuilt_etc {
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
     // Reduce prebuilt visibility to avoid adding it in another APEX.
+    visibility: ["//visibility:private"],
+}
+
+prebuilt_etc {
+    name: "com.android.sdv.samples.gateway.tpms_client.authz_policy",
+    src: "tpms_client_authz.textproto",
+    filename: "tpms_client_authz.textproto",
+    installable: false,
     visibility: ["//visibility:private"],
 }
 
