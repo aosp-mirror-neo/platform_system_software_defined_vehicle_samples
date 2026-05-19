@@ -20,9 +20,9 @@ The sample based on [CUJ-8](../cuj-core-8/README.md). It demonstrates 3 service
 bundle instances `Foo` (1 instances) and `Qux` (2 instances) with VSIDL, MW,
 Lifecycle, FQIN, UnitType, APEX deployment, cross VM MultiPub Pub/Sub.
 
-This sample additionally demonstrates Orchestration configurations, ACLs and
-focuses on cross VM RPC and cross VM MultiPub Pub/Sub communication of service
-bundles `Foo` and `Qux`.
+This sample additionally demonstrates Orchestration configurations, Permissions
+and focuses on cross VM RPC and cross VM MultiPub Pub/Sub communication of
+service bundles `Foo` and `Qux`.
 
 ```
 +-----+    QuxMessage    +-----+    QuxMessage    +-----+
@@ -56,11 +56,16 @@ The following configuration files are explicitly used for this CUJ:
 *   `vm_qux_orch_config.textproto` global configuration to automatically start
     `ServiceBundleQux` on startup,
 
-### ACLs
+### Permissions
 
-ACLs policy is stored in the file
-[foo_bar_service_bundles_acls.textproto](/system/software_defined_vehicle/samples/cujs/configs/acls/foo_bar_service_bundles_acls.textproto)
-and allows `ServiceBundleFoo` to discover and subscribe to `QuxMessage`.
+Permissions policies are stored in files under
+[/system/software_defined_vehicle/samples/cujs/configs/permissions/](/system/software_defined_vehicle/samples/cujs/configs/permissions/).
+
+For this CUJ, the following files are used:
+*   [com.android.sdv.sample.foo.ServiceBundleFoo.permissions.textproto](/system/software_defined_vehicle/samples/cujs/configs/permissions/com.android.sdv.sample.foo.ServiceBundleFoo.permissions.textproto)
+    allows `ServiceBundleFoo` to discover and subscribe to `QuxMessage`.
+*   [com.android.sdv.sample.qux.ServiceBundleQux.permissions.textproto](/system/software_defined_vehicle/samples/cujs/configs/permissions/com.android.sdv.sample.qux.ServiceBundleQux.permissions.textproto)
+    allows `ServiceBundleQux` to publish `QuxMessage`.
 
 ### Gathering logs
 
@@ -202,26 +207,26 @@ Check that the `ServiceBundleFoo` instance in VM3 received the QuxMessage:
 adb -s $SERIAL3 logcat *:F com_android_sdv_sample_foo_ServiceBundleFoo_instance:*  | grep "Received.*QuxMessage.*42"
 ```
 
-### Check ACLs
+### Check Permissions
 
 Check service discovery allowing `ServiceBundleQux` to register `QuxMessage`
 publishing.
 
 ```bash
-adb -s $SERIAL1 logcat | grep 'audit message' | grep 'QuxMessage allows access to instance1'
+adb -s $SERIAL1 logcat | grep 'audit message' | grep "Permitted by 'publisher' permission on message 'com.android.sdv.sample.qux.QuxMessage'"
 ```
 
 ```bash
-adb -s $SERIAL2 logcat | grep 'audit message' | grep 'QuxMessage allows access to instance2'
+adb -s $SERIAL2 logcat | grep 'audit message' | grep "Permitted by 'publisher' permission on message 'com.android.sdv.sample.qux.QuxMessage'"
 ```
 
 Check service discovery allowing `ServiceBundleFoo` to subscribe to the
 `QuxMessage` published by `ServiceBundleQux`.
 
 ```bash
-adb -s $SERIAL3 logcat | grep 'audit message' | grep 'ServiceBundleQux/instance#com-android-sdv-sample-qux-qux-message-unique allows access to instance3'
+adb -s $SERIAL3 logcat | grep 'audit message' | grep "Permitted by 'subscriber' permission on message 'com.android.sdv.sample.qux.QuxMessage'"
 ```
 
-In allow scenario log contains: `allows access to`.
+In allow scenario log contains: `Permitted by`.
 
-In deny scenario log contains: `denies access to`.
+In deny scenario log contains: `lacks 'publisher' permission` or `lacks 'subscriber' permission`.
