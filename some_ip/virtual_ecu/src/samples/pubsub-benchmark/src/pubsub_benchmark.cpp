@@ -390,40 +390,40 @@ void PubSubBenchmarkService::start_simulated_outflow_test(
   uint32_t total_messages_sent = 0;
 
   while (total_messages_sent < message_count && !stop.load()) {
-    int index = distribution(gen);
-    uint32_t chosen_message_type_id = message_ids[index];
-    uint32_t selected_event_id =
-        PUBSUB_SIMULATED_DISTRIBUTION_BENCH_SERVICE_EVENT_START +
-        chosen_message_type_id - 1;
-    uint64_t counter = per_type_counters[chosen_message_type_id]++;
-    switch (chosen_message_type_id) {
-    case 1:
-      payload_data = create_single_primitive_field_event_payload(counter);
-      break;
-    case 2:
-      payload_data = create_several_primitive_fields_payload(counter);
-      break;
-    case 3:
-      payload_data = create_multiple_primitive_fields_payload(counter);
-      break;
-    case 4:
-      payload_data = create_mixed_fields_small_payload(counter);
-      break;
-    case 5:
-      payload_data = create_mixed_fields_medium_payload(counter);
-      break;
-    case 6:
-      payload_data = create_mixed_fields_large_payload(counter);
-      break;
-    case 7:
-      payload_data = create_mixed_fields_huge_payload(counter);
-      break;
-    default:
-      LOG_E("Unknown message_type_id %u selected for simulated distribution. "
-            "Skipping.",
-            chosen_message_type_id);
-      continue;
-    }
+      auto start_time = std::chrono::high_resolution_clock::now();
+      int index = distribution(gen);
+      uint32_t chosen_message_type_id = message_ids[index];
+      uint32_t selected_event_id =
+              PUBSUB_SIMULATED_DISTRIBUTION_BENCH_SERVICE_EVENT_START + chosen_message_type_id - 1;
+      uint64_t counter = per_type_counters[chosen_message_type_id]++;
+      switch (chosen_message_type_id) {
+          case 1:
+              payload_data = create_single_primitive_field_event_payload(counter);
+              break;
+          case 2:
+              payload_data = create_several_primitive_fields_payload(counter);
+              break;
+          case 3:
+              payload_data = create_multiple_primitive_fields_payload(counter);
+              break;
+          case 4:
+              payload_data = create_mixed_fields_small_payload(counter);
+              break;
+          case 5:
+              payload_data = create_mixed_fields_medium_payload(counter);
+              break;
+          case 6:
+              payload_data = create_mixed_fields_large_payload(counter);
+              break;
+          case 7:
+              payload_data = create_mixed_fields_huge_payload(counter);
+              break;
+          default:
+              LOG_E("Unknown message_type_id %u selected for simulated distribution. "
+                    "Skipping.",
+                    chosen_message_type_id);
+              continue;
+      }
 
     payload->set_data(payload_data);
 
@@ -436,6 +436,14 @@ void PubSubBenchmarkService::start_simulated_outflow_test(
                 true // Force transmission (flush) - adjust if needed
     );
     ++total_messages_sent;
+    // We slow down the publishing by a factor specified below. This delay
+    // should give time to process the binder
+    // transactions and free space in the binder buffer.
+    const double slowdown_factor = 0.05;
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto publishing_duration = end_time - start_time;
+    auto sleep_duration = publishing_duration * slowdown_factor;
+    std::this_thread::sleep_for(sleep_duration);
   }
 
   simulated_outflow_test_in_progress.store(false); // Signal completion
