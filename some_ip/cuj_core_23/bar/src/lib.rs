@@ -18,9 +18,9 @@ use sdv_mw_rs_com_android_sdv_sample_someip_service_bundle_cuj23_bar::{
     ClientDescriptors, SubscriberDescriptors,
 };
 
-use sdv::mw::clientlib;
 use sdv::mw::ClientOptions;
 use sdv::mw::SdvComms;
+use sdv::mw::clientlib;
 
 use futures::StreamExt;
 
@@ -65,16 +65,15 @@ impl ServiceBundle for SampleServiceBundle {
     }
 }
 
-/// Main entry point for service bundle
-async fn bundle_main(sdv_comms: SdvComms) {
+async fn wait_for_cuj_topic(sdv_comms: &SdvComms) {
     let mut registration_event_stream = clientlib::create_registration_event_stream(
-        &sdv_comms,
+        sdv_comms,
         SubscriberDescriptors::<Cuj23SomeIpPayload>::CUJ23_SOME_IP_PAYLOAD,
     )
     .await
     .expect("Availability event stream should be created");
 
-    log::debug!("Waiting for CUJ23 Bar SOME/IP publisher");
+    log::debug!("Waiting for CUJ23 SOME/IP publisher");
     loop {
         if let Some(sdv::mw::Availability::Available) = registration_event_stream.next().await {
             break;
@@ -82,7 +81,30 @@ async fn bundle_main(sdv_comms: SdvComms) {
             log::debug!("Received a change in publication availablility, not started yet");
         }
     }
-    log::debug!("CUJ23 Bar SOME/IP payload publisher is registered!");
+}
+
+async fn wait_for_cuj_channel(sdv_comms: &SdvComms) {
+    let mut server_registration_stream = clientlib::create_server_registration_event_stream(
+        sdv_comms,
+        ClientDescriptors::<Client>::CUJ23_SOME_IP_INTERFACE,
+    )
+    .await
+    .expect("Server registration event stream should be created");
+
+    log::debug!("Waiting for CUJ23 SOME/IP server");
+    loop {
+        if let Some(sdv::mw::Availability::Available) = server_registration_stream.next().await {
+            break;
+        } else {
+            log::debug!("Received a change in server availablility, not started yet");
+        }
+    }
+}
+
+/// Main entry point for service bundle
+async fn bundle_main(sdv_comms: SdvComms) {
+    wait_for_cuj_topic(&sdv_comms).await;
+    log::debug!("CUJ23 SOME/IP topic is registered!");
 
     let payload_observer = clientlib::create_observer(
         &sdv_comms,
@@ -91,8 +113,10 @@ async fn bundle_main(sdv_comms: SdvComms) {
     )
     .await
     .expect("Unable to create observer");
-
     tokio::spawn(async move { monitor_publication(payload_observer).await });
+
+    wait_for_cuj_channel(&sdv_comms).await;
+    log::debug!("CUJ23 SOME/IP channel is registered!");
 
     let client = clientlib::create_rpc_client(
         &sdv_comms,
