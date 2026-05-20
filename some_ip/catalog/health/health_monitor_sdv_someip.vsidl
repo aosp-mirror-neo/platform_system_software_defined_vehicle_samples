@@ -47,7 +47,7 @@ some_ip_mapping {
       service_unit_id {
         package_name: "com.android.sdv.health"
         service_bundle_name: "HealthMonitorServiceBundle"
-        service_unit_name: "com-android-sdv-health-vm-health-unique"
+        service_unit_name: "com-android-sdv-health-vm-health-vm-health"
         vm_name: "instance1"
       }
       instance_id: 0x1
@@ -56,7 +56,7 @@ some_ip_mapping {
       service_unit_id {
         package_name: "com.android.sdv.health"
         service_bundle_name: "HealthMonitorServiceBundle"
-        service_unit_name: "com-android-sdv-health-vm-health-unique"
+        service_unit_name: "com-android-sdv-health-vm-health-vm-health"
         vm_name: "instance2"
       }
       instance_id: 0x2

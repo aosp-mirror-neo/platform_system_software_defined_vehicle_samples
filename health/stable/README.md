@@ -20,6 +20,16 @@ Shows how a service can register its health configuration at the VM Health
 Monitor and report heartbeats and how the VM Health Reports can be subscribed to
 by the sample health monitoring service.
 
+NOTE: The health monitored service bundle in this sample uses explicit
+registration, for heartbeat aliveness monitoring. As of SDV2.0, this
+method should only be used for advanced usecases, when custom monitoring
+intervals, not linked to the bundles lifecyle (on_start, on_stop) are needed.
+For sample code on how to configure a bundle for implicit aliveness monitoring,
+see qos_monitoring sample:
+`//system/software_defined_vehicle/samples/health/qos_monitoring`
+( which, in addition to showcasing quality of service monitoring,
+also showcases implicit aliveness monitoring).
+
 ## Setup and execution
 
 1.  Setup environment
