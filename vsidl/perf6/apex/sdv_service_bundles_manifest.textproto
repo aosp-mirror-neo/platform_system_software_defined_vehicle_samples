@@ -22,7 +22,7 @@ sdv_service_bundle_metadata {
   version_name: "0.1 Alpha"
   authorization_policy_path: "etc/permissions/com.android.sdv.sample.perf6.PerfFirst.permissions"
   orchestration_config_path: "etc/orch/perf_first.config"
-  native_library_path: "lib64/libsdv_lm_perf_first.so"
+  native_library_path: "lib64/libsdv_lm_perf6_first.so"
 }
 sdv_service_bundle_metadata {
   name: "PerfSecond"
@@ -30,5 +30,5 @@ sdv_service_bundle_metadata {
   version_name: "0.1 Alpha"
   authorization_policy_path: "etc/permissions/com.android.sdv.sample.perf6.PerfSecond.permissions"
   orchestration_config_path: "etc/orch/perf_second.config"
-  native_library_path: "lib64/libsdv_lm_perf_second.so"
+  native_library_path: "lib64/libsdv_lm_perf6_second.so"
 }

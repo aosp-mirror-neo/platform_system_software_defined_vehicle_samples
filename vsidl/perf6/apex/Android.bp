@@ -20,8 +20,8 @@ package {
 apex {
     name: "com.android.sdv.sample.perf6",
     native_shared_libs: [
-        "libsdv_lm_perf_first",
-        "libsdv_lm_perf_second",
+        "libsdv_lm_perf6_first",
+        "libsdv_lm_perf6_second",
     ],
     // Security contexts to files in the APEX.
     file_contexts: "file_contexts",
