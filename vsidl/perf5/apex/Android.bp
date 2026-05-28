@@ -35,8 +35,9 @@ apex {
         "com.android.sdv.sample.perf5.manifest",
         // Linker configuration to enable loading library from apex.
         "com.android.sdv.sample.perf5.linker-config",
-        // ACLs policy file.
-        "com.android.sdv.sample.perf5.acls.config",
+        // Permissions policy files.
+        "com.android.sdv.sample.perf5.PerfFirst.permissions.config",
+        "com.android.sdv.sample.perf5.PerfSecond.permissions.config",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "com.android.sdv.samples.key",

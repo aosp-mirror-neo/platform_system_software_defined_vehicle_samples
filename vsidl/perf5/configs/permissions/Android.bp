@@ -15,13 +15,25 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// ACLs policy for PerfFirst
+// Permissions policy for PerfFirst service bundle.
 prebuilt_etc {
-    name: "com.android.sdv.sample.perf5.acls.config",
-    sub_dir: "acls",
-    src: "perf5_service_bundles_acls.textproto",
+    name: "com.android.sdv.sample.perf5.PerfFirst.permissions.config",
+    sub_dir: "permissions",
+    src: "com.android.sdv.sample.perf5.PerfFirst.permissions.textproto",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "perf5.acl",
+    filename: "com.android.sdv.sample.perf5.PerfFirst.permissions",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
+// Permissions policy for PerfSecond service bundle.
+prebuilt_etc {
+    name: "com.android.sdv.sample.perf5.PerfSecond.permissions.config",
+    sub_dir: "permissions",
+    src: "com.android.sdv.sample.perf5.PerfSecond.permissions.textproto",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "com.android.sdv.sample.perf5.PerfSecond.permissions",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
