@@ -19,13 +19,13 @@ sdv_service_bundle_metadata {
   name: "PerfFirst"
   version_number: 0
   version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/acls/perf5.acl"
+  authorization_policy_path: "etc/permissions/com.android.sdv.sample.perf5.PerfFirst.permissions"
   native_library_path: "lib64/libsdv_lm_perf_first.so"
 }
 sdv_service_bundle_metadata {
   name: "PerfSecond"
   version_number: 0
   version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/acls/perf5.acl"
+  authorization_policy_path: "etc/permissions/com.android.sdv.sample.perf5.PerfSecond.permissions"
   native_library_path: "lib64/libsdv_lm_perf_second.so"
 }
