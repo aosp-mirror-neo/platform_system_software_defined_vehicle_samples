@@ -22,4 +22,5 @@ sdv_service_bundle_metadata {
   version_number: 1
   version_name: "V1"
   native_library_path: "lib64/libsdv_apex_discovery_hello_world_v2.so"
+  orchestration_config_path: "etc/orchestration/ApexDiscoveryHelloWorld.textproto"
 }

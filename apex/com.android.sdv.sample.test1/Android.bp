@@ -31,6 +31,7 @@ apex {
     prebuilts: [
         "com.android.sdv.sample.test1.manifest",
         "com.android.sdv.sample.test1.linker-config",
+        "ApexDiscoveryHelloWorld-orchestration",
     ],
     key: "com.android.sdv.samples.key",
     updatable: false,
@@ -49,6 +50,7 @@ apex {
     prebuilts: [
         "com.android.sdv.sample.test1.manifest.v2",
         "com.android.sdv.sample.test1.linker-config",
+        "ApexDiscoveryHelloWorld-orchestration.v2",
     ],
     key: "com.android.sdv.samples.key",
     updatable: false,
@@ -74,6 +76,22 @@ prebuilt_etc {
 linker_config {
     name: "com.android.sdv.sample.test1.linker-config",
     src: "linker.config.json",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "ApexDiscoveryHelloWorld-orchestration",
+    src: "v1/orchestration/ApexDiscoveryHelloWorld.textproto",
+    filename: "ApexDiscoveryHelloWorld.textproto",
+    sub_dir: "orchestration",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "ApexDiscoveryHelloWorld-orchestration.v2",
+    src: "v2/orchestration/ApexDiscoveryHelloWorld.textproto",
+    filename: "ApexDiscoveryHelloWorld.textproto",
+    sub_dir: "orchestration",
     installable: false,
 }
 
