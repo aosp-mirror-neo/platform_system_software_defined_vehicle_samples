@@ -33,3 +33,8 @@ client {
   service: "com.google.sdv.sample.qos_scheduling.SchedulingPerformanceTester"
   channel: "qos-scheduling-tester-realtime"
 }
+
+client {
+  service: "com.google.sdv.sample.qos_scheduling.SchedulingPerformanceTester"
+  channel: "qos-scheduling-tester-policy-offender"
+}

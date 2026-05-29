@@ -44,6 +44,15 @@ service_bundle {
 }
 
 service_bundle {
+  name: "PolicyOffender"
+
+  server {
+    service: "SchedulingPerformanceTester"
+    channel: "qos-scheduling-tester-policy-offender"
+  }
+}
+
+service_bundle {
   name: "PerformanceTester"
 
   client {
@@ -57,5 +66,9 @@ service_bundle {
   client {
     service: "SchedulingPerformanceTester"
     channel: "qos-scheduling-tester-realtime"
+  }
+  client {
+    service: "SchedulingPerformanceTester"
+    channel: "qos-scheduling-tester-policy-offender"
   }
 }

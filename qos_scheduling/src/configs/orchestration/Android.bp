@@ -54,6 +54,19 @@ prebuilt_etc {
     installable: false,
 }
 
+// Orchestration configuration for PolicyOffender service bundle.
+prebuilt_etc {
+    name: "com.google.sdv.sample.policy_offender.orch.config",
+    src: "policy_offender_config.textproto",
+    // Subdirectory under which the file(s) to be installed into.
+    sub_dir: "orch",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "policy_offender.config",
+    // Disable direct installation of the configuration to one of the partitions.
+    // The configuration will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
 // Orchestration configuration for PerformanceTester service bundle.
 prebuilt_etc {
     name: "com.google.sdv.sample.performance_tester.orch.config",

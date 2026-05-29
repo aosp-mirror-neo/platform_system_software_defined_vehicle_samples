@@ -21,7 +21,7 @@ use futures_util::stream::StreamExt;
 use log::{debug, error, info, warn};
 use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::{clientlib, Availability, Communicate, SubscribeOptions};
+use sdv::mw::{Availability, Communicate, SubscribeOptions, clientlib};
 use sdv::status::SdvResult;
 use std::fmt::Debug;
 use std::pin::Pin;
@@ -110,7 +110,7 @@ async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
         >;
 
     // Wait for and create all clients in parallel
-    let (client_normal, client_elevated, client_realtime) = tokio::join!(
+    let (client_normal, client_elevated, client_realtime, client_policy_offender) = tokio::join!(
         wait_for_and_create_rpc_client(
             comms.as_ref(),
             Descriptors::QOS_SCHEDULING_TESTER_NORMAL,
@@ -126,16 +126,26 @@ async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
             Descriptors::QOS_SCHEDULING_TESTER_REALTIME,
             "realtime",
         ),
+        wait_for_and_create_rpc_client(
+            comms.as_ref(),
+            Descriptors::QOS_SCHEDULING_TESTER_POLICY_OFFENDER,
+            "policy-offender",
+        ),
     );
 
-    if let (Some(client_normal), Some(client_elevated), Some(client_realtime)) =
-        (client_normal, client_elevated, client_realtime)
+    if let (
+        Some(client_normal),
+        Some(client_elevated),
+        Some(client_realtime),
+        Some(client_policy_offender),
+    ) = (client_normal, client_elevated, client_realtime, client_policy_offender)
     {
         futures_join_set.spawn(async move {
             handle_scheduling_performance_tester_client(
                 client_normal,
                 client_elevated,
                 client_realtime,
+                client_policy_offender,
             )
             .await;
         });
@@ -235,6 +245,7 @@ async fn handle_scheduling_performance_tester_client(
     client_normal: SchedulingTesterClient,
     client_elevated: SchedulingTesterClient,
     client_realtime: SchedulingTesterClient,
+    client_policy_offender: SchedulingTesterClient,
 ) {
     info!("Sending requests on PerformanceTester/SchedulingPerformanceTester in parallel");
 
@@ -244,4 +255,17 @@ async fn handle_scheduling_performance_tester_client(
     // Pair 2: Normal vs Realtime
     info!("Comparing Normal vs Realtime in parallel...");
     compare_performance_in_parallel(&client_normal, "Normal", &client_realtime, "Realtime").await;
+
+    // Verify PolicyOffender
+    info!("Verifying PolicyOffender...");
+    let request = SchedulingPerformanceTestRequest::default();
+    match client_policy_offender.StartSchedulingPerformanceTest(&request).await {
+        Ok(_) => info!(
+            "PolicyOffender successfully failed to set elevated scheduling policy (returned success to client as expected)."
+        ),
+        Err(e) => error!(
+            "PolicyOffender failed with error: {:?}. This might happen if it unexpectedly succeeded in setting policy.",
+            e
+        ),
+    }
 }

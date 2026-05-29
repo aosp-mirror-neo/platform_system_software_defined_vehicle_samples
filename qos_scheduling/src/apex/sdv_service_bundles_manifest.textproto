@@ -45,6 +45,15 @@ sdv_service_bundle_metadata {
   native_library_path: "lib64/libsdv_lm_performance_tester_realtime.so"
 }
 sdv_service_bundle_metadata {
+  name: "PolicyOffender"
+  version_number: 0
+  version_name: "0.1 Alpha"
+  authorization_policy_path: "etc/permissions/com.google.sdv.sample.qos_scheduling.PolicyOffender.permissions"
+  orchestration_config_path: "etc/orch/policy_offender.config"
+  scheduling_config_path: "etc/scheduling/performance_tester_normal.textproto"
+  native_library_path: "lib64/libsdv_lm_policy_offender.so"
+}
+sdv_service_bundle_metadata {
   name: "PerformanceTester"
   version_number: 0
   version_name: "0.1 Alpha"
