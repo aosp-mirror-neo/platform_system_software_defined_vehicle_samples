@@ -15,14 +15,7 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-# -----------------------------------------------------------------
-# Legacy ACLs for compatibility
-# -----------------------------------------------------------------
-
-acls { name: "Reader" include: "com.android.sdv.sample.vhal_proxy_emulated.*" }
-
-acls { name: "Writer" include: "com.android.sdv.sample.vsidl_vhal_proxy_integration.*" }
-
-unit_types { name: "TirePressure" acl_names: "Writer" }
-
-service_units { name: "sdv-sample-vhal-proxy-tire-pressure-front-left" acl_names: "Reader" }
+publisher {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
+  topic: "sdv-sample-vhal-proxy-tire-pressure-front-left"
+}

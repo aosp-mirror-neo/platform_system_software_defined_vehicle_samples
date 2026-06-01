@@ -30,6 +30,7 @@ apex {
         "com.android.sdv.sample.vsidl_vhal_proxy_integration.manifest",
         "com.android.sdv.sample.vsidl_vhal_proxy_integration.tire_pressure.acl_policy",
         "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.acl_policy",
+        "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz",
     ],
     updatable: false,
 }
@@ -71,6 +72,15 @@ prebuilt_etc {
 prebuilt_etc {
     name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.acl_policy",
     src: "ParkingBrakeStatePublisher.textproto",
+    filename_from_src: true,
+    installable: false,
+    // Reduce prebuilt visibility to avoid adding it in another APEX.
+    visibility: ["//visibility:private"],
+}
+
+prebuilt_etc {
+    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz",
+    src: "RangeRemainingSubscriber.textproto",
     filename_from_src: true,
     installable: false,
     // Reduce prebuilt visibility to avoid adding it in another APEX.
