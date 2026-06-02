@@ -94,7 +94,7 @@ prebuilt_etc {
 // File with the ACL policy of Gateway Pub/Sub sample is stored in the /etc folder.
 prebuilt_etc {
     name: "sdv_dt_publisher_cpp_acl_textproto",
-    sub_dir: "sdv_authz_acls/android.sdv.samples.gateway",
+    sub_dir: "sdv_authz_acls/com.android.sdv.samples.gateway",
     src: "DtPublisher.textproto",
     filename_from_src: true,
     vendor: true,
