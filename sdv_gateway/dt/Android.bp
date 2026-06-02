@@ -47,14 +47,12 @@ cc_binary {
     name: "sdv_dt_publisher_cpp",
     srcs: ["dt_publisher.cpp"],
     defaults: ["sdv_gateway_dt_sample@defaults"],
-    cpp_std: "c++2b", // Mandatory since libsdv_status_cpp needs it to succeed compilation
     vendor: true,
 }
 
 cc_binary {
     name: "sdv_dt_subscriber_cpp",
     srcs: ["dt_subscriber.cpp"],
-    cpp_std: "c++2b", // Mandatory since libsdv_status_cpp needs it to succeed compilation
     defaults: ["sdv_gateway_dt_sample@defaults"],
     vendor: true,
 }
