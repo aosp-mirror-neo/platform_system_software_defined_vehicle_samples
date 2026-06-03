@@ -18,8 +18,8 @@ package: "com.android.sdv.samples.flags"
 container: "system"
 
 flag {
-    name: "code_flag_blueprint"
-    namespace: "aaos_sdv"
-    description: "First SDV code flag POC"
+    name: "code_flag_blueprint_sdv"
+    namespace: "car_sdv"
+    description: "First SDV code flag POC for the car_sdv namespace"
     bug: "433938372"
 }
