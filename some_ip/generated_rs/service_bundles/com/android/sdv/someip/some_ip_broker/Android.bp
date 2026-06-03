@@ -42,6 +42,7 @@ rust_library {
         "liblog_rust",
         "libsdv_rs",
         "libfutures",
+        "libsomeip_test_catalog",
         "libsomeip_messages_catalog",
         "liboem_harry_vehicle_messages_catalog_v1",
         "libvsidl_v1_stdlib_proto_rs",

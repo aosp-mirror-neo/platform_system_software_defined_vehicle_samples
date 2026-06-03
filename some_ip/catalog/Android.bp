@@ -47,6 +47,7 @@ filegroup {
         ":someip_vsidl",
         // In some setups, SOME/IP broker is the source of DS related signals. Keep this dependency:
         ":vehicledata_catalog_files",
+        ":someip_integration_test_catalog_with_bp_file",
         "Android.bp",
     ],
 }
