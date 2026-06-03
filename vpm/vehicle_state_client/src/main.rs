@@ -17,10 +17,10 @@
 
 use futures_util::StreamExt;
 use log::info;
-use sdv_comms::id::ServiceFqin;
 use sdv_comms::ContextRef;
-use sdv_mw_rs_com_android_sdv_vpm_vehicle_client_subscriber_vehicle_state_subscriber::subscriber;
+use sdv_comms::id::ServiceFqin;
 use sdv_mw_rs_com_android_sdv_vpm_vehicle_client_subscriber_vehicle_state_subscriber::VehicleStateSubscriber;
+use sdv_mw_rs_com_android_sdv_vpm_vehicle_client_subscriber_vehicle_state_subscriber::subscriber;
 use sdv_mw_rs_comms::SubscribeOptions;
 use sdv_mw_rs_sdv_comms::SdvComms;
 use std::sync::Arc;
