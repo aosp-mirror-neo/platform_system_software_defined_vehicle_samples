@@ -31,13 +31,10 @@ use sdv_comms::{
     },
 };
 use sdv_lifecycle_client::register_service_bundle;
-use sdv_mw_rs_com_android_sdv_sample_oem_health_monitoring_vm_hm_bundle::VmHMBundle;
-use sdv_mw_rs_comms::ClientOptions;
-use sdv_mw_rs_comms::Communicate;
-use sdv_mw_rs_comms::RpcClient;
-use sdv_mw_rs_comms::SubscribeOptions;
-use sdv_mw_rs_comms::UnitQuery;
-use sdv_mw_rs_comms::{Subscriber, UnitName};
+use sdv_mw_rs_comms::{
+    ClientAttributes, ClientOptions, Communicate, RpcClient, SubscribeOptions, Subscriber,
+    UnitName, UnitQuery,
+};
 use sdv_mw_rs_sdv_comms::SdvComms;
 use sdv_status_rs::SdvResult;
 use sdv_status_rs::SdvStatus;
@@ -65,9 +62,6 @@ impl VmHealthMonitoringServiceBundleRunner {
         cancellation_token: CancellationToken,
         context: sdv_comms::ContextRef,
     ) -> anyhow::Result<()> {
-        let comms: Arc<SdvComms> = Arc::new(SdvComms { context });
-
-        let service_bundle: Arc<VmHMBundle> = Arc::new(VmHMBundle::new(comms.clone()).await?);
         let mut health_monitor_instances: HashMap<ServiceFqin, Arc<HealthMonitorCommsChannel>> =
             HashMap::new();
         let sd = Arc::new(ServiceDiscoveryManager::new(context));
@@ -86,7 +80,7 @@ impl VmHealthMonitoringServiceBundleRunner {
                             let fqin = sud.get_service_bundle_identity().get_fqin().clone();
 
                             let channel =
-                                Self::new_health_monitor_comms_channel(sd.clone(), service_bundle.clone(), comms.clone(), &fqin)
+                                Self::new_health_monitor_comms_channel(sd.clone(), context, &fqin)
                                     .await?;
                             health_monitor_instances.insert(fqin, Arc::new(channel));
                         }
@@ -219,37 +213,37 @@ impl VmHealthMonitoringServiceBundleRunner {
 
     async fn new_health_monitor_comms_channel(
         sd: Arc<ServiceDiscoveryManager>,
-        service_bundle: Arc<VmHMBundle>,
-        comms: Arc<SdvComms>,
+        context: sdv_comms::ContextRef,
         fqin: &ServiceFqin,
     ) -> anyhow::Result<HealthMonitorCommsChannel> {
-        let client = service_bundle
-            .create_rpc_client::<HealthMonitorServiceClient>(
-                UnitName::builder()
-                    .package_name("com.android.sdv.health")
-                    .bundle_name("HealthMonitorServiceBundle")
-                    .service_unit_name(HealthMonitorServiceClient::DEFAULT_UNIT_NAME)
-                    .vm_name(fqin.get_sdv_vm_name())
-                    .build()?,
-                ClientOptions::default(),
-            )
-            .await?;
+        let unit_name = UnitName::builder()
+            .package_name("com.android.sdv.health")
+            .service_unit_name("health-monitor-service")
+            .bundle_name("HealthMonitorServiceBundle")
+            .vm_name(fqin.get_sdv_vm_name())
+            .build()?;
+        let client_attributes = ClientAttributes::builder()
+            .server_name(unit_name)
+            .client_options(ClientOptions::default())
+            .build()?;
+        let transport = SdvComms { context }.create_client_transport(&client_attributes).await?;
+        let client = HealthMonitorServiceClient::new(transport);
 
         Ok(HealthMonitorCommsChannel {
             client,
-            subscriber: Mutex::new(Self::new_vm_health_subscriber(comms, sd, fqin).await?),
+            subscriber: Mutex::new(Self::new_vm_health_subscriber(context, sd, fqin).await?),
         })
     }
 
     async fn new_vm_health_subscriber(
-        comms: Arc<SdvComms>,
+        context: sdv_comms::ContextRef,
         sd: Arc<ServiceDiscoveryManager>,
         fqin: &ServiceFqin,
     ) -> anyhow::Result<Box<Subscriber<VmHealth>>> {
         let service_unit_definition =
             Self::find_vm_health_service_unit_definition(sd.clone(), fqin).await?;
 
-        let publication = comms
+        let publication = SdvComms { context }
             .find_publication(&UnitQuery::Name(
                 UnitName::builder()
                     .vm_name(fqin.get_sdv_vm_name())

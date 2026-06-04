@@ -23,36 +23,43 @@ service_bundle {
     # Dependency on Diagnostics
     server {
         service: "com.android.sdv.diagnostics.data_item.DataItemService"
+        channel: "combined-sample-diagnostics-data-item-service"
     }
 
     # Dependency on ConCal
     server {
         service: "com.android.sdv.concal.calib.client.CalibratableService"
+        channel: "combined-sample-concal-calibratable-service"
     }
 
     # Dependency on User Preferences.
     server {
         service: "com.android.sdv.user_preferences.view.ChangeNotifier"
+        channel: "combined-sample-user-preferences-view-change-notifier"
     }
 
     # Dependency on VPM.
     server {
         service: "com.android.sdv.vpm.VpmSystemService"
+        channel: "combined-sample-vpm-vpm-system-service"
     }
 
     # Dependency on Health.
     server {
         service: "com.android.sdv.health.HealthMonitorRegistrationService"
+        channel: "combined-sample-health-health-monitor-registration-service"
     }
 
     # Dependency on Orchestration.
     server {
         service: "com.android.sdv.orchestrator.CustomStateService"
+        channel: "combined-sample-orchestrator-custom-state-service"
     }
 
     # Dependency on Update Manager.
     server {
         service: "com.android.sdv.update_manager.client.UpdateManagerListenerService"
+        channel: "combined-sample-update-manager-client-update-manager-listener-service"
     }
 
     diagnostics_declaration {

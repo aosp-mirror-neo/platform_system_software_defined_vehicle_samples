@@ -21,8 +21,8 @@ use protobuf::text_format;
 use protobuf::well_known_types::timestamp::Timestamp;
 use sdv_comms::id::ServiceFqin;
 use std::path::PathBuf;
+use std::thread;
 use std::time::Duration;
-use std::{sync::Arc, thread};
 use tokio_util::sync::CancellationToken;
 
 use com_android_sdv_health_health_monitor_registration_service_rpc::Client;
@@ -35,9 +35,9 @@ use health_api::{
     },
 };
 use sdv_lifecycle_client::register_service_bundle;
-use sdv_mw_rs_com_android_sdv_sample_oem_health_monitored_sample_hm_bundle::{
-    publisher::Variant, SampleHMBundle,
-};
+use sdv_mw_clientlib::PublisherDescriptor;
+use sdv_mw_clientlib::create_publisher;
+use sdv_mw_rs_com_android_sdv_sample_oem_health_monitored_sample_hm_bundle::PublisherDescriptors;
 use sdv_mw_rs_comms::{
     ClientAttributes, ClientOptions, Communicate, Publisher, RpcClient, UnitName,
 };
@@ -53,13 +53,13 @@ struct MonitoredServiceBundleRunner {
 
 impl MonitoredServiceBundleRunner {
     async fn new_client(
-        comms: std::sync::Arc<SdvComms>,
+        comms: &SdvComms,
     ) -> anyhow::Result<HealthMonitorRegistrationServiceClient> {
         let server_name = match UnitName::builder()
             .vm_name(comms.context.get_self_fqin().get_sdv_vm_name())
             .package_name("com.android.sdv.health")
             .bundle_name("HealthMonitorServiceBundle")
-            .service_unit_name(Client::DEFAULT_UNIT_NAME)
+            .service_unit_name("health-monitor-registration-service")
             .build()
         {
             Err(_) => return Err(anyhow!("invalid server UnitName")),
@@ -97,13 +97,13 @@ impl ServiceBundle for MonitoredServiceBundleRunner {
         self.background_thread = Some(thread::spawn(move || {
             let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
             rt.block_on(async {
-                let comms = Arc::new(SdvComms { context });
-                let mut service_bundle = SampleHMBundle::new(comms.clone()).await?;
-
-                let publisher = service_bundle
-                    .take_publisher(Variant::UNIQUE)
-                    .ok_or(anyhow!("Could not take publisher from for MW service bundle struct"))?;
-                let rpc_client = Self::new_client(comms).await?;
+                let comms = SdvComms { context };
+                let publisher = create_publisher::<PublisherDescriptor<ServiceHeartbeat>>(
+                    &comms,
+                    PublisherDescriptors::<ServiceHeartbeat>::SAMPLE_BUNDLE_HEARTBEATS,
+                )
+                .await?;
+                let rpc_client = Self::new_client(&comms).await?;
                 Self::main_loop(context, rpc_client, publisher, cancellation_token.clone()).await
             })
         }));

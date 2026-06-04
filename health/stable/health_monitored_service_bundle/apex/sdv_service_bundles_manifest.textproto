@@ -20,14 +20,16 @@ sdv_service_bundle_metadata {
   version_name: "1.0 Beta"
   native_library_path: "lib64/liboem_health_monitored_sample_service_bundle.so"
   health_config_path: "etc/config/health_configuration.textproto"
-  authorization_policy_path: "etc/acl.textproto"
+  authorization_policy_path: "etc/permissions.textproto"
   orchestration_config_path: "etc/config/orchestration/SampleHMBundle-orch-config.textproto"
 }
 
+# bundle started by HM integration test, see:
+# `//system/software_defined_vehicle/health_monitor/integration_tests`
 sdv_service_bundle_metadata {
   name: "SecondSampleHMBundle"
   version_number: 1
   version_name: "1"
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
-  authorization_policy_path: "etc/acl.textproto"
+  authorization_policy_path: "etc/permissions.textproto"
 }
