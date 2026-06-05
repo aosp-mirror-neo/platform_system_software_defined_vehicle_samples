@@ -46,6 +46,7 @@ cc_defaults {
         "EmulatorCommConn",
         "EmulatorPipeComm",
         "EmulatorSocketComm",
+        "EmulatorVsockComm",
         "FakeVehicleHardware",
         "VehicleHalProtos",
         "VehicleEmulator",
