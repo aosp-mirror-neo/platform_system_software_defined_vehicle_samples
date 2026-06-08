@@ -22,3 +22,9 @@ instance: "default"
 
 ## Group of service bundles to be started on boot.
 group_mapping { group: "sample_oem_concal_service_bundle_auto_start" instance: "default" }
+
+state {
+  instances_states {
+    started: "default"
+  }
+}

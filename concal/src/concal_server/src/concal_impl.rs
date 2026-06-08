@@ -42,7 +42,7 @@ macro_rules! acquire_lock_or_return_err {
                 return Err(sdv_status_rs::SdvStatus::with_message(
                     SdvStatusCode::Unavailable,
                     format!("Unable to obtain mutex: {:?}", e),
-                ))
+                ));
             }
         }
     }};
@@ -350,10 +350,41 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
     async fn RemoveConfigOverride(
         &self,
         _caller_id: sdv_comms::id::ServiceFqin,
-        _request: &concal_api::concal_update_service::RemoveConfigOverrideRequest,
+        request: &concal_api::concal_update_service::RemoveConfigOverrideRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::RemoveConfigOverrideResponse>
     {
-        todo!();
+        let mut mlock = acquire_lock_or_return_err!(self.data, RemoveConfigOverrideResponse);
+
+        if mlock
+            .current_update_id
+            .is_none_or(|current_update_id| request.update_id != current_update_id)
+        {
+            return Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                format!(
+                    "Invalid update request, current update has id {:?}, request has id {}",
+                    mlock.current_update_id, request.update_id,
+                ),
+            ));
+        }
+
+        let mut key_to_remove = None;
+        for (key, _) in mlock.overrides.iter() {
+            if key.override_id == request.override_id {
+                key_to_remove = Some(key.clone());
+                break;
+            }
+        }
+
+        if let Some(key) = key_to_remove {
+            mlock.overrides.remove(&key);
+            Ok(RemoveConfigOverrideResponse { ..Default::default() })
+        } else {
+            Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::NotFound,
+                format!("Override with ID {} not found", request.override_id),
+            ))
+        }
     }
     async fn CancelConfigUpdate(
         &self,
@@ -469,9 +500,48 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
     async fn UninstallConfig(
         &self,
         _caller_id: sdv_comms::id::ServiceFqin,
-        _request: &concal_api::concal_update_service::UninstallConfigRequest,
+        request: &concal_api::concal_update_service::UninstallConfigRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::UninstallConfigResponse> {
-        todo!();
+        let mut mlock = acquire_lock_or_return_err!(self.data, UninstallConfigResponse);
+
+        if mlock.current_update_id.is_some() {
+            return Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::FailedPrecondition,
+                format!(
+                    "Cannot perform uninstall config while an update {:?} is in progress",
+                    mlock.current_update_id,
+                ),
+            ));
+        }
+
+        let Some(config_id_req) = request.config_id.clone().into_option() else {
+            return Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                "Request does not provide a config id",
+            ));
+        };
+        let config_id = HashableConfigId::from(config_id_req);
+
+        if !mlock.base_configs.contains_key(&config_id) {
+            return Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::NotFound,
+                format!("Config with ID {config_id:?} does not exist"),
+            ));
+        }
+
+        mlock.base_configs.remove(&config_id);
+
+        // Purge config from all  derived configs
+        mlock.derived_configs.apply_to_all_versions(|configs| {
+            configs.remove(&config_id);
+        });
+
+        // Purge associated overrides from all historical override maps
+        mlock.overrides.apply_to_all_versions(|overrides| {
+            overrides.retain(|key, _| key.config_id != config_id);
+        });
+
+        Ok(UninstallConfigResponse { ..Default::default() })
     }
 }
 
@@ -542,8 +612,8 @@ mod tests {
     use super::*;
     use com_android_sdv_concal_con_cal_registration_service_rpc::Interface as OtherInterface;
     use com_android_sdv_concal_con_cal_update_service_rpc::Interface;
-    use concal_api::config_override::config_override_key_value::Value;
     use concal_api::config_override::ConfigOverrideKeyValue;
+    use concal_api::config_override::config_override_key_value::Value;
     use concal_api::configuration::ConfigId;
     use protobuf::well_known_types::any::Any;
     use sdv_comms::id::ServiceFqin;
@@ -900,5 +970,164 @@ mod tests {
                 },
             )
             .await
+    }
+
+    #[tokio::test]
+    async fn remove_config_override_removes_override_successfully() {
+        let service = SampleOemConCalServiceBundleImpl::new();
+        let config = test_config();
+        let config_id = test_config_id();
+        let caller =
+            ServiceFqin::from_str("vm:sdv.google.sample.concal.ConCalSampleServiceBundle/default")
+                .unwrap();
+
+        let resp = register_config_metadata(&service, &config_id, &config).await;
+        assert!(resp.is_ok());
+
+        let overrides = create_sample_overrides(
+            &config_id,
+            String::from("test_ovr"),
+            true,
+            String::from("\"new_value\""),
+        );
+
+        let resp = start_config_update(&service).await;
+        assert!(resp.is_ok());
+        let update_id = resp.unwrap().update_id;
+
+        let resp = add_or_update_config_override(&service, update_id, &overrides).await;
+        assert!(resp.is_ok());
+
+        // Remove override
+        let resp = service
+            .RemoveConfigOverride(
+                caller.clone(),
+                &RemoveConfigOverrideRequest {
+                    update_id,
+                    override_id: String::from("test_ovr"),
+                    ..Default::default()
+                },
+            )
+            .await;
+        assert!(resp.is_ok());
+
+        let resp = finish_config_update(&service, update_id).await;
+        assert!(resp.is_ok());
+
+        // Verify config is NOT updated (reverts to default)
+        let resp = get_config(&service, &config_id).await;
+        assert!(resp.is_ok());
+        let resp = resp.unwrap();
+        assert_eq!(resp.config, config.data().write_to_bytes().unwrap());
+    }
+
+    #[tokio::test]
+    async fn uninstall_config_removes_config_and_overrides() {
+        let service = SampleOemConCalServiceBundleImpl::new();
+        let config = test_config();
+        let config_id = test_config_id();
+        let caller =
+            ServiceFqin::from_str("vm:sdv.google.sample.concal.ConCalSampleServiceBundle/default")
+                .unwrap();
+
+        let resp = register_config_metadata(&service, &config_id, &config).await;
+        assert!(resp.is_ok());
+
+        let overrides = create_sample_overrides(
+            &config_id,
+            String::from("test_ovr"),
+            true,
+            String::from("\"new_value\""),
+        );
+
+        let resp = start_config_update(&service).await;
+        assert!(resp.is_ok());
+        let update_id = resp.unwrap().update_id;
+
+        let resp = add_or_update_config_override(&service, update_id, &overrides).await;
+        assert!(resp.is_ok());
+
+        let resp = finish_config_update(&service, update_id).await;
+        assert!(resp.is_ok());
+
+        // Uninstall
+        let resp = service
+            .UninstallConfig(
+                caller.clone(),
+                &UninstallConfigRequest {
+                    config_id: MessageField::some(config_id.clone()),
+                    ..Default::default()
+                },
+            )
+            .await;
+        assert!(resp.is_ok());
+
+        // Verify GetConfig returns NotFound
+        let resp = get_config(&service, &config_id).await;
+        assert_eq!(resp.unwrap_err().status_code(), SdvStatusCode::NotFound);
+
+        // Register again and verify that old overrides were purged (not applied on new update)
+        let resp = register_config_metadata(&service, &config_id, &config).await;
+        assert!(resp.is_ok());
+
+        let resp = start_config_update(&service).await;
+        assert!(resp.is_ok());
+        let resp = finish_config_update(&service, resp.unwrap().update_id).await;
+        assert!(resp.is_ok());
+
+        let resp = get_config(&service, &config_id).await;
+        assert!(resp.is_ok());
+        let resp = resp.unwrap();
+        assert_eq!(resp.config, config.data().write_to_bytes().unwrap());
+    }
+
+    #[tokio::test]
+    async fn rollback_after_uninstall_does_not_restore_config() {
+        let service = SampleOemConCalServiceBundleImpl::new();
+        let caller =
+            ServiceFqin::from_str("vm:sdv.google.sample.concal.ConCalSampleServiceBundle/default")
+                .unwrap();
+
+        let config_id = test_config_id();
+        let config = test_config();
+
+        // Register Config
+        let resp = register_config_metadata(&service, &config_id, &config).await;
+        assert!(resp.is_ok());
+
+        // Commit an update to create history (derived_configs gets populated)
+        let resp = start_config_update(&service).await;
+        assert!(resp.is_ok());
+        let update_id = resp.unwrap().update_id;
+        let resp = finish_config_update(&service, update_id).await;
+        assert!(resp.is_ok());
+
+        // Verify it is in derived_configs (GetConfig succeeds)
+        let resp = get_config(&service, &config_id).await;
+        assert!(resp.is_ok());
+
+        // Uninstall
+        let resp = service
+            .UninstallConfig(
+                caller.clone(),
+                &UninstallConfigRequest {
+                    config_id: MessageField::some(config_id.clone()),
+                    ..Default::default()
+                },
+            )
+            .await;
+        assert!(resp.is_ok());
+
+        // Verify GetConfig returns NotFound
+        let resp = get_config(&service, &config_id).await;
+        assert_eq!(resp.unwrap_err().status_code(), SdvStatusCode::NotFound);
+
+        // Rollback
+        let resp = service.Rollback(caller.clone(), &RollbackRequest::new()).await;
+        assert!(resp.is_ok());
+
+        // Verify GetConfig STILL returns NotFound (it was not restored from history)
+        let resp = get_config(&service, &config_id).await;
+        assert_eq!(resp.unwrap_err().status_code(), SdvStatusCode::NotFound);
     }
 }
