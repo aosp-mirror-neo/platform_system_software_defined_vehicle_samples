@@ -154,8 +154,9 @@ int main(int /* argc */, char** /* argv */) {
     for (int i = 0; i < tireServiceUnitDefinitions.size(); ++i) {
         auto subCreateOptions = dt::Subscriber::CreateOptions{.fetch_last_message = false};
         auto serviceUnitDefinition = tireServiceUnitDefinitions[i];
-        auto unitIdentifier = serviceUnitDefinition.GetUnitIdentifier();
-        auto metadata = serviceUnitDefinition.GetPublisherUnitMetadata();
+        auto unitIdentifier = serviceUnitDefinition.unit_identifier;
+        auto metadata =
+                std::get<sdv_comms::sd::PublisherUnitMetadata>(serviceUnitDefinition.unit_metadata);
 
         auto subNotified = dt::Subscriber::Create(context, unitIdentifier, subCreateOptions);
         auto tireSubscriber = std::make_shared<dt::Subscriber>(std::move(subNotified.value()));
@@ -175,8 +176,9 @@ int main(int /* argc */, char** /* argv */) {
     for (int i = 0; i < mirrorServiceUnitDefinitions.size(); ++i) {
         auto subCreateOptions = dt::Subscriber::CreateOptions{.fetch_last_message = false};
         auto serviceUnitDefinition = mirrorServiceUnitDefinitions[i];
-        auto unitIdentifier = serviceUnitDefinition.GetUnitIdentifier();
-        auto metadata = serviceUnitDefinition.GetPublisherUnitMetadata();
+        auto unitIdentifier = serviceUnitDefinition.unit_identifier;
+        auto metadata =
+                std::get<sdv_comms::sd::PublisherUnitMetadata>(serviceUnitDefinition.unit_metadata);
 
         auto subNotified = dt::Subscriber::Create(context, unitIdentifier, subCreateOptions);
         auto mirrorSubscribers = std::make_shared<dt::Subscriber>(std::move(subNotified.value()));
