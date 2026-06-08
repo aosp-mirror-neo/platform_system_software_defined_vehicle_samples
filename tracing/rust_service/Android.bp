@@ -33,7 +33,6 @@ rust_binary {
         "sdv_tracing@rust_defaults",
     ],
     // We cannot package this binary into the sample APEX due to AIDL limitations (b/313081822)
-    system_ext_specific: true,
     rustlibs: [
         "android.sdv.samples.tracing-rust",
         "libbinder_rs",
