@@ -34,8 +34,6 @@ rust_ffi_shared {
         "libitertools",
         "libsdv_comms_rs",
         "libsdv_status_rs",
-        "libsdv_mw_rs_comms",
-        "libsdv_mw_rs_sdv_comms",
         "libuser_preferences_api_stable",
         "libuser_controllable_service_impl_stable",
         "libsdv_mw_rs_com_android_sdv_sample_user_preferences_car_seats_service",

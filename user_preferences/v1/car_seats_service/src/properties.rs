@@ -14,10 +14,10 @@
 
 use protobuf::EnumOrUnknown;
 use protobuf::MessageField;
-use user_preferences_api::setting::setting::Value;
-use user_preferences_api::setting::setting_with_constraints::Constraints;
 use user_preferences_api::setting::EnumConstraints;
 use user_preferences_api::setting::SettingWithConstraints;
+use user_preferences_api::setting::setting::Value;
+use user_preferences_api::setting::setting_with_constraints::Constraints;
 use user_preferences_api::setting::{Setting, SettingDefinition, SettingKind};
 
 pub(crate) const DRIVER_SEAT_SETTINGS: &str = "DRIVER_SEAT";
