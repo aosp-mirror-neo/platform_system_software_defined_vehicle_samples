@@ -16,7 +16,7 @@ use async_trait::async_trait;
 use com_android_sdv_user_preferences_view_change_notifier_rpc::Interface as ViewChangeNotifier;
 use log::error;
 use log::info;
-use tokio::sync::{mpsc, Mutex};
+use tokio::sync::{Mutex, mpsc};
 use user_preferences_api::change_notifier::{OnSettingsChangeRequest, OnSettingsChangeResponse};
 use user_preferences_utils::print_settings;
 

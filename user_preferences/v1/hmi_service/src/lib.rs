@@ -19,22 +19,21 @@ use futures::stream::StreamExt;
 use hmi_service::HmiServiceImpl;
 use log::{debug, error, info, trace, warn};
 use protobuf::Enum;
+use sdv::comms::id::ServiceFqin;
+use sdv::comms::sd::ServiceUnitChangeEvent;
+use sdv::comms::sd::{ServiceDiscoveryManager, UnitType};
 use sdv::mw::clientlib::create_rpc_client;
+use sdv::mw::{ClientOptions, SdvComms};
 use sdv::status::{SdvStatus, SdvStatusCode};
-use sdv_comms::id::ServiceFqin;
-use sdv_comms::sd::ServiceUnitChangeEvent;
-use sdv_comms::sd::{ServiceDiscoveryManager, UnitType};
 use sdv_mw_rs_com_android_sdv_sample_user_preferences_hmi_service::ClientDescriptors as HmiClientDescriptors;
 use sdv_mw_rs_com_android_sdv_sample_user_preferences_hmi_service::HMIService;
-use sdv_mw_rs_comms::ClientOptions;
-use sdv_mw_rs_sdv_comms::SdvComms;
 use sdv_status_rs::SdvResult;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use tokio_stream::StreamMap;
 use tokio_util::sync::CancellationToken;
 use user_preferences_api::setting::setting::Value;
-use user_preferences_api::user::{user::UserFlags, User};
+use user_preferences_api::user::{User, user::UserFlags};
 use user_preferences_api::{
     setting::Setting,
     settings_group::SettingsGroupId,
@@ -172,7 +171,11 @@ async fn hmi_service_main(context: ContextRef) -> SdvResult<()> {
 
     let hmi_service_impl = Arc::new(HmiServiceImpl::new());
 
-    let _service = HMIService::new(sdv_comms.clone(), (hmi_service_impl.clone(),)).await?;
+    let _service = HMIService::builder()
+        .set_comms(sdv_comms.clone())
+        .set_server_com_android_sdv_user_preferences_view_change_notifier(hmi_service_impl.clone())
+        .build()
+        .await?;
     let admin_service_client = create_rpc_client(
         sdv_comms.as_ref(),
         HmiClientDescriptors::COM_ANDROID_SDV_USER_PREFERENCES_USER_PREFERENCES_ADMIN_SERVICE,
@@ -377,7 +380,9 @@ async fn hmi_service_main(context: ContextRef) -> SdvResult<()> {
         .await?;
 
     info!("Please restart the HVAC sample binary");
-    info!("User Preferences will automatically detect it starting and set HVAC temperature to the user's desired temperature 24 ");
+    info!(
+        "User Preferences will automatically detect it starting and set HVAC temperature to the user's desired temperature 24 "
+    );
 
     let _ = future::pending::<anyhow::Result<()>>().await;
 
