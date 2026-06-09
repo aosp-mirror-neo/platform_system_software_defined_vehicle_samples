@@ -21,7 +21,7 @@ use protobuf::MessageField;
 use protobuf::well_known_types::timestamp::Timestamp;
 use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
-use sdv_mw_rs_com_android_sdv_sample_lifecycle_lifecycle_cpp_sample_service_bundle::LifecycleCppSampleServiceBundle;
+use sdv_mw_rs_com_android_sdv_test_orchestrator_custom_state_sample_service_bundle::CustomStateSampleServiceBundle;
 use sdv_mw_rs_comms::ClientOptions;
 use sdv_mw_rs_comms::RpcClient;
 use sdv_mw_rs_comms::UnitName;
@@ -37,8 +37,8 @@ fn create_context() -> SdvResult<ContextRef> {
     let random_instance = format!("i-{}", Timestamp::now().nanos);
     let fqin = ServiceFqin::builder()
         .sdv_vm_name("vm")
-        .sdv_package_name("com.android.sdv.sample.lifecycle")
-        .service_bundle_name("LifecycleCppSampleServiceBundle")
+        .sdv_package_name("com.android.sdv.test.orchestrator")
+        .service_bundle_name("CustomStateSampleServiceBundle")
         .service_instance_name(random_instance)
         .build()?;
 
@@ -46,7 +46,7 @@ fn create_context() -> SdvResult<ContextRef> {
 }
 
 async fn create_client(comms: SdvComms) -> SdvResult<Client> {
-    let client = LifecycleCppSampleServiceBundle::new(Arc::new(comms.clone())).await?;
+    let client = CustomStateSampleServiceBundle::new(Arc::new(comms.clone())).await?;
     client
         .create_rpc_client::<Client>(
             UnitName::builder()
