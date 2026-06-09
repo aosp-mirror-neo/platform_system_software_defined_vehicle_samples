@@ -21,7 +21,7 @@ packed in APEX and be available for lifecycle management and Orchestration.
 
 ## General files Overview
 
-See `core_services/samples/apex/README.md` for the detailed instruction on each
+See `../../apex/` for the detailed instruction on each
 file in this folder.
 
 ## SDV Service Bundle manifest

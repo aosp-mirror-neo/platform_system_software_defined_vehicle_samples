@@ -44,7 +44,6 @@ apex {
     product_specific: true,
     // Reduce visibility to SDV core services samples.
     visibility: [
-        "//system/software_defined_vehicle/core_services/samples",
         "//device/google/sdv",
     ],
 }
