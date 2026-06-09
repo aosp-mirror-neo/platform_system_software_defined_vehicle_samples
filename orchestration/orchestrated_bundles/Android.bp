@@ -25,7 +25,6 @@ rust_ffi_shared {
         // rpc communication with orchestrator:
         "libsdv_mw_rs_com_android_sdv_sample_orchestrator_custom_mode_control_bundle",
         "libcom_android_sdv_orchestrator_custom_state_service_rpc_rs",
-        "libsdv_mw_clientlib",
         "libsdv_orch_api_stable",
 
         // Tokio coroutines,async.
