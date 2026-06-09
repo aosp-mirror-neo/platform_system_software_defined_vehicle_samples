@@ -115,7 +115,7 @@ publisher {
 
 publisher { message: "com.android.sdv.someip.CombinedWheelMessage" topic: "combined-wheel-message" }
 
-publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "foo-message-someip" }
+publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
 
 publisher { message: "com.sdv.google.display_safety.CurrentGear" topic: "current-gear" }
 

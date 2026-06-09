@@ -17,4 +17,4 @@
 
 server { service: "com.android.sdv.someip.RobustnessServer" channel: "robustness-server" }
 
-subscriber { message: "com.android.sdv.sample.foo.FooMessage" topic: "foo-message-someip" }
+subscriber { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
