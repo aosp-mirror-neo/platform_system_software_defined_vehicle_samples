@@ -14,16 +14,16 @@
 
 //! SDV RPC client code for performance measurement
 use futures::stream::StreamExt;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::rpc::{Client, ClientOptions};
 use sdv_comms::sd::ServiceDiscoveryManager;
 use sdv_comms::sd::ServiceUnitDefinition;
 use sdv_comms::sd::UnitNameDiscoveryArgs;
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use std::str::FromStr;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use clap::{Parser, ValueEnum};
@@ -41,8 +41,17 @@ async fn create_client(ctx: ContextRef, server_fqin: &ServiceFqin) -> SdvResult<
         .build()
         .expect("UnitNameDiscoveryArgs build() failed");
 
-    let discovery_result: Vec<ServiceUnitDefinition> =
-        ServiceDiscoveryManager::new(ctx).list_units_by_name(&name_args).collect().await;
+    let mut discovery_result: Vec<ServiceUnitDefinition> = Vec::new();
+    for i in 0..5 {
+        discovery_result =
+            ServiceDiscoveryManager::new(ctx).list_units_by_name(&name_args).collect().await;
+        if discovery_result.len() == 1 {
+            break;
+        }
+        if i < 4 {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
 
     assert_eq!(
         discovery_result.len(),
