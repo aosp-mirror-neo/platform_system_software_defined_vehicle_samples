@@ -15,8 +15,8 @@
 //! Sample user preferences implementation
 use com_android_sdv_user_preferences_user_preferences_admin_service_rpc::Interface as AdminService;
 
-use crate::persistence::user_repository::User;
 use crate::persistence::Persistence;
+use crate::persistence::user_repository::User;
 use crate::rpc_client_factory::RpcClientFactory;
 use crate::settings_change_propagator_impl::SettingsChangePropagator;
 use crate::settings_retrieval_utils::retrieve_user_settings_including_defaults_for_group;
@@ -32,8 +32,8 @@ use std::sync::Arc;
 use user_preferences_api::settings_group::{
     SettingsGroup as SettingsGroupProto, SettingsGroupId as SettingsGroupIdProto,
 };
-use user_preferences_api::user::user::UserFlags;
 use user_preferences_api::user::User as UserProto;
+use user_preferences_api::user::user::UserFlags;
 use user_preferences_api::user_controllable_service;
 use user_preferences_api::user_preferences_admin_service::*;
 
@@ -498,7 +498,7 @@ mod tests {
             .ListUsers(get_client_fqin(), &ListUsersRequest::new())
             .await
             .expect("List Users to succeed");
-        response.users.sort_by(|a, b| a.id.cmp(&b.id));
+        response.users.sort_by_key(|a| a.id);
 
         assert_eq!(response.users.len(), 3);
         assert_eq!(response.users[0].id, 1);
