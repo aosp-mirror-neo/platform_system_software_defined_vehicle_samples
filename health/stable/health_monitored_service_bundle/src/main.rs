@@ -142,7 +142,7 @@ impl MonitoredServiceBundleRunner {
     ) -> anyhow::Result<()> {
         let health_config = Self::read_health_configuration(&ctx.get_self_fqin())?;
         Self::register_health_config(&rpc_client, health_config.clone()).await?;
-        info!("Registered health configuration: {health_config:?}");
+        info!("(E2E_TEST_RELEVANT_LOG) Registered health configuration: {health_config:?}");
 
         while !cancellation_token.is_cancelled() {
             let mut shb = ServiceHeartbeat::new();
@@ -150,7 +150,7 @@ impl MonitoredServiceBundleRunner {
             shb.timestamp = Some(shb_ts).into();
             let msg = shb.clone();
             publisher.publish(&msg)?;
-            info!("Published a heartbeat {shb:?}");
+            info!("(E2E_TEST_RELEVANT_LOG) Published a heartbeat {shb:?}");
             thread::sleep(Duration::from_millis(health_config.period_ms));
         }
 
