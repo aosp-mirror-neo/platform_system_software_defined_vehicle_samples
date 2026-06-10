@@ -51,7 +51,6 @@ rust_protobuf {
     ],
     proto_flags: [
         "-I external/protobuf/src",
-        "-I .",
     ],
     source_stem: "configurable_publisher_source",
     vendor: true,
