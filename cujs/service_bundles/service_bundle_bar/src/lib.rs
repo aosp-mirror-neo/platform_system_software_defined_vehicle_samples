@@ -243,7 +243,9 @@ async fn monitor_server_availability_and_rpc(comms: Arc<dyn Communicate>) {
                         debug!("RPC calling started");
                     }
                     Err(e) => {
-                        error!("Failed to create rpc client for {descriptor:#?} after availability: {e}. Will retry on next 'Available' event.");
+                        error!(
+                            "Failed to create rpc client for {descriptor:#?} after availability: {e}. Will retry on next 'Available' event."
+                        );
                         // monitor_handle remains None
                     }
                 }
@@ -258,7 +260,9 @@ async fn monitor_server_availability_and_rpc(comms: Arc<dyn Communicate>) {
                 }
             }
             None => {
-                warn!("Registration event stream for {descriptor:#?} terminated. Stopping monitoring for this variant.");
+                warn!(
+                    "Registration event stream for {descriptor:#?} terminated. Stopping monitoring for this variant."
+                );
                 if let Some(handle) = monitor_handle.take() {
                     handle.abort();
                 }
@@ -323,14 +327,19 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
         }
     });
 
-    // 3. Concurrent Client-Streaming Task (Infinite)
+    // 3. Concurrent Client-Streaming Task (Infinite, overlapping finite streams)
     let c3 = client.clone();
     join_set.spawn(async move {
         let load = create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE);
+        let mut counter = 1;
         loop {
             let load_clone = load.clone();
+            let start = counter;
+            let end = counter + 4; // Send 5 messages per stream
+            counter += 1; // Shift by 1 for the next stream to ensure response increases by 1
+
             let cs_output = stream! {
-                for i in 1.. {
+                for i in start..=end {
                     yield GetFooRequest {
                         request: i,
                         load: load_clone.clone(),
