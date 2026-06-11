@@ -30,8 +30,8 @@
 #include <sdv/dt_subscriber.hpp>
 #include <sdv/identity.hpp>
 #include <sdv/sd_common.hpp>
-#include <sdv/sd_lookup.hpp>
 #include <sdv/sd_registration.hpp>
+#include <sdv/sdv_comms.hpp>
 #include <tire.pb.h>
 
 using namespace sdv_comms;
@@ -52,13 +52,15 @@ static const char kMirrorUnitTypeStr[] =
 static const char kTireUnitTypeStr[] = "com.android.sdv.samples.gateway.DtPublisher#TirePressure";
 }  // namespace
 
+// TODO(b/515461422): Update this method to take an SdvComms reference instead of Context once
+// the rest of this sample is using SdvComms and Context is no longer part of the public interface.
 static auto getServiceUnitDefinitionsForUnitType(const ctx::Context& context,
                                                  std::string unitTypeStr) {
-    auto serviceDiscoveryAgent = sdv_comms::sd::ServiceDiscoveryManager(context);
+    auto sdvComms = CreateSdvComms(context);
 
     auto unitType = sd::UnitType::FromString(unitTypeStr);
     SdvResult<std::vector<sdv_comms::sd::ServiceUnitDefinition>> serviceUnitDefinitionsResult =
-            serviceDiscoveryAgent.ListUnitsByType(unitType.value());
+            sdvComms->ListUnitsByType(unitType.value());
     std::vector<sdv_comms::sd::ServiceUnitDefinition> serviceUnitDefinitions =
             serviceUnitDefinitionsResult.value();
     LOG(INFO) << "Found the definitions for " << unitType.value().unit_type_name() << " "
@@ -141,7 +143,7 @@ int main(int /* argc */, char** /* argv */) {
     // Create a test context
     const auto fqinResult = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqinResult.has_value());
-    const ctx::Context context = ctx::Context::CreateForTest(fqinResult.value());
+    const ctx::Context context = ctx::Context::Create(fqinResult.value()).value();
     CHECK(context.IsValid());
 
     // Get service unit definitions for TirePressure unit type

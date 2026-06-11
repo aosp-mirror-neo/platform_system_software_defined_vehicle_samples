@@ -138,7 +138,9 @@ int main(int /* argc */, char** /* argv */) {
     // Create a test context.
     auto fqin_result = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqin_result.has_value());
-    auto context = ctx::Context::CreateForTest(fqin_result.value());
+    auto context_result = ctx::Context::Create(fqin_result.value());
+    CHECK(context_result.has_value());
+    auto context = context_result.value();
     CHECK(context.IsValid());
 
     std::cout << "Creating sample Publisher";
