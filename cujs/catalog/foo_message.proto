@@ -24,7 +24,7 @@ import "sdv/vsidl/v1/annotations.proto";
 import "google/protobuf/empty.proto";
 
 // Any change here must be reflected in
-// system/software_defined_vehicle/core_services/samples/some_ip/catalog/robustness/foo_message.proto
+// system/software_defined_vehicle/samples/some_ip/catalog/robustness/foo_message.proto
 
 message FooMessage {
   uint32 value = 1;

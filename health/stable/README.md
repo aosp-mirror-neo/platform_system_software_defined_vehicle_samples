@@ -76,7 +76,7 @@ also showcases implicit aliveness monitoring).
 4.  Launch the VM Health Monitoring service to see the VM health report
 
     -   See
-        [samples/some_ip/virtual_ecu/src/samples/vehicle_health_monitor/README.md](/core_services/samples/some_ip/virtual_ecu/src/samples/vehicle_health_monitor/README.md)
+        [samples/some_ip/virtual_ecu/src/samples/vehicle_health_monitor/README.md](/samples/some_ip/virtual_ecu/src/samples/vehicle_health_monitor/README.md)
         for instructions on how to run the Vehicle Health Monitoring service
 
     -   The health reports are printed to standard output as

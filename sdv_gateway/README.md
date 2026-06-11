@@ -25,7 +25,7 @@ received from Service Discovery (ICertificateAuthority service).
 
 ## VLAN for SDV-RPC
 
-See core_services/sdv_gateway/README.md#VLAN-for-SDV-RPC for details on how to
+See sdv_gateway/README.md#VLAN-for-SDV-RPC for details on how to
 the virtual local area network (VLAN) interface used for SDV-RPC communication
 is configured.
 
