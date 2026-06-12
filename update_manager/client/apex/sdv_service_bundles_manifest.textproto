@@ -28,6 +28,6 @@ sdv_service_bundle_metadata {
   # Update Manager client is used as a CLI and not expected to be visible to SDV Orchestration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  # Path to the Update Manger client ACLs policy file.
-  authorization_policy_path: "etc/acl.textproto"
+  # Path to the Update Manager client permissions policy file.
+  authorization_policy_path: "etc/permissions.textproto"
 }

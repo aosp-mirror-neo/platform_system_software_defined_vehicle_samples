@@ -157,16 +157,16 @@ android_app {
 }
 
 prebuilt_etc {
-    name: "sdv_car_monitor_test_app_acl_policy_product",
-    sub_dir: "sdv_authz_acls/com.android.testapp.sdvcarmonitor",
+    name: "sdv_car_monitor_test_app_authz_policy_product",
+    sub_dir: "sdv_authz_policies/com.android.testapp.sdvcarmonitor",
     src: "SdvCarMonitorTestApp.textproto",
     filename_from_src: true,
     product_specific: true,
 }
 
 prebuilt_etc {
-    name: "sdv_car_monitor_test_app_acl_policy_system",
-    sub_dir: "sdv_authz_acls/com.android.testapp.sdvcarmonitor",
+    name: "sdv_car_monitor_test_app_authz_policy_system",
+    sub_dir: "sdv_authz_policies/com.android.testapp.sdvcarmonitor",
     src: "SdvCarMonitorTestApp.textproto",
     filename_from_src: true,
 }

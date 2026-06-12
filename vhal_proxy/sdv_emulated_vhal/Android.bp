@@ -25,10 +25,10 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "vhal_service_acl_policy",
+    name: "vhal_service_authz_policy",
     filename_from_src: true,
     src: "VehicleService.textproto",
-    sub_dir: "sdv_authz_acls/com.android.sdv.sample.vhal_proxy_emulated",
+    sub_dir: "sdv_authz_policies/com.android.sdv.sample.vhal_proxy_emulated",
     vendor: true,
 }
 
