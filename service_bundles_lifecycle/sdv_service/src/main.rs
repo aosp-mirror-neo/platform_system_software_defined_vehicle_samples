@@ -46,8 +46,9 @@ struct CliArgs {
     #[arg(value_enum)]
     command: LifecycleCommand,
 
-    /// FQIN of the service bundle.
-    service_bundle_fqin: String,
+    /// Qualified instance name (QIN) of the service bundle (e.g. packageName.BundleName/instanceName).
+    /// For backwards compatibility, a Fully Qualified Instance Name (FQIN) is also accepted.
+    service_bundle_qin: String,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, ValueEnum, Debug)]
@@ -84,6 +85,9 @@ enum LifecycleCommand {
     /// Shutdowns service bundle.
     /// This includes service bundle onStop event call and process destruction.
     Shutdown,
+
+    /// Gets the current state of a service bundle.
+    State,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -95,11 +99,8 @@ fn main() -> anyhow::Result<()> {
 fn main_impl() -> anyhow::Result<()> {
     sdv_log::init_logger("sdv_service_bundle")?;
     let args = CliArgs::parse();
-    let fqin_str = &args.service_bundle_fqin;
+    let (fqin_str, fqin) = parse_service_fqin(&args.service_bundle_qin)?;
     debug!("Service bundle '{fqin_str}' to be '{:#?}'.", args.command);
-    let fqin = ServiceFqin::from_str(fqin_str)
-        .with_context(|| format!("Failed to parse FQIN from string: {fqin_str}"))?;
-    let fqin = ServiceFqinAidl::from(fqin);
     let lifecycle_manager = get_lifecycle_manager();
 
     match args.command {
@@ -119,10 +120,29 @@ fn main_impl() -> anyhow::Result<()> {
                 .shutdownService(&fqin)
                 .with_context(|| "Failed to destroy service bundle")?;
         }
+        LifecycleCommand::State => {
+            let state = lifecycle_manager
+                .getServiceBundleState(&fqin)
+                .with_context(|| "Failed to get service bundle state")?;
+            println!("{:?}", state);
+        }
     };
 
     info!("Service bundle '{fqin_str}' succeed to finished command '{:#?}'.", args.command);
     Ok(())
+}
+
+/// Helper function to parse a QIN (or FQIN) string into a valid AIDL ServiceFqin.
+/// Returns the resulting FQIN string and the AIDL ServiceFqin object.
+fn parse_service_fqin(qin_or_fqin: &str) -> anyhow::Result<(String, ServiceFqinAidl)> {
+    let fqin_str = if !qin_or_fqin.contains(':') {
+        format!("local-vm:{}", qin_or_fqin)
+    } else {
+        qin_or_fqin.to_string()
+    };
+    let fqin = ServiceFqin::from_str(&fqin_str)
+        .with_context(|| format!("Failed to parse FQIN from string: {fqin_str}"))?;
+    Ok((fqin_str, ServiceFqinAidl::from(fqin)))
 }
 
 /// Gets lifecycle manager binder service handler.
