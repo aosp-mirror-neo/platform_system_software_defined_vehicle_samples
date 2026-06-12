@@ -129,7 +129,7 @@ int main(int /* argc */, char** /* argv */) {
     // Create a test context
     const auto fqinResult = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqinResult.has_value());
-    auto context = ctx::Context::CreateForTest(fqinResult.value());
+    auto context = ctx::Context::Create(fqinResult.value()).value();
     CHECK(context.IsValid());
 
     LOG(INFO) << "Creating TirePressure Publisher";

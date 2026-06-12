@@ -23,8 +23,4 @@ apex_key {
     name: "com.android.sdv.samples.key",
     public_key: "com.android.sdv.samples.avbpubkey",
     private_key: "com.android.sdv.samples.pem",
-    // This key should only be used in samples
-    visibility: [
-        "//system/software_defined_vehicle/core_services/samples:__subpackages__",
-    ],
 }

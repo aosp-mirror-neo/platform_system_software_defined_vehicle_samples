@@ -119,7 +119,7 @@ TEST(RootCertificateCache, verifySuccessForMatchingCert) {
 
     cache.updateTrustStore(kRootCert0);
 
-    EXPECT_TRUE(cache.verify(kLeafCert0).ok())
+    EXPECT_TRUE(cache.verify(kLeafCert0, "vm0").ok())
             << "Certificate signed with the root cert should be accepted";
 }
 
@@ -128,7 +128,7 @@ TEST(RootCertificateCache, verifyFailedForNotmatchingCert) {
 
     cache.updateTrustStore(kRootCert0);
 
-    EXPECT_EQ(cache.verify(kLeafCert1).error_code(), grpc::StatusCode::UNAUTHENTICATED)
+    EXPECT_EQ(cache.verify(kLeafCert1, "vm1").error_code(), grpc::StatusCode::UNAUTHENTICATED)
             << "Certificate signed with the root cert should be rejected";
 }
 
@@ -137,7 +137,8 @@ TEST(RootCertificateCache, verifyFailedForNoCert) {
 
     cache.updateTrustStore(kRootCert0);
 
-    EXPECT_EQ(cache.verify(std::string_view()).error_code(), grpc::StatusCode::UNAUTHENTICATED)
+    EXPECT_EQ(cache.verify(std::string_view(), "vm0").error_code(),
+              grpc::StatusCode::UNAUTHENTICATED)
             << "Certificate signed with the root cert should be rejected";
 }
 
@@ -147,9 +148,9 @@ TEST(RootCertificateCache, updateTrustStore) {
 
     cache.updateTrustStore(kRootCert1);
 
-    EXPECT_EQ(cache.verify(kLeafCert0).error_code(), grpc::StatusCode::UNAUTHENTICATED)
+    EXPECT_EQ(cache.verify(kLeafCert0, "vm0").error_code(), grpc::StatusCode::UNAUTHENTICATED)
             << "Certificate signed with the root cert should be rejected";
-    EXPECT_TRUE(cache.verify(kLeafCert1).ok())
+    EXPECT_TRUE(cache.verify(kLeafCert1, "vm1").ok())
             << "Certificate signed with the root cert should be accepted";
 }
 
@@ -160,7 +161,7 @@ TEST(RootCertificateCache, verifyFailedForChainWithIntermediate) {
     std::string fullChain = std::string(kLeafInterCert) + "\n" + std::string(kInterCert) + "\n" +
             std::string(kRootCert) + "\n";
 
-    grpc::Status status = cache.verify(fullChain);
+    grpc::Status status = cache.verify(fullChain, "some_vm");
     EXPECT_EQ(status.error_code(), grpc::StatusCode::UNAUTHENTICATED);
     EXPECT_THAT(status.error_message(),
                 HasSubstr("Intermediate certificates are not allowed in the chain"));
@@ -168,11 +169,11 @@ TEST(RootCertificateCache, verifyFailedForChainWithIntermediate) {
 
 TEST(RootCertificateCache, verifySuccessForChainOf2) {
     RootCertificateCache cache;
-    cache.updateTrustStore(kRootCert);
+    cache.updateTrustStore(kRootCert0);
 
-    std::string fullChain = std::string(kLeafRootCert) + "\n" + std::string(kRootCert) + "\n";
+    std::string fullChain = std::string(kLeafCert0) + "\n" + std::string(kRootCert0) + "\n";
 
-    grpc::Status status = cache.verify(fullChain);
+    grpc::Status status = cache.verify(fullChain, "vm0");
     EXPECT_TRUE(status.ok()) << "Chain of 2 certs with self-signed root should be accepted, got: "
                              << status.error_message();
 }
@@ -211,7 +212,7 @@ public:
 namespace {
 constexpr char kMockSan[] = "test.san";
 constexpr char kMockUnitName[] = "test.self.unit/name";
-constexpr char kMockFqin[] = "test.sdv.fqin";
+constexpr char kMockFqin[] = "vm0:test.sdv.fqin";
 constexpr char kFqinRequestHeader[] = "x-sdv-fqin";
 }  // namespace
 
@@ -258,6 +259,29 @@ TEST(ClientAuthProcessor, processRejctedWithBadCertChain) {
             << result.error_details();
 }
 
+TEST(ClientAuthProcessor, processRejectedWithMismatchedFqin) {
+    MockAuthContext mockContext;
+    EXPECT_CALL(mockContext, FindPropertyValues(GRPC_X509_PEM_CERT_PROPERTY_NAME))
+            .WillOnce(Return(std::vector<grpc::string_ref>{kLeafCert0}));
+    std::shared_ptr<RootCertificateCache> cache = std::make_shared<RootCertificateCache>();
+    cache->updateTrustStore(kRootCert0);
+    // client is not actually used in this unit test.
+    TestingClientAuthProcessor authProcessor(nullptr, cache, kMockUnitName);
+    EXPECT_CALL(authProcessor, verifyRpcClientAuthorization(_, _, _, _, _, _, _)).Times(0);
+
+    constexpr char kMismatchedFqin[] = "vm1:test.sdv.fqin";
+    grpc::AuthMetadataProcessor::InputMetadata inputMetadata = {
+            {kFqinRequestHeader, kMismatchedFqin}};
+
+    grpc::Status result =
+            authProcessor.Process(inputMetadata, &mockContext, /*consumed_auth_metadata*/ nullptr,
+                                  /*response_metadata*/ nullptr);
+
+    EXPECT_EQ(result.error_code(), grpc::StatusCode::UNAUTHENTICATED)
+            << "Expected to be UNAUTHENTICATED, got " << result.error_message() << "/"
+            << result.error_details();
+}
+
 TEST(ClientAuthProcessor, processRejectedWithNoSan) {
     MockAuthContext mockContext;
     EXPECT_CALL(mockContext, FindPropertyValues(GRPC_X509_PEM_CERT_PROPERTY_NAME))
@@ -281,10 +305,6 @@ TEST(ClientAuthProcessor, processRejectedWithNoSan) {
 
 TEST(ClientAuthProcessor, processRejectedWithNoFqinHeader) {
     MockAuthContext mockContext;
-    EXPECT_CALL(mockContext, FindPropertyValues(GRPC_X509_PEM_CERT_PROPERTY_NAME))
-            .WillOnce(Return(std::vector<grpc::string_ref>{kLeafCert0}));
-    EXPECT_CALL(mockContext, FindPropertyValues(GRPC_X509_SAN_PROPERTY_NAME))
-            .WillOnce(Return(std::vector<grpc::string_ref>{kMockSan}));
     std::shared_ptr<RootCertificateCache> cache = std::make_shared<RootCertificateCache>();
     cache->updateTrustStore(kRootCert0);
     // client is not actually used in this unit test.

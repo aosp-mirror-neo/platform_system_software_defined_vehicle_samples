@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # proto-file:
-# //system/software_defined_vehicle/core_services/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
+# //system/software_defined_vehicle/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
 # proto-message: SdvServiceBundleManifestEntry
 
 # SDV Lifecycle samples with Rust service bundle.
@@ -22,4 +22,5 @@ sdv_service_bundle_metadata {
   version_number: 1
   version_name: "V1"
   native_library_path: "lib64/libsdv_apex_discovery_hello_world.so"
+  orchestration_config_path: "etc/orchestration/ApexDiscoveryHelloWorld.textproto"
 }

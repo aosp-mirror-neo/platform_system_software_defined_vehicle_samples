@@ -25,6 +25,8 @@
 #include <openssl/x509.h>
 #include <sdv/logging.h>
 
+#include <vector>
+
 using bssl::UniquePtr;
 
 namespace android::sdv::grpc_tls_credentials {
@@ -103,10 +105,43 @@ grpc::Status checkNoIntermediateCerts(STACK_OF(X509) * chain) {
     }
     return grpc::Status::OK;
 }
+
+// Verifies that the issuer of the leaf certificate is a distinguished name
+// containing only a single Common Name (CN) field equal to the base32DnsSec-encoded
+// peer VM name.
+grpc::Status verifyIssuerName(const X509* leafCert, std::string_view peerVmName) {
+    X509_NAME* issuerName = X509_get_issuer_name(leafCert);
+    if (issuerName == nullptr) {
+        return grpc::Status(grpc::StatusCode::UNAUTHENTICATED,
+                            "Could not extract issuer name from peer cert");
+    }
+
+    UniquePtr<X509_NAME> expectedIssuerName(X509_NAME_new());
+    if (!expectedIssuerName) {
+        LOG(ERROR) << "Failed to allocate expected X509_NAME";
+        return grpc::Status(grpc::StatusCode::INTERNAL, "Failed to create expected X509_NAME");
+    }
+    std::string expectedIssuer = base32DnsSec(std::string(peerVmName));
+    std::vector<uint8_t> expectedIssuerBytes(expectedIssuer.begin(), expectedIssuer.end());
+    if (X509_NAME_add_entry_by_NID(expectedIssuerName.get(), NID_commonName, MBSTRING_ASC,
+                                   expectedIssuerBytes.data(), expectedIssuerBytes.size(), -1,
+                                   0) != 1) {
+        LOG(ERROR) << "Failed to add CN to expected X509_NAME";
+        return grpc::Status(grpc::StatusCode::INTERNAL, "Failed to build expected X509_NAME");
+    }
+
+    if (X509_NAME_cmp(issuerName, expectedIssuerName.get()) != 0) {
+        return grpc::Status(grpc::StatusCode::UNAUTHENTICATED,
+                            "Peer certificate issuer is not matching peer vm name");
+    }
+
+    return grpc::Status::OK;
+}
 }  // namespace
 
 // RootCertificateCache
-grpc::Status RootCertificateCache::verify(std::string_view pemFullChain) {
+grpc::Status RootCertificateCache::verify(std::string_view pemFullChain,
+                                          std::string_view peerVmName) {
     // When verify is called, the TLS handshare should be finished, thus pemFullChain must be a
     // valid certificate chain of the client.
     auto chain_or_status = parsePemCertChain(pemFullChain);
@@ -118,10 +153,11 @@ grpc::Status RootCertificateCache::verify(std::string_view pemFullChain) {
         return grpc::Status(grpc::StatusCode::UNAUTHENTICATED, "No valid cert chain received");
     }
 
-    return verifyCertificateChain(std::move(chain));
+    return verifyCertificateChain(std::move(chain), peerVmName);
 }
 
-grpc::Status RootCertificateCache::verifyCertificateChain(UniquePtr<STACK_OF(X509)> chain) {
+grpc::Status RootCertificateCache::verifyCertificateChain(UniquePtr<STACK_OF(X509)> chain,
+                                                          std::string_view peerVmName) {
     std::lock_guard lock(mTrustStoreMutex);
 
     grpc::Status chain_status = checkNoIntermediateCerts(chain.get());
@@ -136,7 +172,17 @@ grpc::Status RootCertificateCache::verifyCertificateChain(UniquePtr<STACK_OF(X50
                             "Failed to create context for certificate verification.");
     }
 
+    if (peerVmName.empty()) {
+        return grpc::Status(grpc::StatusCode::INVALID_ARGUMENT, "peerVmName is empty");
+    }
+
     X509* leafCert = sk_X509_value(chain.get(), 0);
+
+    grpc::Status issuer_status = verifyIssuerName(leafCert, peerVmName);
+    if (!issuer_status.ok()) {
+        return issuer_status;
+    }
+
     if (X509_STORE_CTX_init(ctx.get(), mTrustStore.get(), leafCert, chain.get()) != 1) {
         LOG(ERROR) << "Failed to initialize X509_STORE_CTX";
         return grpc::Status(grpc::StatusCode::INTERNAL,
@@ -199,11 +245,28 @@ grpc::Status ClientAuthProcessor::Process(
         const grpc::AuthMetadataProcessor::InputMetadata& requestHeaders,
         grpc::AuthContext* authContext, grpc::AuthMetadataProcessor::OutputMetadata*,
         grpc::AuthMetadataProcessor::OutputMetadata*) {
+    auto fqinItem = requestHeaders.find(kFqinHeaderKey);
+    if (fqinItem == requestHeaders.end()) {
+        return grpc::Status(grpc::StatusCode::PERMISSION_DENIED, "Missing x-sdv-fqin header");
+    }
+    auto fqin = fqinItem->second;
+    std::string_view fqinStr(fqin.data(), fqin.length());
+
+    if (fqinStr.empty()) {
+        return grpc::Status(grpc::StatusCode::UNAUTHENTICATED, "Invalid FQIN format");
+    }
+    auto colonPos = fqinStr.find(':');
+    if (colonPos == std::string_view::npos) {
+        return grpc::Status(grpc::StatusCode::UNAUTHENTICATED, "Invalid FQIN format");
+    }
+    std::string_view peerVmName = fqinStr.substr(0, colonPos);
+
     // Certificate check
     auto leafCerts = authContext->FindPropertyValues(GRPC_X509_PEM_CERT_PROPERTY_NAME);
     grpc::Status trustedStatus;
     for (grpc::string_ref cert : leafCerts) {
-        if ((trustedStatus = mRootCertCache->verify(std::string_view(cert.data(), cert.length())))
+        if ((trustedStatus = mRootCertCache->verify(std::string_view(cert.data(), cert.length()),
+                                                    peerVmName))
                     .ok()) {
             break;
         }
@@ -219,11 +282,6 @@ grpc::Status ClientAuthProcessor::Process(
     }
     auto san = sanProperties[0];
 
-    auto fqinItem = requestHeaders.find(kFqinHeaderKey);
-    if (fqinItem == requestHeaders.end()) {
-        return grpc::Status(grpc::StatusCode::PERMISSION_DENIED, "Missing x-sdv-fqin header");
-    }
-    auto fqin = fqinItem->second;
     LOG(DEBUG) << "ClientAuthProcessor: SAN: " << san << " FQIN: " << fqin
                << " ServiceUnit: " << mUnitName;
     ASDVGateway_StatusCode_t statusCode =

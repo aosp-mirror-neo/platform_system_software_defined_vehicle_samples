@@ -39,7 +39,7 @@ public:
     /**
      * Verifies the given pemFullChain against the trusted root certificates.
      */
-    grpc::Status verify(std::string_view pemFullChain);
+    grpc::Status verify(std::string_view pemFullChain, std::string_view peerVmName);
 
     /**
      * Updates the trusted root certificates of the root certificate store.
@@ -47,7 +47,8 @@ public:
     void updateTrustStore(const std::string& rootCerts);
 
 private:
-    grpc::Status verifyCertificateChain(bssl::UniquePtr<STACK_OF(X509)> chain);
+    grpc::Status verifyCertificateChain(bssl::UniquePtr<STACK_OF(X509)> chain,
+                                        std::string_view peerVmName);
 
     std::mutex mTrustStoreMutex;
     bssl::UniquePtr<X509_STORE> mTrustStore;

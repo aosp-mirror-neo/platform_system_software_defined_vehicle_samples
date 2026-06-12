@@ -45,6 +45,8 @@ apex {
         // Linker configuration to enable loading library from apex.
         "com.sdv.google.sample.lifecycle.linker-config",
         "LifecycleCppSampleServiceBundle-permissions",
+        "LifecycleCppSampleServiceBundle-orchestration",
+        "LifecycleRustSampleServiceBundle-orchestration",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "com.android.sdv.sample.lifecycle_key",
@@ -75,5 +77,21 @@ prebuilt_etc {
     src: "permissions/LifecycleCppSampleServiceBundle.textproto",
     filename: "LifecycleCppSampleServiceBundle.textproto",
     sub_dir: "permissions",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "LifecycleCppSampleServiceBundle-orchestration",
+    src: "orchestration/LifecycleCppSampleServiceBundle.textproto",
+    filename: "LifecycleCppSampleServiceBundle.textproto",
+    sub_dir: "orchestration",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "LifecycleRustSampleServiceBundle-orchestration",
+    src: "orchestration/LifecycleRustSampleServiceBundle.textproto",
+    filename: "LifecycleRustSampleServiceBundle.textproto",
+    sub_dir: "orchestration",
     installable: false,
 }
