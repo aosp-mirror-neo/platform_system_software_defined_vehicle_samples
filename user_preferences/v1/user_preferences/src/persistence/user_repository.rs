@@ -16,7 +16,7 @@ use protobuf::Enum;
 use rusqlite::Connection;
 use sdv_status_rs::{SdvResult, SdvStatus, SdvStatusCode};
 use std::sync::{Arc, Mutex};
-use user_preferences_api::user::{user::UserFlags, User as UserProto};
+use user_preferences_api::user::{User as UserProto, user::UserFlags};
 
 use super::error::convert_rusqlite_error;
 
@@ -274,7 +274,7 @@ mod tests {
 
         let mut retrieved_users = user_repository.list().unwrap();
 
-        retrieved_users.sort_by(|a, b| a.id.cmp(&b.id));
+        retrieved_users.sort_by_key(|a| a.id);
 
         assert_eq!(retrieved_users.len(), 2);
         assert_eq!(retrieved_users[0], User { id: 1, flags: 0 });

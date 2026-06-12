@@ -119,7 +119,7 @@ mod tests {
         let user_inserted = user_repository.add_user(&user2).unwrap();
         assert!(user_inserted);
         let mut users = user_repository.list().unwrap();
-        users.sort_by(|a, b| a.id.cmp(&b.id));
+        users.sort_by_key(|a| a.id);
         assert_eq!(users, vec![user1.clone(), user2.clone()]);
     }
 
