@@ -22,12 +22,12 @@
 #include <optional>
 #include <thread>
 
-#include <sdv/context.hpp>
 #include <sdv/dt_publisher.hpp>
 #include <sdv/dt_subscriber.hpp>
 #include <sdv/identity.hpp>
 #include <sdv/sd_common.hpp>
 #include <sdv/sd_registration.hpp>
+#include <sdv/sdv_comms.hpp>
 
 static const char kFqinStr[] = "vm-cdc:com.android.sdv.samples.Sample/default";
 static const char kUnitTypeStr[] = "com.android.sdv.samples.SampleBundle1#HelloWorldTopic";
@@ -52,7 +52,7 @@ void PopulateSampleMessage(SingleMessage* buf) {
 
 using OptionalMessage = std::optional<SingleMessage>;
 
-static auto CreateSamplePublisher(const ctx::Context& context) {
+static auto CreateSamplePublisher(SdvComms& sdv_comms) {
     // Unit type for new publisher.
     auto unit_type = sd::UnitType::FromString(kUnitTypeStr);
     CHECK(unit_type.has_value());
@@ -71,11 +71,11 @@ static auto CreateSamplePublisher(const ctx::Context& context) {
     CHECK(unit_reg_args.SetPublisherUnitMetadata(pub_md).isOk());
 
     // Note unit_reg_args ownership passed to Publisher.
-    auto pub_result = dt::Publisher::Create(context, std::move(unit_reg_args));
+    auto pub_result = sdv_comms.CreatePublisher(std::move(unit_reg_args));
     CHECK(pub_result.has_value());
 
     // Build unit_id for the publisher so we can return that as well.
-    auto service_id = context.GetSelfIdentity();
+    auto service_id = sdv_comms.GetSelfIdentity();
     CHECK(service_id.has_value());
     auto unit_id = id::UnitIdentifier::Create(service_id.value(), kUnitNameStr);
     CHECK(unit_id.has_value());
@@ -135,29 +135,28 @@ std::future<OptionalMessage> SetupReadOnNotifyHandler(dt::Subscriber& sub) {
 }
 
 int main(int /* argc */, char** /* argv */) {
-    // Create a test context.
+    // Get SdvComms interface.
     auto fqin_result = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqin_result.has_value());
-    auto context_result = ctx::Context::Create(fqin_result.value());
-    CHECK(context_result.has_value());
-    auto context = context_result.value();
-    CHECK(context.IsValid());
+    auto sdv_comms_result = GetSdvComms(fqin_result.value());
+    CHECK(sdv_comms_result.has_value());
+    SdvComms& sdv_comms = sdv_comms_result.value();
 
     std::cout << "Creating sample Publisher";
-    auto [publisher, pub_unit_id] = CreateSamplePublisher(context);
+    auto [publisher, pub_unit_id] = CreateSamplePublisher(sdv_comms);
 
     // Common options for subscribers.
     auto sub_create_options = dt::Subscriber::CreateOptions{.fetch_last_message = false};
 
     std::cout << "Creating Subscriber and starting thread to poll for messages.";
-    auto sub_polling = dt::Subscriber::Create(context, pub_unit_id, sub_create_options);
+    auto sub_polling = sdv_comms.CreateSubscriber(pub_unit_id, sub_create_options);
     CHECK(sub_polling.has_value());
-    auto [poll_thread, poll_future] = SetupReadByPollingThread(sub_polling.value());
+    auto [poll_thread, poll_future] = SetupReadByPollingThread(*sub_polling.value());
 
     std::cout << "Creating Subscriber with notification handler for event-driven reads.";
-    auto sub_notified = dt::Subscriber::Create(context, pub_unit_id, sub_create_options);
+    auto sub_notified = sdv_comms.CreateSubscriber(pub_unit_id, sub_create_options);
     CHECK(sub_notified.has_value());
-    auto notify_future = SetupReadOnNotifyHandler(sub_notified.value());
+    auto notify_future = SetupReadOnNotifyHandler(*sub_notified.value());
 
     // Set up a separate thread to wait a while then write to the publisher.
     std::cout << "Starting thread to sleep 10s then write a message to the Publisher";
@@ -166,7 +165,7 @@ int main(int /* argc */, char** /* argv */) {
     SdvResult<uint32_t> write_result;
     auto pub_thread = std::thread([&]() {
         std::this_thread::sleep_for(std::chrono::seconds(10));
-        write_result = publisher.WriteMessages(&write_buffer.data, sizeof(write_buffer.data));
+        write_result = publisher->WriteMessages(&write_buffer.data, sizeof(write_buffer.data));
     });
 
     // Calculate deadline by which reads should have completed
