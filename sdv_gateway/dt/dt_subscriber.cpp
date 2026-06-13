@@ -25,7 +25,6 @@
 #include <thread>
 
 #include <mirror.pb.h>
-#include <sdv/context.hpp>
 #include <sdv/dt_publisher.hpp>
 #include <sdv/dt_subscriber.hpp>
 #include <sdv/identity.hpp>
@@ -52,15 +51,10 @@ static const char kMirrorUnitTypeStr[] =
 static const char kTireUnitTypeStr[] = "com.android.sdv.samples.gateway.DtPublisher#TirePressure";
 }  // namespace
 
-// TODO(b/515461422): Update this method to take an SdvComms reference instead of Context once
-// the rest of this sample is using SdvComms and Context is no longer part of the public interface.
-static auto getServiceUnitDefinitionsForUnitType(const ctx::Context& context,
-                                                 std::string unitTypeStr) {
-    auto sdvComms = CreateSdvComms(context);
-
+static auto getServiceUnitDefinitionsForUnitType(SdvComms& sdvComms, std::string unitTypeStr) {
     auto unitType = sd::UnitType::FromString(unitTypeStr);
     SdvResult<std::vector<sdv_comms::sd::ServiceUnitDefinition>> serviceUnitDefinitionsResult =
-            sdvComms->ListUnitsByType(unitType.value());
+            sdvComms.ListUnitsByType(unitType.value());
     std::vector<sdv_comms::sd::ServiceUnitDefinition> serviceUnitDefinitions =
             serviceUnitDefinitionsResult.value();
     LOG(INFO) << "Found the definitions for " << unitType.value().unit_type_name() << " "
@@ -140,15 +134,15 @@ static void AddMirrorAdjustMessageNotificationHandler(std::shared_ptr<dt::Subscr
 int main(int /* argc */, char** /* argv */) {
     using namespace android::sdv::samples::tire::subscriber;
 
-    // Create a test context
     const auto fqinResult = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqinResult.has_value());
-    const ctx::Context context = ctx::Context::Create(fqinResult.value()).value();
-    CHECK(context.IsValid());
+    auto sdvCommsResult = GetSdvComms(fqinResult.value());
+    CHECK(sdvCommsResult.has_value());
+    SdvComms& sdvComms = sdvCommsResult.value();
 
     // Get service unit definitions for TirePressure unit type
     auto tireServiceUnitDefinitions =
-            getServiceUnitDefinitionsForUnitType(context, kTireUnitTypeStr);
+            getServiceUnitDefinitionsForUnitType(sdvComms, kTireUnitTypeStr);
     if (tireServiceUnitDefinitions.empty()) {
         LOG(ERROR) << "Couldn't find any services to connect to for TirePressure.";
     }
@@ -160,8 +154,9 @@ int main(int /* argc */, char** /* argv */) {
         auto metadata =
                 std::get<sdv_comms::sd::PublisherUnitMetadata>(serviceUnitDefinition.unit_metadata);
 
-        auto subNotified = dt::Subscriber::Create(context, unitIdentifier, subCreateOptions);
-        auto tireSubscriber = std::make_shared<dt::Subscriber>(std::move(subNotified.value()));
+        auto subNotified = sdvComms.CreateSubscriber(unitIdentifier, subCreateOptions);
+        CHECK(subNotified.has_value());
+        std::shared_ptr<dt::Subscriber> tireSubscriber = std::move(subNotified.value());
 
         // Read TirePressure message
         AddTirePressureMessageNotificationHandler(tireSubscriber, metadata.GetMessageSize());
@@ -169,7 +164,7 @@ int main(int /* argc */, char** /* argv */) {
 
     // Get service unit definitions for MirrorPositionAdjust unit type
     auto mirrorServiceUnitDefinitions =
-            getServiceUnitDefinitionsForUnitType(context, kMirrorUnitTypeStr);
+            getServiceUnitDefinitionsForUnitType(sdvComms, kMirrorUnitTypeStr);
     if (mirrorServiceUnitDefinitions.empty()) {
         LOG(ERROR) << "Couldn't find any services to connect to for MirrorPositionAdjust.";
     }
@@ -182,8 +177,9 @@ int main(int /* argc */, char** /* argv */) {
         auto metadata =
                 std::get<sdv_comms::sd::PublisherUnitMetadata>(serviceUnitDefinition.unit_metadata);
 
-        auto subNotified = dt::Subscriber::Create(context, unitIdentifier, subCreateOptions);
-        auto mirrorSubscribers = std::make_shared<dt::Subscriber>(std::move(subNotified.value()));
+        auto subNotified = sdvComms.CreateSubscriber(unitIdentifier, subCreateOptions);
+        CHECK(subNotified.has_value());
+        std::shared_ptr<dt::Subscriber> mirrorSubscribers = std::move(subNotified.value());
 
         // Read MirrorPositionAdjust message
         AddMirrorAdjustMessageNotificationHandler(mirrorSubscribers, metadata.GetMessageSize());

@@ -14,14 +14,13 @@
 
 #![allow(missing_docs)]
 
-use com_android_sdv_user_preferences_user_preferences_registry_service_rpc::Client as RegistryClient;
 use futures::future;
 use log::{debug, info, trace, warn};
+use sdv::mw::clientlib::create_rpc_client;
+use sdv::mw::{ClientOptions, SdvComms};
 use sdv::status::{SdvStatus, SdvStatusCode};
+use sdv_mw_rs_com_android_sdv_sample_user_preferences_hvac_service::ClientDescriptors;
 use sdv_mw_rs_com_android_sdv_sample_user_preferences_hvac_service::HVACService;
-use sdv_mw_rs_comms::Communicate;
-use sdv_mw_rs_comms::RpcClient;
-use sdv_mw_rs_sdv_comms::SdvComms;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -152,25 +151,25 @@ async fn hvac_service_main(context: ContextRef) -> sdv::status::SdvResult<()> {
         ],
     };
 
-    let attributes = sdv_mw_rs_comms::ClientAttributes::builder()
-        .server_name(
-            sdv_mw_rs_comms::UnitName::builder()
-                .vm_name("")
-                .package_name("com.android.sdv.sample.user_preferences")
-                .bundle_name("UserPreferencesServiceBundle")
-                .service_unit_name(RegistryClient::DEFAULT_UNIT_NAME)
-                .build()?,
-        )
-        .client_options(sdv_mw_rs_comms::ClientOptions::default())
-        .build()?;
-
-    let client = Arc::new(RegistryClient::new(comms.create_client_transport(&attributes).await?));
+    let client = create_rpc_client(
+        comms.as_ref(),
+        ClientDescriptors::COM_ANDROID_SDV_USER_PREFERENCES_USER_PREFERENCES_REGISTRY_SERVICE,
+        ClientOptions::default(),
+    )
+    .await?;
 
     let sb_implementation = Arc::new(
-        SimpleUserControllableServiceImpl::new(vec![hvac_setting_definition], client).await?,
+        SimpleUserControllableServiceImpl::new(vec![hvac_setting_definition], Arc::new(client))
+            .await?,
     );
 
-    let _hvac_service = HVACService::new(comms, (sb_implementation,)).await?;
+    let _hvac_service = HVACService::builder()
+        .set_comms(comms.clone())
+        .set_server_com_android_sdv_user_preferences_user_controllable_user_controllable_service(
+            sb_implementation,
+        )
+        .build()
+        .await?;
 
     info!("Started service bundle");
     let _ = future::pending::<anyhow::Result<()>>().await;

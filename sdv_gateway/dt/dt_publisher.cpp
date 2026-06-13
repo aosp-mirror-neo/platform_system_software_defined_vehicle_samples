@@ -24,12 +24,12 @@
 
 #include <google/protobuf/descriptor.pb.h>
 #include <mirror.pb.h>
-#include <sdv/context.hpp>
 #include <sdv/dt_publisher.hpp>
 #include <sdv/dt_subscriber.hpp>
 #include <sdv/identity.hpp>
 #include <sdv/sd_common.hpp>
 #include <sdv/sd_registration.hpp>
+#include <sdv/sdv_comms.hpp>
 #include <tire.pb.h>
 
 using namespace sdv_comms;
@@ -53,8 +53,8 @@ static const uint32_t kPubMessageSize = 64;
 static const uint32_t kPubMessageCount = 16;
 }  // namespace
 
-static auto CreateSamplePublisher(const ctx::Context& context, std::string unitTypeStr,
-                                  std::string unitName, std::string serializedDescriptorString) {
+static auto CreateSamplePublisher(SdvComms& sdvComms, std::string unitTypeStr, std::string unitName,
+                                  std::string serializedDescriptor) {
     // Unit type for new publisher.
     auto unitType = sd::UnitType::FromString(unitTypeStr);
     CHECK(unitType.has_value());
@@ -73,16 +73,16 @@ static auto CreateSamplePublisher(const ctx::Context& context, std::string unitT
     CHECK(unitRegArgs.SetPublisherUnitMetadata(publisherMetadata).isOk());
     CHECK(unitRegArgs
                   .SetApplicationMetadata(reinterpret_cast<const uint8_t*>(
-                                                  serializedDescriptorString.data()),
-                                          serializedDescriptorString.size())
+                                                  serializedDescriptor.data()),
+                                          serializedDescriptor.size())
                   .isOk());
 
     // Note unitRegArgs ownership passed to Publisher
-    auto pubResult = dt::Publisher::Create(context, std::move(unitRegArgs));
+    auto pubResult = sdvComms.CreatePublisher(std::move(unitRegArgs));
     CHECK(pubResult.has_value());
 
     // Build unitIdentifier for the publisher so we can return that as well
-    auto serviceId = context.GetSelfIdentity();
+    auto serviceId = sdvComms.GetSelfIdentity();
     CHECK(serviceId.has_value());
     auto unitIdentifier = id::UnitIdentifier::Create(serviceId.value(), unitName);
     CHECK(unitIdentifier.has_value());
@@ -126,18 +126,18 @@ std::string getSerializedDescriptorProto(const google::protobuf::Descriptor* des
 int main(int /* argc */, char** /* argv */) {
     using namespace android::sdv::samples::tire::publisher;
 
-    // Create a test context
     const auto fqinResult = id::ServiceFqin::FromString(kFqinStr);
     CHECK(fqinResult.has_value());
-    auto context = ctx::Context::Create(fqinResult.value()).value();
-    CHECK(context.IsValid());
+    auto sdvCommsResult = GetSdvComms(fqinResult.value());
+    CHECK(sdvCommsResult.has_value());
+    SdvComms& sdvComms = sdvCommsResult.value();
 
     LOG(INFO) << "Creating TirePressure Publisher";
 
     std::string serializedTireFileDescriptorProto = getSerializedDescriptorProto(
             com::android::sdv::samples::gateway::TirePressure::descriptor());
     auto [tirePublisher, tirePubUnitId] =
-            CreateSamplePublisher(context, kTireUnitTypeStr, kTireUnitNameStr,
+            CreateSamplePublisher(sdvComms, kTireUnitTypeStr, kTireUnitNameStr,
                                   serializedTireFileDescriptorProto);
     LOG(INFO) << "TirePressure Publisher created!";
 
@@ -145,7 +145,7 @@ int main(int /* argc */, char** /* argv */) {
     std::string serializedMirrorFileDescriptorProto = getSerializedDescriptorProto(
             com::android::sdv::samples::gateway::MirrorPositionAdjust::descriptor());
     auto [mirrorPublisher, mirrorPubUnitId] =
-            CreateSamplePublisher(context, kMirrorUnitTypeStr, kMirrorUnitNameStr,
+            CreateSamplePublisher(sdvComms, kMirrorUnitTypeStr, kMirrorUnitNameStr,
                                   serializedMirrorFileDescriptorProto);
     LOG(INFO) << "MirrorPositionAdjust Publisher created!";
 
@@ -172,7 +172,7 @@ int main(int /* argc */, char** /* argv */) {
             tireProto->set_location(
                     com::android::sdv::samples::gateway::TirePressure_Location_FRONT_RIGHT);
         }
-        serializeAndPublishMessage(std::move(tireProto), &tirePublisher);
+        serializeAndPublishMessage(std::move(tireProto), tirePublisher.get());
 
         std::this_thread::sleep_for(std::chrono::seconds(3));
 
@@ -184,7 +184,7 @@ int main(int /* argc */, char** /* argv */) {
                 com::android::sdv::samples::gateway::MirrorPositionAdjust_Axis_AXIS_X);
         const float randomIntensity = (float)(rand()) / (float)(RAND_MAX);
         mirrorProto->set_intensity(randomIntensity);
-        serializeAndPublishMessage(std::move(mirrorProto), &mirrorPublisher);
+        serializeAndPublishMessage(std::move(mirrorProto), mirrorPublisher.get());
 
         std::this_thread::sleep_for(std::chrono::seconds(3));
     }

@@ -20,17 +20,18 @@ use anyhow::anyhow;
 use com_android_sdv_orchestrator_custom_state_service_rpc::Client;
 use futures_util::stream::StreamExt;
 use log::info;
-use protobuf::{well_known_types::timestamp::Timestamp, MessageField};
+use protobuf::{MessageField, well_known_types::timestamp::Timestamp};
 use sdv::mw::Communicate;
 use sdv::{
     mw::{ClientOptions, RpcClient, SdvComms, UnitName, UnitQuery},
     status::SdvStatus,
 };
-use sdv_mw_rs_com_android_sdv_sample_orchestrator_custom_mode_control_bundle::ClientDescriptors;
+use sdv_mw_rs_com_android_sdv_sample_orchestrator_custom_mode_control_bundle::CustomModeControlBundle as MwCustomModeControlBundle;
 use sdv_orch_api_stable::local_custom_modes::SetCustomStateRequest;
 use std::result::Result::Ok;
 use std::{
     future::Future,
+    sync::Arc,
     thread::{self, JoinHandle},
 };
 use tokio_util::sync::CancellationToken;
@@ -68,7 +69,9 @@ impl ServiceBundle for CustomModeControlBundle {
 
     /// Called when the service bundle is started by the system.
     fn on_start(&mut self) {
-        info!("control bundle, on_start. Started by default by orchestrator, see orchestrator configuration file.");
+        info!(
+            "control bundle, on_start. Started by default by orchestrator, see orchestrator configuration file."
+        );
         //offload word to a separate thread
         let cancellation_token = CancellationToken::new();
         let context_ref = self.context;
@@ -115,12 +118,10 @@ async fn send_custom_mode_state(context: ContextRef) -> Result<(), anyhow::Error
         .build()?;
 
     wait_for_rpc_server(&comms, service_name.clone()).await?;
-    let client: Client = sdv_mw_clientlib::create_rpc_client(
-        &comms,
-        ClientDescriptors::<Client>::COM_ANDROID_SDV_ORCHESTRATOR_CUSTOM_STATE_SERVICE,
-        ClientOptions::default(),
-    )
-    .await?;
+    let mw_bundle: MwCustomModeControlBundle =
+        MwCustomModeControlBundle::new(Arc::new(comms)).await?;
+    let client: Client =
+        mw_bundle.create_rpc_client(service_name, ClientOptions::default()).await?;
 
     let request = SetCustomStateRequest {
         mode: String::from(CUSTOM_MODE_NAME),
