@@ -41,6 +41,5 @@ rust_binary {
         "libsdv_mw_rs_com_android_sdv_vpm_vpm_system_service_bundle",
     ],
     required: ["com.android.sdv.vpm.vehicle.client.subscriber"],
-    system_ext_specific: true,
     ld_flags: ["-Wl,--no-as-needed"],
 }
