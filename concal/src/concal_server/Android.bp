@@ -24,6 +24,7 @@ rust_ffi_shared {
     srcs: ["src/concal_sb_lib.rs"],
     rustlibs: [
         "libconcal_api",
+        "libregex",
         "liblog_rust",
         "libprotobuf",
         "librand",
@@ -62,6 +63,7 @@ rust_test {
     ],
     rustlibs: [
         "libconcal_api",
+        "libregex",
         "libitertools",
         "liblog_rust",
         "libprotobuf_parse",

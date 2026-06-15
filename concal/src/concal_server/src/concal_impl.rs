@@ -30,7 +30,7 @@ use std::option::Option;
 use std::sync::Mutex;
 
 use crate::configuration::*;
-use crate::hashable_config_id::HashableConfigId;
+use crate::hashable_config_id::{self, HashableConfigId};
 use crate::trie::*;
 use crate::versioned_object::VersionedObject;
 
@@ -191,6 +191,13 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::InvalidArgument,
                 format!("ConfigId fields contain an empty string: {config_id:?}"),
+            ));
+        }
+
+        if let Err(err_msg) = hashable_config_id::validate(&config_id) {
+            return Err(sdv_status_rs::SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                err_msg,
             ));
         }
         if mlock.base_configs.contains_key(&config_id)
@@ -1129,5 +1136,17 @@ mod tests {
         // Verify GetConfig STILL returns NotFound (it was not restored from history)
         let resp = get_config(&service, &config_id).await;
         assert_eq!(resp.unwrap_err().status_code(), SdvStatusCode::NotFound);
+    }
+
+    #[tokio::test]
+    async fn register_config_metadata_fails_for_invalid_config_name() {
+        let service = SampleOemConCalServiceBundleImpl::new();
+        let config = test_config();
+
+        let mut invalid_config_id = test_config_id();
+        // This name is too long
+        invalid_config_id.config_name = "a".repeat(49);
+        let resp = register_config_metadata(&service, &invalid_config_id, &config).await;
+        assert_eq!(resp.unwrap_err().status_code(), SdvStatusCode::InvalidArgument);
     }
 }
