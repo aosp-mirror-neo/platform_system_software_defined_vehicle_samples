@@ -117,10 +117,10 @@ publisher { message: "com.android.sdv.someip.CombinedWheelMessage" topic: "combi
 
 publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
 
-publisher { message: "com.sdv.google.display_safety.CurrentGear" topic: "current-gear" }
+publisher { message: "com.google.sdv.display_safety.CurrentGear" topic: "current-gear" }
 
 publisher {
-  message: "com.sdv.google.display_safety.TellTaleStatus"
+  message: "com.google.sdv.display_safety.TellTaleStatus"
   topic: "fog-lights"
   topic: "park-lights"
   topic: "hibeam"
@@ -134,7 +134,7 @@ publisher {
 }
 
 publisher {
-  message: "com.sdv.google.display_safety.VehicleSpeed"
+  message: "com.google.sdv.display_safety.VehicleSpeed"
   topic: "vehicle-speed"
   topic: "speedlimit"
   topic: "max-speed"
@@ -159,7 +159,7 @@ publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
-publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
+publisher { message: "com.google.sdv.display_safety.EngineRpm" topic: "engine-rpm" }
 
 publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
 

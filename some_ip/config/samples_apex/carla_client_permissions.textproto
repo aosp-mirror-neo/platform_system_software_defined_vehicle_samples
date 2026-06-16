@@ -24,24 +24,24 @@ subscriber {
   topic: "carla-vehicle-gnss-data"
 }
 
-subscriber { message: "com.sdv.google.display_safety.CurrentGear" topic: "current-gear" }
+subscriber { message: "com.google.sdv.display_safety.CurrentGear" topic: "current-gear" }
 
 publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
 
-publisher { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
-subscriber { message: "com.sdv.google.display_safety.EngineRpm" topic: "engine-rpm" }
+publisher { message: "com.google.sdv.display_safety.EngineRpm" topic: "engine-rpm" }
+subscriber { message: "com.google.sdv.display_safety.EngineRpm" topic: "engine-rpm" }
 
 publisher {
-  message: "com.sdv.google.display_safety.VehicleSpeed"
+  message: "com.google.sdv.display_safety.VehicleSpeed"
   topic: "vehicle-speed"
   topic: "max-speed"
   topic: "speedlimit"
 }
 subscriber {
-  message: "com.sdv.google.display_safety.VehicleSpeed"
+  message: "com.google.sdv.display_safety.VehicleSpeed"
   topic: "vehicle-speed"
   topic: "max-speed"
   topic: "speedlimit"
@@ -56,7 +56,7 @@ publisher { message: "com.android.sdv.someip.LightCommand" topic: "light-command
 subscriber { message: "com.android.sdv.someip.LightCommand" topic: "light-command" }
 
 publisher {
-  message: "com.sdv.google.display_safety.TellTaleStatus"
+  message: "com.google.sdv.display_safety.TellTaleStatus"
   topic: "open-doors"
   topic: "open-trunk"
   topic: "speed-limit-displayed"

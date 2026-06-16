@@ -208,19 +208,19 @@ service_bundle {
     # start CARLA sim related declarations
     ###
     publisher {
-      message: "com.sdv.google.display_safety.EngineRpm"
+      message: "com.google.sdv.display_safety.EngineRpm"
       topic: "engine-rpm"
       capacity: 6
     }
 
     publisher {
-      message: "com.sdv.google.display_safety.CurrentGear"
+      message: "com.google.sdv.display_safety.CurrentGear"
       topic: "current-gear"
       capacity: 6
     }
 
     publisher {
-      message: "com.sdv.google.display_safety.TellTaleStatus"
+      message: "com.google.sdv.display_safety.TellTaleStatus"
       topic: "fog-lights"
       topic: "park-lights"
       topic: "hibeam"
@@ -235,7 +235,7 @@ service_bundle {
     }
 
     publisher {
-      message: "com.sdv.google.display_safety.VehicleSpeed"
+      message: "com.google.sdv.display_safety.VehicleSpeed"
       topic: "vehicle-speed"
       topic: "speedlimit"
       topic: "max-speed"
