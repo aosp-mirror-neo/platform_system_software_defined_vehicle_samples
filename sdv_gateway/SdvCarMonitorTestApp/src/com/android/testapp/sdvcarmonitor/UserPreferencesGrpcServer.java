@@ -77,6 +77,7 @@ public class UserPreferencesGrpcServer {
 
   public void start() {
     new Thread() {
+      @Override
       public void run() {
         try {
           Log.d(TAG, "UserPreferencesGrpcServer thread started");

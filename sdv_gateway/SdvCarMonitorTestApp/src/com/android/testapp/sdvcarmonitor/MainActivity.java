@@ -28,6 +28,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+
 import com.android.sdv.sample.foo.FooMessage;
 import com.android.sdv.sdvgrpclibrary.ClusterGrpc;
 import com.android.sdv.sdvgrpclibrary.CreateUserRequest;
@@ -56,13 +57,15 @@ import com.android.sdv.sdvgrpclibrary.TpmsStateResponse;
 import com.android.sdv.sdvgrpclibrary.User;
 import com.android.sdv.sdvgrpclibrary.UserPreferencesAdminServiceGrpc;
 import com.android.sdv.sdvgrpclibrary.UserPreferencesManagementServiceGrpc;
+
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
 import com.google.protobuf.Empty;
+
 import google.sdv.gateway.client.ClientNotificationType;
+import google.sdv.gateway.client.OnMessagesAvailableListener;
 import google.sdv.gateway.client.Publisher;
 import google.sdv.gateway.client.PublisherUnitMetadata;
-import google.sdv.gateway.client.RpcChannelDescriptor;
 import google.sdv.gateway.client.SdvGatewayClient;
 import google.sdv.gateway.client.SdvGatewayRuntimeException;
 import google.sdv.gateway.client.SdvGatewayStatusCode;
@@ -71,12 +74,12 @@ import google.sdv.gateway.client.ServiceUnitChangeListener;
 import google.sdv.gateway.client.ServiceUnitDefinition;
 import google.sdv.gateway.client.Subscriber;
 import google.sdv.gateway.client.SubscriberDescriptor;
-import google.sdv.gateway.client.OnMessagesAvailableListener;
 import google.sdv.gateway.client.Subscription;
 import google.sdv.gateway.client.SubscriptionNotificationListener;
 import google.sdv.gateway.client.SubscriptionNotificationType;
 import google.sdv.gateway.client.UnitNameDiscoveryArgs;
 import google.sdv.gateway.client.UnitType;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -1453,13 +1456,14 @@ public class MainActivity extends Activity {
 
   private void updateHealthCheckText(HealthCheckStateResponse state) {
     if (state == null) return;
-    StringBuilder builder = new StringBuilder(state.getMessage()).append("\n");
+    StringBuilder builder = new StringBuilder(state.getMessage()).append('\n');
     if (state.getValid()) {
       HealthCheckState hcs = state.getHealthCheckState();
-      builder.append("Engine temperature: ").append(hcs.getEngineTemperature()).append("\n")
-             .append("Oil level: ").append(oilLevelToString(hcs.getOilLevel())).append("\n")
-             .append("Coolant level: ").append(hcs.getCoolantLevel()).append("%\n")
-             .append("Fuel level: ").append(hcs.getFuelLevel()).append("%\n");
+      builder.append("Engine temperature: ").append(hcs.getEngineTemperature())
+             .append("\nOil level: ").append(oilLevelToString(hcs.getOilLevel()))
+             .append("\nCoolant level: ").append(hcs.getCoolantLevel())
+             .append("%\nFuel level: ").append(hcs.getFuelLevel())
+             .append("%\n");
     }
     builder.append("End of health check response.\n");
     updateStatusText(mHealthCheckResult, "%s", builder.toString());
