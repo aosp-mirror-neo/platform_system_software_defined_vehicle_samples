@@ -609,9 +609,6 @@ public class MainActivity extends Activity {
   }
 
   private ServiceUnitInfo getServiceUnitInfo() {
-    String packageName;
-    String serviceBundleName;
-    String serviceUnitName;
     if (mFooMessagePublicationVariant == FooMessagePublicationVariant.SOMEIP) {
       return new ServiceUnitInfo(
           FOO_SOMEIP_PACKAGE, FOO_SOMEIP_SERVICE_BUNDLE, FOO_SOMEIP_SERVICE_UNIT);
