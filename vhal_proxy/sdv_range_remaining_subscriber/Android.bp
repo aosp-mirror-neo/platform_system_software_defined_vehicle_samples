@@ -15,20 +15,26 @@
 rust_binary {
     name: "sdv_range_remaining_subscriber",
     srcs: ["range_remaining_subscriber.rs"],
+    defaults: [
+        "sdv_tracing@rust_defaults",
+    ],
     rustlibs: [
         // keep-sorted start
         "libanyhow",
         "libbinder_rs",
         "libcxx",
         "libfutures",
+        "libfutures_util",
         "liblibc",
         "liblog_rust",
-        "liblogger",
         "libprotobuf",
         "librand",
-        "libsdv_comms_rs",
-        "libsdv_status_rs",
+        "libsdv_log_rust",
+        "libsdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_subscriber_bundle",
+        "libsdv_rs",
         "libtokio",
+        "libvhal_proxy_range_remaining_proto",
+        "libvsidl_v1_stdlib_proto_rs",
         // keep-sorted end
     ],
     vendor: true,
