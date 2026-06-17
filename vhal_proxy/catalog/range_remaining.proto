@@ -18,5 +18,5 @@ syntax = "proto3";
 package com.android.sdv.sample.vsidl_vhal_proxy_integration;
 
 message RangeRemaining {
-  uint64 range = 1;
+  float range = 1;
 }
