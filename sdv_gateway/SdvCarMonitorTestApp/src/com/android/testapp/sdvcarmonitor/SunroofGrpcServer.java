@@ -43,6 +43,7 @@ public class SunroofGrpcServer {
 
   public void start() {
     new Thread() {
+      @Override
       public void run() {
         try {
           UnitType unitType =
