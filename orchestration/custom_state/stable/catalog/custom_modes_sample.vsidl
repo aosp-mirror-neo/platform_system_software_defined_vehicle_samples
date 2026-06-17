@@ -14,11 +14,10 @@
 # proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
 # proto-message: VsidlEntry
 
-# We use the same package and name from the sample that has the orch config with the custom modes definition.
-package: "com.android.sdv.sample.lifecycle"
+package: "com.android.sdv.test.orchestrator"
 
 service_bundle {
-    name: "LifecycleCppSampleServiceBundle"
+    name: "CustomStateSampleServiceBundle"
 
     client {
         service: "com.android.sdv.orchestrator.CustomStateService"

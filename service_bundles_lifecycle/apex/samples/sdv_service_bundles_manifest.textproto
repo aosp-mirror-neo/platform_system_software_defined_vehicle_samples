@@ -32,8 +32,6 @@ sdv_service_bundle_metadata {
   version_number: 0
   version_name: "0.1 Alpha"
   native_library_path: "lib64/liboem_service_bundle_cpp_sample.so"
-  authorization_policy_path: "etc/permissions/LifecycleCppSampleServiceBundle.textproto"
-  orchestration_config_path: "etc/orchestration/LifecycleCppSampleServiceBundle.textproto"
 }
 
 ## Integration tests.

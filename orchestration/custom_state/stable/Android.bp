@@ -29,7 +29,7 @@ rust_binary {
     rustlibs: [
         "libprotobuf",
         "libsdv_orch_api_stable",
-        "libsdv_mw_rs_com_android_sdv_sample_lifecycle_lifecycle_cpp_sample_service_bundle",
+        "libsdv_mw_rs_com_android_sdv_test_orchestrator_custom_state_sample_service_bundle",
         "libcom_android_sdv_orchestrator_custom_state_service_rpc_rs",
         "libsdv_mw_rs_sdv_comms",
         "libsdv_mw_rs_comms",
