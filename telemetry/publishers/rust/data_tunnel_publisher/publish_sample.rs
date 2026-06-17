@@ -24,9 +24,9 @@ use anyhow::Context;
 use log::{error, info};
 use protobuf::{Message, MessageFull};
 use rand::Rng;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
-use sdv_comms::ContextRef;
 use std::str::FromStr;
 use tokio::time::sleep;
 
@@ -63,6 +63,7 @@ async fn create_dt_publisher(
         ctx,
         unit_type,
         unit_name,
+        None,
         MESSAGE_COUNT,
         MESSAGE_SIZE,
         publisher_metadata.write_to_bytes()?,
