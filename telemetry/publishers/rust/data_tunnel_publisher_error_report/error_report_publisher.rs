@@ -23,9 +23,9 @@ use error_report_publisher_proto::error_report_publisher::ErrorReportData;
 use log::{error, info, trace};
 use protobuf::{Message, MessageFull};
 use rand::Rng;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
-use sdv_comms::ContextRef;
 use sdv_proto_reflection_rs::message_metadata::MessageMetadata;
 use sdv_telemetry_comms_stack_wrapper::data_tunnel_publisher::DataTunnelPublisher;
 use sdv_telemetry_comms_utils::wait_for_sdv_agents_and_create_context;
@@ -71,6 +71,7 @@ async fn create_dt_publisher(
         ctx,
         unit_type,
         unit_name,
+        None,
         MESSAGE_COUNT,
         MESSAGE_SIZE,
         publisher_metadata.write_to_bytes()?,
