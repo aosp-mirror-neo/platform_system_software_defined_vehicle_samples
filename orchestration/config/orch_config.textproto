@@ -28,3 +28,10 @@ state {
   condition { custom_state { mode: "E2E-TESTS" state: "monitoring-and-recovering-bundles-start" } }
   groups_states { started: "monitoring_and_recovering_bundle_started" }
 }
+
+service_bundle_config {
+  package_name: "com.android.sdv.test.orchestrator"
+  service_bundle_name: "CustomStateSampleServiceBundle"
+  custom_mode: "CHARGING"
+  custom_mode: "E2E-TESTS"
+}

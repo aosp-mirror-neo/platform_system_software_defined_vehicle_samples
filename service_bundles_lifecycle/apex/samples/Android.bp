@@ -44,8 +44,6 @@ apex {
         "com.sdv.google.sample.lifecycle.scheduling_affinity_config",
         // Linker configuration to enable loading library from apex.
         "com.sdv.google.sample.lifecycle.linker-config",
-        "LifecycleCppSampleServiceBundle-permissions",
-        "LifecycleCppSampleServiceBundle-orchestration",
         "LifecycleRustSampleServiceBundle-orchestration",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
@@ -68,23 +66,6 @@ prebuilt_etc {
     filename: "sdv_service_bundles_manifest.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
-    installable: false,
-}
-
-// File with the Authz permissions of LifecycleCppSampleServiceBundle stored in the apex.
-prebuilt_etc {
-    name: "LifecycleCppSampleServiceBundle-permissions",
-    src: "permissions/LifecycleCppSampleServiceBundle.textproto",
-    filename: "LifecycleCppSampleServiceBundle.textproto",
-    sub_dir: "permissions",
-    installable: false,
-}
-
-prebuilt_etc {
-    name: "LifecycleCppSampleServiceBundle-orchestration",
-    src: "orchestration/LifecycleCppSampleServiceBundle.textproto",
-    filename: "LifecycleCppSampleServiceBundle.textproto",
-    sub_dir: "orchestration",
     installable: false,
 }
 
