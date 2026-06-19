@@ -327,16 +327,19 @@ async fn monitor_rpc(foo_rpc_client: FooRpcClient) {
         }
     });
 
-    // 3. Concurrent Client-Streaming Task (Infinite, overlapping finite streams)
+    // 3. Concurrent Client-Streaming Task (Infinite, non-overlapping finite streams)
     let c3 = client.clone();
     join_set.spawn(async move {
         let load = create_load(SYS_PROP_PAYLOAD_FILLING_VALUE, SYS_PROP_LOAD_SIZE);
+        let stream_size = 5;
         let mut counter = 1;
         loop {
             let load_clone = load.clone();
             let start = counter;
-            let end = counter + 4; // Send 5 messages per stream
-            counter += 1; // Shift by 1 for the next stream to ensure response increases by 1
+            let end = counter + stream_size - 1;
+            // Shift by `stream_size` to make streams non-overlapping so that request
+            // sequence numbers are strictly increasing across streams.
+            counter += stream_size;
 
             let cs_output = stream! {
                 for i in start..=end {
