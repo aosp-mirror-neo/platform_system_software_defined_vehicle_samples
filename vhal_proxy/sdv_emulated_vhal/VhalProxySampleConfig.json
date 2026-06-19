@@ -306,7 +306,7 @@
       "messageMapping": {
         "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeState",
         "fieldPath": "parking_brake_on",
-        "messageSize": 6,
+        "messageSize": 3,
         "messageCount": 8,
         "dtAction": "ACTION_SUBSCRIBE"
       },

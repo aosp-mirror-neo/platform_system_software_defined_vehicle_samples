@@ -15,33 +15,27 @@
 rust_binary {
     name: "sdv_parking_brake_state",
     srcs: ["parking_brake_state_publisher.rs"],
+    defaults: [
+        "sdv_tracing@rust_defaults",
+    ],
     rustlibs: [
         // keep-sorted start
         "libanyhow",
+        "libbinder_rs",
         "libcxx",
+        "libfutures",
         "liblibc",
         "liblog_rust",
-        "liblogger",
-        "libparking_brake_state_proto",
         "libprotobuf",
         "librand",
-        "libsdv_comms_rs",
+        "libsdv_log_rust",
+        "libsdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_parking_brake_state_publisher",
+        "libsdv_rs",
         "libsdv_status_rs",
         "libtokio",
+        "libvhal_proxy_parking_brake_state_proto",
+        "libvsidl_v1_stdlib_proto_rs",
         // keep-sorted end
     ],
-    product_specific: true,
-}
-
-rust_protobuf {
-    name: "libparking_brake_state_proto",
-    crate_name: "parking_brake_state_proto",
-    protos: [
-        "parking_brake_state.proto",
-    ],
-    proto_flags: [
-        "-I external/protobuf/src",
-    ],
-    source_stem: "configurable_publisher_source",
     product_specific: true,
 }
