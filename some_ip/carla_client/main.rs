@@ -14,9 +14,9 @@
 
 //! SDV Client of Carla simulator. Data is bridged across SOME/IP broker
 use anyhow::anyhow;
+use futures::SinkExt;
 use futures::channel::mpsc;
 use futures::stream;
-use futures::SinkExt;
 use futures_util::Stream;
 use futures_util::StreamExt;
 use log::error;
@@ -28,20 +28,20 @@ use oem_harry_vehicle_messages_catalog_v1::vehicledata::VehicleSpeed;
 use protobuf::Message;
 use protobuf::MessageFull;
 use rand::Rng;
+use sdv::comms::ContextRef;
 use sdv::comms::id::ServiceFqin;
 use sdv::comms::rpc::Client;
 use sdv::comms::rpc::ClientOptions;
 use sdv::comms::sd::ServiceDiscoveryManager;
 use sdv::comms::sd::ServiceUnitChangeEvent::Registered;
-use sdv::comms::ContextRef;
-use sdv::mw::clientlib::create_observer;
-use sdv::mw::clientlib::create_publisher;
-use sdv::mw::clientlib::create_registration_event_stream;
-use sdv::mw::clientlib::PublisherDescriptorFull;
-use sdv::mw::clientlib::SubscriberDescriptorFull;
 use sdv::mw::Availability;
 use sdv::mw::SdvComms;
 use sdv::mw::SubscribeOptions;
+use sdv::mw::clientlib::PublisherDescriptorFull;
+use sdv::mw::clientlib::SubscriberDescriptorFull;
+use sdv::mw::clientlib::create_observer;
+use sdv::mw::clientlib::create_publisher;
+use sdv::mw::clientlib::create_registration_event_stream;
 use sdv::status::SdvResult;
 use sdv::status::SdvStatus;
 use sdv::status::SdvStatusCode;
@@ -184,7 +184,9 @@ async fn main() -> anyhow::Result<()> {
 
 async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CarlaVehicleGnssData>(ctx, CARLA_GNSS_DATA_TOPIC).await?;
-    println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe.");
+    println!(
+        "Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gnss_data_on_sdv' to observe."
+    );
     gnss_data
         .for_each(async |s| {
             info!("carla_gnss_data_on_sdv: {s:?}");
@@ -195,7 +197,9 @@ async fn report_carla_gnss_data(ctx: ContextRef) -> anyhow::Result<()> {
 
 async fn report_carla_gear_data(ctx: ContextRef) -> anyhow::Result<()> {
     let gnss_data = get_topic_stream::<CurrentGear>(ctx, "current-gear").await?;
-    println!("Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gear_data_on_sdv' to observe.");
+    println!(
+        "Starting to collect Carla Gnss Data publication. use 'adb logcat | grep carla_gear_data_on_sdv' to observe."
+    );
     gnss_data
         .for_each(async |s| {
             info!("carla_gear_data_on_sdv: {s:?}");
@@ -272,8 +276,8 @@ async fn send_fake_remaining_range_data(context: ContextRef) -> anyhow::Result<(
     )
     .await?;
 
-    let full_range: u64 = 400;
-    let mut range: u64 = full_range;
+    let full_range: f32 = 400.0;
+    let mut range: f32 = full_range;
 
     let mut interval = tokio::time::interval(Duration::from_millis(100));
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -285,8 +289,8 @@ async fn send_fake_remaining_range_data(context: ContextRef) -> anyhow::Result<(
 
         info!("Published remaining range data: {:?}", data);
 
-        range -= 5;
-        if range == 0 {
+        range -= 5.0;
+        if range <= 0.0 {
             range = full_range;
         }
     }
@@ -544,7 +548,9 @@ async fn send_lock_command_pub_to_carla_command_queue(
     mut rx: mpsc::Sender<CarlaCommand>,
 ) -> anyhow::Result<()> {
     let lock_action_stream = get_topic_stream::<LockCommand>(ctx, "cloud-lock-command").await?;
-    println!("Starting to collect LockAction publication. use 'adb logcat | grep carla_lock_action' to observe.");
+    println!(
+        "Starting to collect LockAction publication. use 'adb logcat | grep carla_lock_action' to observe."
+    );
     lock_action_stream
         .for_each(move |a| {
             info!("carla_lock_action: {a:?}");
@@ -570,7 +576,9 @@ async fn send_light_command_pub_to_carla_command_queue(
 ) -> anyhow::Result<()> {
     let mut light_action_stream =
         get_topic_stream::<LightCommand>(ctx, LIGHT_COMMAND_TOPIC).await?;
-    println!("Starting to collect LightCommand publication. use 'adb logcat | grep carla_light_action' to observe.");
+    println!(
+        "Starting to collect LightCommand publication. use 'adb logcat | grep carla_light_action' to observe."
+    );
     while let Some(a) = light_action_stream.next().await {
         let a = a?;
         info!("carla_light_action: {a:?}");
@@ -658,7 +666,9 @@ async fn get_carla_client(ctx: ContextRef) -> anyhow::Result<Client> {
 
 async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_VEHICLE_SPEED_TOPIC).await?;
-    println!("Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
+    println!(
+        "Starting to collect Carla Speed publication. use 'adb logcat | grep someip_carla_client' to observe."
+    );
     speed
         .for_each(async |s| {
             info!("Carla speed: {s:?}");
@@ -669,7 +679,9 @@ async fn report_carla_vehicle_speed(ctx: ContextRef) -> SdvResult<()> {
 
 async fn report_carla_max_speed(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<VehicleSpeed>(ctx, DS_MAX_SPEED_TOPIC).await?;
-    println!("Starting to collect Carla Max Speed publication. use 'adb logcat | grep someip_carla_client' to observe.");
+    println!(
+        "Starting to collect Carla Max Speed publication. use 'adb logcat | grep someip_carla_client' to observe."
+    );
     speed
         .for_each(async |s| {
             info!("Carla max speed: {s:?}");
@@ -680,7 +692,9 @@ async fn report_carla_max_speed(ctx: ContextRef) -> SdvResult<()> {
 
 async fn report_carla_engine_rpm(ctx: ContextRef) -> SdvResult<()> {
     let speed = get_topic_stream::<EngineRpm>(ctx, DS_ENGINE_RPM_TOPIC).await?;
-    println!("Starting to collect Carla Engine Rpm publication. use 'adb logcat | grep someip_carla_client' to observe.");
+    println!(
+        "Starting to collect Carla Engine Rpm publication. use 'adb logcat | grep someip_carla_client' to observe."
+    );
     speed
         .for_each(async |s| {
             info!("Carla engine rpm: {s:?}");
