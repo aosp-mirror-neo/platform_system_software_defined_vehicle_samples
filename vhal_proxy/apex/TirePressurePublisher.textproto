@@ -19,3 +19,18 @@ publisher {
   message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
   topic: "sdv-sample-vhal-proxy-tire-pressure-front-left"
 }
+
+publisher {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
+  topic: "sdv-sample-vhal-proxy-tire-pressure-front-right"
+}
+
+publisher {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
+  topic: "sdv-sample-vhal-proxy-tire-pressure-rear-left"
+}
+
+publisher {
+  message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
+  topic: "sdv-sample-vhal-proxy-tire-pressure-rear-right"
+}

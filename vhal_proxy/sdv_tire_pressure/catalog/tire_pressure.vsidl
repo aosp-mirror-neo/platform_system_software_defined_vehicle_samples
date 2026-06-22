@@ -12,4 +12,22 @@ service_bundle {
     message: "TirePressure"
     topic: "sdv-sample-vhal-proxy-tire-pressure-front-left"
   }
+
+  publisher {
+    capacity: 8
+    message: "TirePressure"
+    topic: "sdv-sample-vhal-proxy-tire-pressure-front-right"
+  }
+
+  publisher {
+    capacity: 8
+    message: "TirePressure"
+    topic: "sdv-sample-vhal-proxy-tire-pressure-rear-left"
+  }
+
+  publisher {
+    capacity: 8
+    message: "TirePressure"
+    topic: "sdv-sample-vhal-proxy-tire-pressure-rear-right"
+  }
 }

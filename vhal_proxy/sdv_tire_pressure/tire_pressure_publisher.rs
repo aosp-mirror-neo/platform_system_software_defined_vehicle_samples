@@ -91,15 +91,54 @@ async fn sdv_main(comms: Arc<dyn sdv::mw::Communicate>) -> sdv::status::SdvResul
 
     // TODO(b/527452357): Remove these overrides once VHAL proxy supports natively generated
     // vsidlc service unit names and variable-length messages.
-    let descriptor = sdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_tire_pressure_publisher::PublisherDescriptors::<TirePressure>::SDV_SAMPLE_VHAL_PROXY_TIRE_PRESSURE_FRONT_LEFT
+    let descriptor_fl = sdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_tire_pressure_publisher::PublisherDescriptors::<TirePressure>::SDV_SAMPLE_VHAL_PROXY_TIRE_PRESSURE_FRONT_LEFT
         .clone()
         .with_max_message_size(6)
         .with_service_unit_name("sdv-sample-vhal-proxy-tire-pressure-front-left");
 
-    let mut publisher = match clientlib::create_publisher(comms.as_ref(), &descriptor).await {
+    let mut publisher_fl = match clientlib::create_publisher(comms.as_ref(), &descriptor_fl).await {
         Ok(p) => p,
         Err(e) => {
-            error!("Failed to create publisher: {e:?}");
+            error!("Failed to create publisher for front left: {e:?}");
+            return Err(e);
+        }
+    };
+
+    let descriptor_fr = sdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_tire_pressure_publisher::PublisherDescriptors::<TirePressure>::SDV_SAMPLE_VHAL_PROXY_TIRE_PRESSURE_FRONT_RIGHT
+        .clone()
+        .with_max_message_size(6)
+        .with_service_unit_name("sdv-sample-vhal-proxy-tire-pressure-front-right");
+
+    let mut publisher_fr = match clientlib::create_publisher(comms.as_ref(), &descriptor_fr).await {
+        Ok(p) => p,
+        Err(e) => {
+            error!("Failed to create publisher for front right: {e:?}");
+            return Err(e);
+        }
+    };
+
+    let descriptor_rl = sdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_tire_pressure_publisher::PublisherDescriptors::<TirePressure>::SDV_SAMPLE_VHAL_PROXY_TIRE_PRESSURE_REAR_LEFT
+        .clone()
+        .with_max_message_size(6)
+        .with_service_unit_name("sdv-sample-vhal-proxy-tire-pressure-rear-left");
+
+    let mut publisher_rl = match clientlib::create_publisher(comms.as_ref(), &descriptor_rl).await {
+        Ok(p) => p,
+        Err(e) => {
+            error!("Failed to create publisher for rear left: {e:?}");
+            return Err(e);
+        }
+    };
+
+    let descriptor_rr = sdv_mw_rs_com_android_sdv_sample_vsidl_vhal_proxy_integration_tire_pressure_publisher::PublisherDescriptors::<TirePressure>::SDV_SAMPLE_VHAL_PROXY_TIRE_PRESSURE_REAR_RIGHT
+        .clone()
+        .with_max_message_size(6)
+        .with_service_unit_name("sdv-sample-vhal-proxy-tire-pressure-rear-right");
+
+    let mut publisher_rr = match clientlib::create_publisher(comms.as_ref(), &descriptor_rr).await {
+        Ok(p) => p,
+        Err(e) => {
+            error!("Failed to create publisher for rear right: {e:?}");
             return Err(e);
         }
     };
@@ -107,10 +146,22 @@ async fn sdv_main(comms: Arc<dyn sdv::mw::Communicate>) -> sdv::status::SdvResul
     let mut data_generator = TirePressureGenerator::new();
     loop {
         let message = data_generator.generate();
-        // TODO(b/526597116): Revert to `publisher.publish(&message)` once fixed-size padding is no longer required by the VHAL proxy subscriber.
-        match publisher.publish_buffered(&message) {
-            Ok(_) => trace!("Message published to DT"),
-            Err(err) => error!("Failed to publish message to DT: {err:?}"),
+        // TODO(b/526597116): Revert to `publish(&message)` once fixed-size padding is no longer required by the VHAL proxy subscriber.
+        match publisher_fl.publish_buffered(&message) {
+            Ok(_) => trace!("Message published to DT (FL)"),
+            Err(err) => error!("Failed to publish message to DT (FL): {err:?}"),
+        }
+        match publisher_fr.publish_buffered(&message) {
+            Ok(_) => trace!("Message published to DT (FR)"),
+            Err(err) => error!("Failed to publish message to DT (FR): {err:?}"),
+        }
+        match publisher_rl.publish_buffered(&message) {
+            Ok(_) => trace!("Message published to DT (RL)"),
+            Err(err) => error!("Failed to publish message to DT (RL): {err:?}"),
+        }
+        match publisher_rr.publish_buffered(&message) {
+            Ok(_) => trace!("Message published to DT (RR)"),
+            Err(err) => error!("Failed to publish message to DT (RR): {err:?}"),
         }
         sleep(Duration::from_millis(2000)).await;
     }
