@@ -101,7 +101,7 @@ async fn send_custom_update(mode: String, value: String, client: Arc<Client>) {
     let request = SetCustomStateRequest {
         mode,
         value,
-        timestamp: MessageField::some(Timestamp::now()),
+        timestamp: MessageField::none(),
         ..Default::default()
     };
     let res = client.SetCustomState(&request).await;
