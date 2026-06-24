@@ -15,33 +15,10 @@
  */
 //! Sample VM Health Monitor.
 
-use com_android_sdv_health_health_monitor_service_rpc::Client as HealthMonitorServiceClient;
-use futures::StreamExt;
-use health_api::health_monitor_service::{
-    ListAllServiceBundlesRequest, ListCrashingServiceBundlesRequest,
-    ListRecoveringServiceBundlesRequest, ListUnhealthyMonitoredServiceBundlesRequest,
-};
-use health_api::health_topic::VmHealth;
 use log::{error, info};
-use sdv_comms::{
-    id::ServiceFqin,
-    sd::{
-        ServiceDiscoveryManager, ServiceUnitChangeEvent, ServiceUnitDefinition,
-        UnitChangeEventStream, UnitType,
-    },
-};
 use sdv_lifecycle_client::register_service_bundle;
-use sdv_mw_rs_comms::{
-    ClientAttributes, ClientOptions, Communicate, RpcClient, SubscribeOptions, Subscriber,
-    UnitName, UnitQuery,
-};
-use sdv_mw_rs_sdv_comms::SdvComms;
-use sdv_status_rs::SdvResult;
-use sdv_status_rs::SdvStatus;
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use tokio_util::sync::CancellationToken;
+use vm_health_monitoring::monitor_vm_health;
 
 register_service_bundle!(VmHealthMonitoringServiceBundleRunner);
 
@@ -52,238 +29,41 @@ struct VmHealthMonitoringServiceBundleRunner {
     thread_handle: Option<tokio::task::JoinHandle<anyhow::Result<()>>>,
 }
 
-struct HealthMonitorCommsChannel {
-    pub client: HealthMonitorServiceClient,
-    pub subscriber: Mutex<Box<Subscriber<VmHealth>>>,
-}
-
 impl VmHealthMonitoringServiceBundleRunner {
     async fn main(
         cancellation_token: CancellationToken,
         context: sdv_comms::ContextRef,
     ) -> anyhow::Result<()> {
-        let mut health_monitor_instances: HashMap<ServiceFqin, Arc<HealthMonitorCommsChannel>> =
-            HashMap::new();
-        let sd = Arc::new(ServiceDiscoveryManager::new(context));
-        let mut health_monitor_units_listeners: UnitChangeEventStream =
-            Self::new_health_monitor_service_units_listener(sd.clone()).await?;
+        let mut tasks = monitor_vm_health(context)?;
 
-        loop {
-            tokio::select! {
-                _ = tokio::time::sleep(Duration::from_millis(10)) => {
-                    Self::check_vm_instances_health_status(&health_monitor_instances).await;
-                },
-                Some(event) = health_monitor_units_listeners.next() => {
-                    match event {
-                        ServiceUnitChangeEvent::Registered(sud) => {
-                            info!("Service Unit Definition registered for {sud:?}");
-                            let fqin = sud.get_service_bundle_identity().get_fqin().clone();
-
-                            let channel =
-                                Self::new_health_monitor_comms_channel(sd.clone(), context, &fqin)
-                                    .await?;
-                            health_monitor_instances.insert(fqin, Arc::new(channel));
-                        }
-                        ServiceUnitChangeEvent::Unregistered(sud) => {
-                            info!("Service Unit Definition unregistered for {sud:?}");
-                            let fqin = sud.get_service_bundle_identity().get_fqin().clone();
-
-                            health_monitor_instances.remove(&fqin);
-                        }
-                        _ => {}
+        tokio::select! {
+            // We use JoinSet::join_next() instead of JoinSet::join_all() to enable fail-fast behavior.
+            // If any task returns an error or panics, we want to immediately log the error,
+            // shutdown the remaining tasks, and exit.
+            Some(res) = tasks.join_next() => {
+                match res {
+                    Ok(Ok(())) => {
+                        info!("One of the coordinator tasks finished unexpectedly.");
                     }
-                },
-                _ = cancellation_token.cancelled() => {
-                    return Ok(());
+                    Ok(Err(e)) => {
+                        error!("Coordinator task failed with error: {:?}", e);
+                        tasks.shutdown().await;
+                        return Err(e);
+                    }
+                    Err(e) => {
+                        error!("Coordinator task panicked: {:?}", e);
+                        tasks.shutdown().await;
+                        return Err(anyhow::anyhow!(e));
+                    }
                 }
             }
-        }
-    }
-
-    async fn check_vm_instances_health_status(
-        health_monitor_instances: &HashMap<ServiceFqin, Arc<HealthMonitorCommsChannel>>,
-    ) {
-        for (fqin, comms) in health_monitor_instances {
-            match comms
-                .subscriber
-                .lock()
-                .unwrap_or_else(|poison_warn| poison_warn.into_inner())
-                .read_next_messages(1)
-            {
-                Ok(message) => {
-                    if !message.is_empty() {
-                        if message[0].all_monitored_service_bundles_healthy {
-                            info!("{fqin} reported: VM is HEALTHY");
-                        } else {
-                            info!("{fqin} reported: VM is UNHEALTHY");
-                        }
-                        if message[0].all_service_bundles_alive {
-                            info!("{fqin} reported: All service bundles are ALIVE");
-                        } else {
-                            info!("{fqin} reported: Not all service bundles are ALIVE");
-                        }
-                    }
-                }
-                Err(err) => {
-                    error!("Failed to read from DT: {err}")
-                }
-            };
-
-            Self::report_unhealthy_monitored_bundles(fqin, comms).await;
-            Self::report_all_bundles(fqin, comms).await;
-            Self::report_crashing_bundles(fqin, comms).await;
-            Self::report_recovering_bundles(fqin, comms).await;
-        }
-    }
-
-    async fn report_unhealthy_monitored_bundles(
-        fqin: &ServiceFqin,
-        comms: &Arc<HealthMonitorCommsChannel>,
-    ) {
-        let unhealthy_services = comms
-            .client
-            .ListUnhealthyMonitoredServiceBundles(
-                &ListUnhealthyMonitoredServiceBundlesRequest::new(),
-            )
-            .await;
-        let Ok(unhealthy_services) = unhealthy_services else {
-            error!("Failed to call health monitor agent");
-            return;
-        };
-        info!(
-            "List of unhealthy services in VM {}: {:?}",
-            fqin.get_sdv_vm_name(),
-            unhealthy_services.fqin
-        );
-    }
-
-    async fn report_crashing_bundles(fqin: &ServiceFqin, comms: &Arc<HealthMonitorCommsChannel>) {
-        let crashing_services = comms
-            .client
-            .ListCrashingServiceBundles(&ListCrashingServiceBundlesRequest::new())
-            .await;
-        let Ok(crashing_services) = crashing_services else {
-            error!("Failed to call health monitor agent");
-            return;
-        };
-        info!(
-            "List of crashing services in VM {}: {:?}",
-            fqin.get_sdv_vm_name(),
-            crashing_services.fqin
-        );
-    }
-
-    async fn report_recovering_bundles(fqin: &ServiceFqin, comms: &Arc<HealthMonitorCommsChannel>) {
-        let recovering_services = comms
-            .client
-            .ListRecoveringServiceBundles(&ListRecoveringServiceBundlesRequest::new())
-            .await;
-        let Ok(recovering_services) = recovering_services else {
-            error!("Failed to call health monitor agent");
-            return;
-        };
-        info!(
-            "List of recovering services in VM {}: {:?}",
-            fqin.get_sdv_vm_name(),
-            recovering_services.fqin
-        );
-    }
-
-    async fn report_all_bundles(fqin: &ServiceFqin, comms: &Arc<HealthMonitorCommsChannel>) {
-        let all_services =
-            comms.client.ListAllServiceBundles(&ListAllServiceBundlesRequest::new()).await;
-        let Ok(all_services) = all_services else {
-            error!("Failed to call health monitor agent");
-            return;
-        };
-        info!("List of all services in VM {}: {:?}", fqin.get_sdv_vm_name(), all_services.fqin);
-    }
-
-    async fn new_health_monitor_service_units_listener(
-        sd: Arc<ServiceDiscoveryManager>,
-    ) -> SdvResult<UnitChangeEventStream> {
-        let unit_type = UnitType::builder()
-            .set_sdv_package_name("com.android.sdv.health")
-            .set_service_bundle_name("HealthMonitorServiceBundle")
-            .set_unit_type_name("HealthMonitorService")
-            .build()?;
-
-        sd.subscribe_service_unit_change_by_type(&unit_type).await
-    }
-
-    async fn new_health_monitor_comms_channel(
-        sd: Arc<ServiceDiscoveryManager>,
-        context: sdv_comms::ContextRef,
-        fqin: &ServiceFqin,
-    ) -> anyhow::Result<HealthMonitorCommsChannel> {
-        let unit_name = UnitName::builder()
-            .package_name("com.android.sdv.health")
-            .service_unit_name("health-monitor-service")
-            .bundle_name("HealthMonitorServiceBundle")
-            .vm_name(fqin.get_sdv_vm_name())
-            .build()?;
-        let client_attributes = ClientAttributes::builder()
-            .server_name(unit_name)
-            .client_options(ClientOptions::default())
-            .build()?;
-        let transport = SdvComms { context }.create_client_transport(&client_attributes).await?;
-        let client = HealthMonitorServiceClient::new(transport);
-
-        Ok(HealthMonitorCommsChannel {
-            client,
-            subscriber: Mutex::new(Self::new_vm_health_subscriber(context, sd, fqin).await?),
-        })
-    }
-
-    async fn new_vm_health_subscriber(
-        context: sdv_comms::ContextRef,
-        sd: Arc<ServiceDiscoveryManager>,
-        fqin: &ServiceFqin,
-    ) -> anyhow::Result<Box<Subscriber<VmHealth>>> {
-        let service_unit_definition =
-            Self::find_vm_health_service_unit_definition(sd.clone(), fqin).await?;
-
-        let publication = SdvComms { context }
-            .find_publication(&UnitQuery::Name(
-                UnitName::builder()
-                    .vm_name(fqin.get_sdv_vm_name())
-                    .package_name(fqin.get_sdv_package_name())
-                    .bundle_name(fqin.get_service_bundle_name())
-                    .service_unit_name(
-                        service_unit_definition.get_unit_identifier().get_unit_name(),
-                    )
-                    .build()?,
-            ))
-            .await?;
-
-        Ok(Box::new(Subscriber::<VmHealth>::new(
-            publication.subscribe(&SubscribeOptions::default()).await?,
-        )))
-    }
-
-    async fn find_vm_health_service_unit_definition(
-        sd: Arc<ServiceDiscoveryManager>,
-        service_fqin: &ServiceFqin,
-    ) -> SdvResult<ServiceUnitDefinition> {
-        let unit_type = UnitType::builder()
-            .set_sdv_package_name("com.android.sdv.health")
-            .set_service_bundle_name("HealthMonitorServiceBundle")
-            .set_unit_type_name("VmHealth")
-            .build()?;
-
-        let mut service_units_stream = sd.list_units_by_type(&unit_type);
-
-        while let Some(service_unit) = service_units_stream.next().await {
-            let service_identity = service_unit.get_service_bundle_identity();
-            if service_identity.get_fqin() == service_fqin {
-                return Ok(service_unit);
+            _ = cancellation_token.cancelled() => {
+                info!("Cancellation requested. Shutting down tasks...");
             }
         }
 
-        Err(SdvStatus::with_message(
-            sdv_status_rs::SdvStatusCode::NotFound,
-            format!("Could not find any service units for {service_fqin}"),
-        ))
+        tasks.shutdown().await;
+        Ok(())
     }
 }
 

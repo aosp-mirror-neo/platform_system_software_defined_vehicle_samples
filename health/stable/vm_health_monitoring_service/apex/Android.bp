@@ -20,6 +20,9 @@ package {
 // Apex for a sample service bundle which subscribes to the VM health reports published by the health monitor.
 apex {
     name: "com.android.sdv.sample.oem.health.monitoring",
+    binaries: [
+        "test_vm_health_subscriber",
+    ],
     native_shared_libs: [
         "liboem_sample_vm_health_monitoring_service_bundle",
     ],
