@@ -24,7 +24,7 @@ use futures_util::stream::StreamExt;
 use log::{debug, error, info, warn};
 use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::{clientlib, Availability, Communicate, SubscribeOptions};
+use sdv::mw::{Availability, Communicate, SubscribeOptions, clientlib};
 use sdv::status::SdvResult;
 use std::fmt::Debug;
 use std::pin::Pin;
@@ -83,44 +83,6 @@ impl ServiceBundle for MonitorServiceBundle {
     }
 }
 
-/// Waits until a publisher for the given `descriptor` becomes available.
-///
-/// This function creates a registration event stream and waits for the first
-/// `Availability::Available` event, indicating that a publisher is ready.
-/// It can be used to synchronize a subscriber with a publisher, ensuring
-/// the publisher is active before attempting to subscribe.
-///
-/// # Arguments
-/// * `comms` - A reference to the `Communicate` trait object for middleware communication.
-/// * `descriptor` - The subscription descriptor to wait for.
-pub async fn wait_for_publisher_to_be_available<Proto: protobuf::Message + Debug>(
-    comms: &dyn Communicate,
-    descriptor: &clientlib::SubscriberDescriptor<Proto>,
-) -> SdvResult<()> {
-    debug!("Waiting for publisher {descriptor:#?}");
-    let mut event_stream =
-        clientlib::create_registration_event_stream(comms, descriptor).await.map_err(|e| {
-            error!("unable to generate a registration event: {e:?}");
-            e
-        })?;
-
-    loop {
-        debug!("Waiting for publisher loop.");
-        match event_stream.next().await {
-            Some(Availability::Available) => break, // Subscription topic registered.
-            Some(Availability::Unavailable) => {
-                debug!("Still waiting for publisher...");
-            } // Topic unregistered (ignore for now).
-            None => {
-                debug!("Stream terminated.");
-                break;
-            } // Stream termination.
-        }
-    }
-    debug!("Publisher found");
-    Ok(())
-}
-
 async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
     info!("Starting service bundle 'Monitor'");
 
@@ -146,18 +108,13 @@ async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
     let variant = sdv_mw_rs_com_android_sdv_sample_quickstart_monitor::SubscriberDescriptors::<
         TirePressure,
     >::PRESSURE;
-    if wait_for_publisher_to_be_available(comms.as_ref(), variant).await.is_ok() {
-        if let Ok(observer) = clientlib::create_observer(
-            comms.as_ref(),
-            variant,
-            &sdv::mw::SubscribeOptions::default(),
-        )
-        .await
-        {
-            futures_join_set.spawn(handle_tire_pressure_pressure_observer(observer));
-        } else {
-            error!("Failed to create observer TirePressure#PRESSURE");
-        }
+    if let Ok(observer) =
+        clientlib::create_observer(comms.as_ref(), variant, &sdv::mw::SubscribeOptions::default())
+            .await
+    {
+        futures_join_set.spawn(handle_tire_pressure_pressure_observer(observer));
+    } else {
+        error!("Failed to create observer TirePressure#PRESSURE");
     }
 
     if let Some(client) =
