@@ -22,7 +22,6 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 // Utilities.
-use sample::availability::wait_for_topic_availability;
 use sample::message_formatter_ext::MessageFormatterExt;
 use sample::service_bundle_configuration::{create_load, get_communication_interval_or_default};
 
@@ -175,10 +174,6 @@ async fn baz_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
     for variant_ref in SubscriberDescriptors::<FooMessage>::ALL_VARIANTS {
         let comms_clone = comms.clone();
         futures_join_set.spawn(async move {
-            if let Err(e) = wait_for_topic_availability(comms_clone.as_ref(), *variant_ref).await {
-                error!("Error waiting for publisher: {e}");
-                return;
-            }
             match clientlib::create_subscriber(
                 comms_clone.as_ref(),
                 *variant_ref,
