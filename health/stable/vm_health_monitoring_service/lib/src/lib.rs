@@ -231,7 +231,7 @@ async fn subscribe_and_log(
                     "UNHEALTHY"
                 };
                 info!(
-                    "Received VM health report of vm: {}, report = {:?}, (E2E_TEST_RELEVANT_LOG) VM is {}",
+                    "Received VM health report of vm: {}, report = {:?}, (TEST_LOG) VM is {}",
                     &source_vm, reports, display_status
                 );
             }
@@ -298,7 +298,7 @@ async fn report_unhealthy_monitored_bundles(
         Ok(services) => {
             let services_list = services.fqin;
             info!(
-                "(E2E_TEST_RELEVANT_LOG) List of unhealthy services in VM {}: {:?}",
+                "(TEST_LOG) List of unhealthy services in VM {}: {:?}",
                 fqin.get_sdv_vm_name(),
                 services_list
             );
@@ -315,7 +315,7 @@ async fn report_all_bundles(fqin: &ServiceFqin, client: &HealthMonitorServiceCli
         Ok(services) => {
             let services_list = services.fqin;
             info!(
-                "(E2E_TEST_RELEVANT_LOG) List of all services in VM {}: {:?}",
+                "(TEST_LOG) List of all services in VM {}: {:?}",
                 fqin.get_sdv_vm_name(),
                 services_list
             );
@@ -333,7 +333,7 @@ async fn report_crashing_bundles(fqin: &ServiceFqin, client: &HealthMonitorServi
         Ok(services) => {
             let services_list = services.fqin;
             info!(
-                "(E2E_TEST_RELEVANT_LOG) List of crashing services in VM {}: {:?}",
+                "(TEST_LOG) List of crashing services in VM {}: {:?}",
                 fqin.get_sdv_vm_name(),
                 services_list
             );
@@ -351,7 +351,7 @@ async fn report_recovering_bundles(fqin: &ServiceFqin, client: &HealthMonitorSer
         Ok(services) => {
             let services_list = services.fqin;
             info!(
-                "(E2E_TEST_RELEVANT_LOG) List of recovering services in VM {}: {:?}",
+                "(TEST_LOG) List of recovering services in VM {}: {:?}",
                 fqin.get_sdv_vm_name(),
                 services_list
             );
