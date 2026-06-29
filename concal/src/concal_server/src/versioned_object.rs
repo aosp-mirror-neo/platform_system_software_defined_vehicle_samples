@@ -46,6 +46,12 @@ impl<T: Clone> VersionedObject<T> {
             self.versions.remove(0);
         }
     }
+
+    pub fn apply_to_all_versions(&mut self, mut f: impl FnMut(&mut T)) {
+        for version in &mut self.versions {
+            f(version);
+        }
+    }
 }
 
 impl<T: Clone> Deref for VersionedObject<T> {

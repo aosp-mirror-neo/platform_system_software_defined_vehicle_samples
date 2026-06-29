@@ -18,22 +18,26 @@ use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::rpc::{Client, ClientOptions};
 use sdv_comms::sd::ServiceDiscoveryManager;
-use sdv_comms::sd::ServiceUnitDefinition;
+use sdv_comms::sd::ServiceUnitChangeEvent;
 use sdv_comms::sd::UnitNameDiscoveryArgs;
 use sdv_status_rs::SdvResult;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
+use tokio::time::timeout;
 
 use clap::{Parser, ValueEnum};
-
 static CLIENT_FQIN_STR: &str = "vm-cdc:com.android.sdv.samples.rpc.Client/default";
 static SERVER_FQIN_STR: &str = "vm-cdc:com.android.sdv.samples.rpc.Server/default";
 static SERVER_UNIT_NAME: &str = "unitname";
 
 // Sets up the RPC Client
-async fn create_client(ctx: ContextRef, server_fqin: &ServiceFqin) -> SdvResult<Client> {
+async fn create_client(
+    ctx: ContextRef,
+    server_fqin: &ServiceFqin,
+    timeout_duration: Duration,
+) -> SdvResult<Client> {
     let name_args = UnitNameDiscoveryArgs::new_builder()
         .set_sdv_package_name(server_fqin.get_sdv_package_name().to_string())
         .set_service_bundle_name(server_fqin.get_service_bundle_name().to_string())
@@ -41,24 +45,22 @@ async fn create_client(ctx: ContextRef, server_fqin: &ServiceFqin) -> SdvResult<
         .build()
         .expect("UnitNameDiscoveryArgs build() failed");
 
-    let mut discovery_result: Vec<ServiceUnitDefinition> = Vec::new();
-    for i in 0..5 {
-        discovery_result =
-            ServiceDiscoveryManager::new(ctx).list_units_by_name(&name_args).collect().await;
-        if discovery_result.len() == 1 {
-            break;
-        }
-        if i < 4 {
-            tokio::time::sleep(Duration::from_millis(500)).await;
-        }
-    }
+    let mut event_stream = ServiceDiscoveryManager::new(ctx)
+        .subscribe_service_unit_change_by_name(&name_args)
+        .await
+        .expect("Failed to subscribe for unit registration");
 
-    assert_eq!(
-        discovery_result.len(),
-        1,
-        "Unexpected service discovery result. Server must be started before client"
-    );
-    let server_identifier = discovery_result[0].get_unit_identifier();
+    println!("Waiting for server to be registered...");
+    let event = timeout(timeout_duration, event_stream.next())
+        .await
+        .expect("Timed out waiting for registration event")
+        .expect("Stream ended without event");
+
+    let server_identifier = if let ServiceUnitChangeEvent::Registered(sud) = event {
+        sud.get_unit_identifier()
+    } else {
+        panic!("Unexpected ServiceUnitChangeEvent!");
+    };
 
     Client::create(ctx, server_identifier, &ClientOptions::default()).await
 }
@@ -78,10 +80,15 @@ struct Cli {
     /// The size of the payload (in bytes) to use for RPC calls.
     #[arg(short, long, default_value_t = 0)]
     payload_size: usize,
+
+    /// Timeout in seconds to wait for service discovery.
+    #[arg(long, default_value_t = 10)]
+    sd_timeout: u64,
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    binder::ProcessState::start_thread_pool();
     sdv_tracing::init_tracing();
     sdv_log::init_logger("rpc_performance_client")?;
 
@@ -96,9 +103,10 @@ async fn main() -> anyhow::Result<()> {
     let ctx: ContextRef = ContextRef::create(client_fqin);
     let server_fqin = ServiceFqin::from_str(SERVER_FQIN_STR).expect("Expect valid ServerFqin");
 
+    let sd_timeout = Duration::from_secs(args.sd_timeout);
     match args.task {
-        Task::Throughput => measure_throughput(ctx, &server_fqin, &payload).await?,
-        Task::Latency => measure_latency(ctx, &server_fqin, &payload).await?,
+        Task::Throughput => measure_throughput(ctx, &server_fqin, &payload, sd_timeout).await?,
+        Task::Latency => measure_latency(ctx, &server_fqin, &payload, sd_timeout).await?,
     }
 
     Ok(())
@@ -110,12 +118,13 @@ async fn measure_latency(
     ctx: ContextRef,
     server_fqin: &ServiceFqin,
     payload: &[u8],
+    sd_timeout: Duration,
 ) -> anyhow::Result<()> {
     println!("Measuring latency with payload size: {} bytes...", payload.len());
 
     let num_iterations: u32 = 1000;
 
-    let client = create_client(ctx, server_fqin).await?;
+    let client = create_client(ctx, server_fqin, sd_timeout).await?;
 
     let start = Instant::now();
     for _ in 0..num_iterations {
@@ -138,6 +147,7 @@ async fn measure_throughput(
     ctx: ContextRef,
     server_fqin: &ServiceFqin,
     payload: &[u8],
+    sd_timeout: Duration,
 ) -> anyhow::Result<()> {
     println!("Measuring throughput with payload size: {} bytes...", payload.len());
     let num_threads: u32 = 100;
@@ -155,7 +165,7 @@ async fn measure_throughput(
         let local_payload = payload.clone();
 
         let handle = tokio::spawn(async move {
-            let local_client = create_client(ctx, &local_server_fqin).await.unwrap();
+            let local_client = create_client(ctx, &local_server_fqin, sd_timeout).await.unwrap();
             while start.elapsed() < duration {
                 let _response = local_client.unary_call("echo", &local_payload).await.unwrap();
                 local_request_count.fetch_add(1, Ordering::Relaxed);

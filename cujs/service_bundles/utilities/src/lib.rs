@@ -20,6 +20,3 @@ pub mod message_formatter_ext;
 
 // CUJs service bundles runtime configurations.
 pub mod service_bundle_configuration;
-
-/// CUJs availability helpers.
-pub mod availability;

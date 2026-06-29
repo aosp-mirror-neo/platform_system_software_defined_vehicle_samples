@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use protobuf::MessageDyn;
 use protobuf::descriptor::FileDescriptorSet;
 use protobuf::reflect::FieldDescriptor;
 use protobuf::reflect::MessageDescriptor;
@@ -19,7 +20,6 @@ use protobuf::reflect::RuntimeType;
 use protobuf::reflect::{FileDescriptor, RuntimeFieldType};
 use protobuf::text_format::merge_from_str;
 use protobuf::well_known_types::any::Any;
-use protobuf::MessageDyn;
 
 #[derive(Debug)]
 pub struct MessageEditor {
@@ -42,24 +42,77 @@ impl MessageEditor {
     }
 
     pub fn update_value(&mut self, key: &str, value: &str) -> Result<(), String> {
-        let field = match self.msg_descriptor.field_by_name(key) {
-            Some(x) => x,
-            None => return Err(format!("Could not find field {key}").to_string()),
-        };
+        let subkeys: Vec<&str> = key.split('.').collect();
+        Self::update_value_recursive(self.dyn_msg.as_mut(), &self.msg_descriptor, &subkeys, value)
+    }
 
-        match field.runtime_field_type() {
-            RuntimeFieldType::Singular(_) => {
-                let override_str = Self::construct_singular_textproto(key, value, &field);
-                let result = merge_from_str(&mut *self.dyn_msg, &override_str);
-                match result {
-                    Ok(_) => Ok(()),
-                    Err(e) => {
-                        Err(format!("Could not override: override: {override_str:?}, error: {e:?}"))
+    fn update_value_recursive(
+        msg: &mut dyn MessageDyn,
+        desc: &MessageDescriptor,
+        subkeys: &[&str],
+        value: &str,
+    ) -> Result<(), String> {
+        match subkeys {
+            [] => Err("Empty path".to_string()),
+            [key] => {
+                if let Some(field) = desc.field_by_name(key) {
+                    if let RuntimeFieldType::Singular(_) = field.runtime_field_type() {
+                        return Self::update_singular_field(msg, key, value, &field);
                     }
                 }
+                Err(format!(
+                    "Could not find field {key} or unsupported type in {}",
+                    desc.full_name()
+                ))
             }
-            _ => Err(format!("Unsupported runtime field type {key:?}")),
+            [key, nested_path @ ..] => {
+                if let Some(field) = desc.field_by_name(key) {
+                    match field.runtime_field_type() {
+                        RuntimeFieldType::Map(_, _) if nested_path.len() == 1 => {
+                            let map_name = key;
+                            let key = nested_path[0];
+                            return Self::update_map_field(msg, map_name, key, &field, value);
+                        }
+                        RuntimeFieldType::Singular(RuntimeType::Message(nested_desc)) => {
+                            let nested_msg = field.mut_message(msg);
+                            return Self::update_value_recursive(
+                                nested_msg,
+                                &nested_desc,
+                                nested_path,
+                                value,
+                            );
+                        }
+                        _ => {}
+                    }
+                }
+                Err(format!(
+                    "Could not find field {key} or unsupported nested type in {}",
+                    desc.full_name()
+                ))
+            }
         }
+    }
+
+    fn update_singular_field(
+        msg: &mut dyn MessageDyn,
+        key: &str,
+        value: &str,
+        field: &FieldDescriptor,
+    ) -> Result<(), String> {
+        let override_str = Self::construct_singular_textproto(key, value, field);
+        merge_from_str(msg, &override_str).map_err(|e| format!("Failed to merge singular: {e:?}"))
+    }
+
+    fn update_map_field(
+        msg: &mut dyn MessageDyn,
+        map_name: &str,
+        key: &str,
+        field: &FieldDescriptor,
+        value: &str,
+    ) -> Result<(), String> {
+        let override_str = Self::construct_map_textproto(map_name, key, value, field)?;
+        merge_from_str(msg, &override_str)
+            .map_err(|e| format!("Failed to merge map entry: {e:?} (override: {override_str})"))
     }
 
     pub fn unpack_message(
@@ -69,7 +122,7 @@ impl MessageEditor {
         let dyn_msg = match data.unpack_dyn(message_descriptor) {
             Ok(x) => x,
             Err(e) => {
-                return Err(format!("Failed to unpack dynamic message from data {e}").to_string())
+                return Err(format!("Failed to unpack dynamic message from data {e}").to_string());
             }
         };
         let dyn_msg = match dyn_msg {
@@ -107,5 +160,118 @@ impl MessageEditor {
         override_str.push_str(value);
         print!("{override_str}");
         override_str
+    }
+
+    fn construct_map_textproto(
+        map_name: &str,
+        key: &str,
+        value: &str,
+        field: &FieldDescriptor,
+    ) -> Result<String, String> {
+        let mut override_str = format!("{} {{ ", map_name);
+        if let RuntimeFieldType::Map(key_type, _value_type) = field.runtime_field_type() {
+            match key_type {
+                RuntimeType::String => {
+                    override_str.push_str(&format!("key: {:?} ", key));
+                }
+                _ => {
+                    override_str.push_str(&format!("key: {} ", key));
+                }
+            }
+        } else {
+            return Err("Expected map field type".to_string());
+        }
+        override_str.push_str("value: ");
+        override_str.push_str(value);
+        override_str.push_str(" }");
+        Ok(override_str)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::utilities::load_file_descriptors;
+    use protobuf::Message;
+    use sdvtestconcal_proto_rust::test_configuration::TestConfiguration;
+
+    fn create_editor() -> MessageEditor {
+        let mut test_msg = TestConfiguration::new();
+        test_msg.bool_parameter = true;
+        test_msg.int_parameter = 42;
+        test_msg.str_parameter = "hello".to_string();
+
+        let data = Any::pack(&test_msg).unwrap();
+        let fds = load_file_descriptors();
+        MessageEditor::new(data, fds).unwrap()
+    }
+
+    #[test]
+    fn test_update_singular_bool() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("bool_parameter", "false").is_ok());
+
+        let updated_any = editor.to_any().unwrap();
+        let updated_msg = TestConfiguration::parse_from_bytes(&updated_any.value).unwrap();
+        assert!(!updated_msg.bool_parameter);
+    }
+
+    #[test]
+    fn test_update_singular_int() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("int_parameter", "100").is_ok());
+
+        let updated_any = editor.to_any().unwrap();
+        let updated_msg = TestConfiguration::parse_from_bytes(&updated_any.value).unwrap();
+        assert_eq!(updated_msg.int_parameter, 100);
+    }
+
+    #[test]
+    fn test_update_singular_string() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("str_parameter", "\"world\"").is_ok());
+
+        let updated_any = editor.to_any().unwrap();
+        let updated_msg = TestConfiguration::parse_from_bytes(&updated_any.value).unwrap();
+        assert_eq!(updated_msg.str_parameter, "world");
+    }
+
+    #[test]
+    fn test_update_nested_bool() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("nested_parameter.bool_parameter", "true").is_ok());
+
+        let updated_any = editor.to_any().unwrap();
+        let updated_msg = TestConfiguration::parse_from_bytes(&updated_any.value).unwrap();
+        assert!(updated_msg.nested_parameter.is_some());
+        assert!(updated_msg.nested_parameter.bool_parameter);
+    }
+
+    #[test]
+    fn test_update_map_value() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("map_parameter.mykey", "10").is_ok());
+
+        let updated_any = editor.to_any().unwrap();
+        let updated_msg = TestConfiguration::parse_from_bytes(&updated_any.value).unwrap();
+        assert_eq!(updated_msg.map_parameter.get("mykey"), Some(&10));
+    }
+
+    #[test]
+    fn test_update_invalid_path() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("non_existent", "true").is_err());
+    }
+
+    #[test]
+    fn test_update_empty_path() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("", "true").is_err());
+    }
+
+    #[test]
+    fn test_update_map_without_key() {
+        let mut editor = create_editor();
+        assert!(editor.update_value("map_parameter", "10").is_err());
     }
 }

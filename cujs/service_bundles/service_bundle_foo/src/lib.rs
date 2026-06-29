@@ -25,7 +25,6 @@ use tokio_util::sync::CancellationToken;
 use tracing::instrument;
 
 // Utilities.
-use sample::availability::wait_for_topic_availability;
 use sample::message_formatter_ext::MessageFormatterExt;
 use sample::service_bundle_configuration::{
     create_load, get_communication_interval_or_default, get_property, get_property_or_none,
@@ -208,7 +207,6 @@ async fn foo_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
 
     // -- Subscription to QuxMessages --
     let descriptor = SubscriberDescriptors::<QuxMessage>::UNIQUE;
-    wait_for_topic_availability(comms.as_ref(), descriptor).await?;
     match clientlib::create_observer(comms.as_ref(), descriptor, &SubscribeOptions::default()).await
     {
         Ok(sub) => {
@@ -361,7 +359,9 @@ async fn monitor_topic(
             }
             Err(e) => {
                 errors_detected = errors_detected.saturating_add(1);
-                warn!("Detected {errors_detected} errors, received in total {messages_received} messages: {e}");
+                warn!(
+                    "Detected {errors_detected} errors, received in total {messages_received} messages: {e}"
+                );
             }
         }
     }

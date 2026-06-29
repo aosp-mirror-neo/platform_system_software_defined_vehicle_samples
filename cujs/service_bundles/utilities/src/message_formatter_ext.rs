@@ -48,11 +48,7 @@ impl<T: MessageFormatterExt> MessageFormatterExt for &[T] {
     fn display(&self) -> String {
         let values = self.iter().fold(String::new(), |string, message| {
             let message_fields = message.get_message_fields();
-            if string.is_empty() {
-                message_fields
-            } else {
-                format!("{string}; {message_fields}")
-            }
+            if string.is_empty() { message_fields } else { format!("{string}; {message_fields}") }
         });
         let len = self.len();
         let message_type_name = T::get_message_type_name();
