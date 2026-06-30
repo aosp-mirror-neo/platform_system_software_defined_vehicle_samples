@@ -18,10 +18,12 @@
 // To persist a value, call the snapshot method in order to persist the current value and allow rollbacks
 // to it later on.
 
+use serde::{Deserialize, Serialize};
 use std::clone::Clone;
 use std::ops::{Deref, DerefMut};
 use std::vec::Vec;
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct VersionedObject<T: Clone> {
     num_versions_kept: usize,
     versions: Vec<T>,
@@ -30,6 +32,10 @@ pub struct VersionedObject<T: Clone> {
 impl<T: Clone> VersionedObject<T> {
     pub fn new(value: T, num_versions_kept: usize) -> Self {
         VersionedObject { num_versions_kept, versions: vec![value] }
+    }
+
+    pub(crate) fn from_history(versions: Vec<T>, num_versions_kept: usize) -> Self {
+        VersionedObject { num_versions_kept, versions }
     }
 
     pub fn rollback(&mut self) -> bool {
@@ -51,6 +57,18 @@ impl<T: Clone> VersionedObject<T> {
         for version in &mut self.versions {
             f(version);
         }
+    }
+
+    pub(crate) fn versions(&self) -> &[T] {
+        &self.versions
+    }
+
+    pub(crate) fn num_versions_kept(&self) -> usize {
+        self.num_versions_kept
+    }
+
+    pub(crate) fn into_parts(self) -> (Vec<T>, usize) {
+        (self.versions, self.num_versions_kept)
     }
 }
 

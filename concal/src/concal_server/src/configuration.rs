@@ -21,7 +21,7 @@ use std::vec::Vec;
 
 use crate::message_editor::MessageEditor;
 
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq)]
 pub struct Configuration {
     data: Any,
     descriptor: FileDescriptorSet,
@@ -69,8 +69,8 @@ mod tests {
     #![allow(unused_imports, dead_code)]
     use super::*;
     use crate::tests::utilities::{load_file_descriptors, test_config};
-    use concal_api::config_override::config_override_key_value::Value;
     use concal_api::config_override::ConfigOverrideKeyValue;
+    use concal_api::config_override::config_override_key_value::Value;
     use protobuf::Message;
     use sdvtestconcal_proto_rust::inner_test_configuration::InnerTestConfigurationDifferentFile as InnerTestConfigurationProto;
     use sdvtestconcal_proto_rust::inner_test_configuration_different_package::InnerTestConfigurationDifferentPackage as DifferentPackageProto;

@@ -25,6 +25,8 @@ rust_ffi_shared {
     rustlibs: [
         "libconcal_api",
         "libregex",
+        "libserde",
+        "libserde_json",
         "liblog_rust",
         "libprotobuf",
         "librand",
@@ -64,6 +66,8 @@ rust_test {
     rustlibs: [
         "libconcal_api",
         "libregex",
+        "libserde",
+        "libserde_json",
         "libitertools",
         "liblog_rust",
         "libprotobuf_parse",

@@ -24,45 +24,32 @@ use protobuf::MessageField;
 use rand::Rng;
 use sdv_status_rs::SdvStatusCode;
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::hash::Hash;
 use std::option::Option;
-use std::sync::Mutex;
+use std::path::PathBuf;
 
 use crate::configuration::*;
 use crate::hashable_config_id::{self, HashableConfigId};
 use crate::trie::*;
 use crate::versioned_object::VersionedObject;
 
-macro_rules! acquire_lock_or_return_err {
-    ($mutex:expr_2021,$return_type:ident) => {{
-        match $mutex.lock() {
-            Ok(x) => x,
-            Err(e) => {
-                return Err(sdv_status_rs::SdvStatus::with_message(
-                    SdvStatusCode::Unavailable,
-                    format!("Unable to obtain mutex: {:?}", e),
-                ));
-            }
-        }
-    }};
+#[derive(Debug, Hash, Eq, PartialEq, Clone, Serialize, Deserialize)]
+pub(crate) struct OverrideKey {
+    pub(crate) config_id: HashableConfigId,
+    pub(crate) override_id: String,
 }
 
-#[derive(Debug, Hash, Eq, PartialEq, Clone)]
-struct OverrideKey {
-    config_id: HashableConfigId,
-    override_id: String,
-}
-
-struct ConCalServiceData {
-    base_configs: HashMap<HashableConfigId, Configuration>,
-    derived_configs: VersionedObject<HashMap<HashableConfigId, Configuration>>,
-    overrides: VersionedObject<HashMap<OverrideKey, ConfigOverride>>,
-    current_update_id: Option<i64>,
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ConCalServiceData {
+    pub(crate) base_configs: HashMap<HashableConfigId, Configuration>,
+    pub(crate) derived_configs: VersionedObject<HashMap<HashableConfigId, Configuration>>,
+    pub(crate) overrides: VersionedObject<HashMap<OverrideKey, ConfigOverride>>,
+    pub(crate) current_update_id: Option<i64>,
 }
 
 impl ConCalServiceData {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         ConCalServiceData {
             base_configs: HashMap::new(),
             // We need 3 versions of the hashmap since during an update we need to have the following:
@@ -77,26 +64,28 @@ impl ConCalServiceData {
 }
 
 pub(crate) struct SampleOemConCalServiceBundleImpl {
-    data: Mutex<ConCalServiceData>,
+    repository: crate::persistence::Repository<ConCalServiceData>,
 }
 
 impl SampleOemConCalServiceBundleImpl {
-    pub fn new() -> Self {
-        SampleOemConCalServiceBundleImpl { data: Mutex::new(ConCalServiceData::new()) }
+    pub fn new(state_file_path: PathBuf) -> Result<Self, String> {
+        let repository =
+            crate::persistence::Repository::new(state_file_path, ConCalServiceData::new())?;
+        Ok(SampleOemConCalServiceBundleImpl { repository })
     }
 
     fn group_overrides_by_config_id(
         &self,
-        mlock: &std::sync::MutexGuard<'_, ConCalServiceData>,
+        data: &ConCalServiceData,
     ) -> HashMap<HashableConfigId, Vec<ConfigOverride>> {
         let mut trie: Trie<HashableConfigId> = Trie::new();
-        mlock.base_configs.keys().for_each(|x| {
+        data.base_configs.keys().for_each(|x| {
             trie.add(x.fields(), x.clone());
         });
 
         let mut result: HashMap<HashableConfigId, Vec<ConfigOverride>> = HashMap::new();
 
-        for (key, value) in mlock.overrides.iter() {
+        for (key, value) in data.overrides.iter() {
             let matching_config_ids = trie.get(&key.config_id.fields());
             for config_id in matching_config_ids.iter() {
                 result
@@ -139,7 +128,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
         _caller_id: sdv_comms::id::ServiceFqin,
         request: &concal_api::concal_registration_service::GetConfigRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_registration_service::GetConfigResponse> {
-        let mlock = acquire_lock_or_return_err!(self.data, GetConfigResponse);
+        let data = self.repository.transact();
 
         let Some(config_id_req) = request.config_id.clone().into_option() else {
             return Err(sdv_status_rs::SdvStatus::with_message(
@@ -149,7 +138,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
         };
         let config_id = HashableConfigId::from(config_id_req);
         let Some(config) =
-            mlock.derived_configs.get(&config_id).or(mlock.base_configs.get(&config_id))
+            data.derived_configs.get(&config_id).or(data.base_configs.get(&config_id))
         else {
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::NotFound,
@@ -177,8 +166,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
     ) -> sdv_status_rs::SdvResult<
         concal_api::concal_registration_service::RegisterConfigMetadataResponse,
     > {
-        let mut mlock = acquire_lock_or_return_err!(self.data, RegisterConfigMetadataResponse);
-
+        let mut data = self.repository.transact();
         let config_id = if let Some(config_id_req) = request.config_id.clone().into_option() {
             HashableConfigId::from(config_id_req)
         } else {
@@ -200,8 +188,8 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
                 err_msg,
             ));
         }
-        if mlock.base_configs.contains_key(&config_id)
-            && mlock
+        if data.base_configs.contains_key(&config_id)
+            && data
                 .base_configs
                 .get(&config_id)
                 .is_some_and(|config| config.version() == &request.config_version)
@@ -235,7 +223,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
             request.config_version.clone(),
         );
 
-        mlock.base_configs.insert(config_id, config);
+        data.base_configs.insert(config_id, config);
 
         Ok(RegisterConfigMetadataResponse { ..Default::default() })
     }
@@ -246,7 +234,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
         request: &concal_api::concal_registration_service::GetConfigMetadataRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_registration_service::GetConfigMetadataResponse>
     {
-        let mlock = acquire_lock_or_return_err!(self.data, GetConfigMetadataResponse);
+        let data = self.repository.transact();
 
         let Some(config_id_req) = request.config_id.clone().into_option() else {
             return Err(sdv_status_rs::SdvStatus::with_message(
@@ -263,7 +251,7 @@ impl com_android_sdv_concal_con_cal_registration_service_rpc::Interface
             ));
         }
 
-        let Some(config) = mlock.base_configs.get(&config_id) else {
+        let Some(config) = data.base_configs.get(&config_id) else {
             return Ok(GetConfigMetadataResponse::new());
         };
 
@@ -288,8 +276,8 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         _request: &concal_api::concal_update_service::StartConfigUpdateRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::StartConfigUpdateResponse>
     {
-        let mut mlock = acquire_lock_or_return_err!(self.data, StartConfigUpdateResponse);
-        mlock.current_update_id = match mlock.current_update_id {
+        let mut data = self.repository.transact();
+        data.current_update_id = match data.current_update_id {
             Some(id) => {
                 return Err(sdv_status_rs::SdvStatus::with_message(
                     SdvStatusCode::FailedPrecondition,
@@ -299,9 +287,9 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
             None => Some(rand::thread_rng().r#gen::<i64>()),
         };
 
-        mlock.overrides.snapshot();
+        data.overrides.snapshot();
 
-        match mlock.current_update_id {
+        match data.current_update_id {
             Some(current_update_id) => {
                 Ok(StartConfigUpdateResponse { update_id: current_update_id, ..Default::default() })
             }
@@ -318,8 +306,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
     ) -> sdv_status_rs::SdvResult<
         concal_api::concal_update_service::AddOrUpdateConfigOverrideResponse,
     > {
-        let mut mlock = acquire_lock_or_return_err!(self.data, AddOrUpdateConfigOverrideResponse);
-
+        let mut data = self.repository.transact();
         for config_override in request.configOverride.iter() {
             if config_override.config_id.is_none() {
                 return Err(sdv_status_rs::SdvStatus::with_message(
@@ -329,7 +316,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
             }
         }
 
-        if mlock
+        if data
             .current_update_id
             .is_none_or(|current_update_id| request.update_id != current_update_id)
         {
@@ -337,13 +324,13 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Invalid update request, current update has id {:?}, request has id {}",
-                    mlock.current_update_id, request.update_id,
+                    data.current_update_id, request.update_id,
                 ),
             ));
         }
 
         for config_override in request.configOverride.iter() {
-            mlock.overrides.insert(
+            data.overrides.insert(
                 OverrideKey {
                     config_id: HashableConfigId::from(config_override.config_id.clone().unwrap()),
                     override_id: config_override.override_id.clone(),
@@ -360,9 +347,8 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         request: &concal_api::concal_update_service::RemoveConfigOverrideRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::RemoveConfigOverrideResponse>
     {
-        let mut mlock = acquire_lock_or_return_err!(self.data, RemoveConfigOverrideResponse);
-
-        if mlock
+        let mut data = self.repository.transact();
+        if data
             .current_update_id
             .is_none_or(|current_update_id| request.update_id != current_update_id)
         {
@@ -370,13 +356,13 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Invalid update request, current update has id {:?}, request has id {}",
-                    mlock.current_update_id, request.update_id,
+                    data.current_update_id, request.update_id,
                 ),
             ));
         }
 
         let mut key_to_remove = None;
-        for (key, _) in mlock.overrides.iter() {
+        for (key, _) in data.overrides.iter() {
             if key.override_id == request.override_id {
                 key_to_remove = Some(key.clone());
                 break;
@@ -384,7 +370,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         }
 
         if let Some(key) = key_to_remove {
-            mlock.overrides.remove(&key);
+            data.overrides.remove(&key);
             Ok(RemoveConfigOverrideResponse { ..Default::default() })
         } else {
             Err(sdv_status_rs::SdvStatus::with_message(
@@ -399,9 +385,8 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         request: &concal_api::concal_update_service::CancelConfigUpdateRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::CancelConfigUpdateResponse>
     {
-        let mut mlock = acquire_lock_or_return_err!(self.data, CancelConfigUpdateResponse);
-
-        if mlock
+        let mut data = self.repository.transact();
+        if data
             .current_update_id
             .is_none_or(|current_update_id| request.update_id != current_update_id)
         {
@@ -409,13 +394,13 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Invalid update request, current update has id {:?}, request has id {}",
-                    mlock.current_update_id, request.update_id,
+                    data.current_update_id, request.update_id,
                 ),
             ));
         }
 
-        mlock.current_update_id = None;
-        mlock.overrides.rollback();
+        data.current_update_id = None;
+        data.overrides.rollback();
 
         Ok(CancelConfigUpdateResponse { ..Default::default() })
     }
@@ -425,9 +410,8 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         request: &concal_api::concal_update_service::FinishConfigUpdateRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::FinishConfigUpdateResponse>
     {
-        let mut mlock = acquire_lock_or_return_err!(self.data, FinishConfigUpdateResponse);
-
-        if mlock
+        let mut data = self.repository.transact();
+        if data
             .current_update_id
             .is_none_or(|current_update_id| request.update_id != current_update_id)
         {
@@ -435,29 +419,29 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Current update has ID {:?} and requested update has id {:?}",
-                    mlock.current_update_id, request.update_id,
+                    data.current_update_id, request.update_id,
                 ),
             ));
         }
 
-        mlock.current_update_id = None;
+        data.current_update_id = None;
 
         let overrides_for_each_config: HashMap<HashableConfigId, Vec<ConfigOverride>> =
-            self.group_overrides_by_config_id(&mlock);
+            self.group_overrides_by_config_id(&data);
         let new_configurations =
-            match self.calculate_snapshot(&mlock.base_configs, &overrides_for_each_config) {
+            match self.calculate_snapshot(&data.base_configs, &overrides_for_each_config) {
                 Ok(x) => x,
                 Err(err) => {
                     return Err(sdv_status_rs::SdvStatus::with_message(
                         SdvStatusCode::Internal,
-                        format!("Update {:?} failed due to {:?}", mlock.current_update_id, err),
+                        format!("Update {:?} failed due to {:?}", data.current_update_id, err),
                     ));
                 }
             };
 
         // Save existing configuration.
-        mlock.derived_configs.snapshot();
-        *mlock.derived_configs = new_configurations;
+        data.derived_configs.snapshot();
+        *data.derived_configs = new_configurations;
 
         Ok(FinishConfigUpdateResponse { ..Default::default() })
     }
@@ -466,20 +450,19 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         _caller_id: sdv_comms::id::ServiceFqin,
         _request: &concal_api::concal_update_service::RollbackRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::RollbackResponse> {
-        let mut mlock = acquire_lock_or_return_err!(self.data, RollbackResponse);
-
-        if mlock.current_update_id.is_some() {
+        let mut data = self.repository.transact();
+        if data.current_update_id.is_some() {
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Cannot rollback while an update {:?} is in progress",
-                    mlock.current_update_id
+                    data.current_update_id
                 ),
             ));
         }
 
-        mlock.overrides.rollback();
-        mlock.derived_configs.rollback();
+        data.overrides.rollback();
+        data.derived_configs.rollback();
 
         Ok(RollbackResponse { ..Default::default() })
     }
@@ -488,19 +471,18 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         _caller_id: sdv_comms::id::ServiceFqin,
         _request: &concal_api::concal_update_service::ResetRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::ResetResponse> {
-        let mut mlock = acquire_lock_or_return_err!(self.data, ResetResponse);
-
-        if mlock.current_update_id.is_some() {
+        let mut data = self.repository.transact();
+        if data.current_update_id.is_some() {
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::FailedPrecondition,
                 format!(
                     "Cannot perform a reset while an update {:?} is in progress",
-                    mlock.current_update_id,
+                    data.current_update_id,
                 ),
             ));
         }
 
-        *mlock = ConCalServiceData::new();
+        *data = ConCalServiceData::new();
 
         Ok(ResetResponse { ..Default::default() })
     }
@@ -509,14 +491,13 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         _caller_id: sdv_comms::id::ServiceFqin,
         request: &concal_api::concal_update_service::UninstallConfigRequest,
     ) -> sdv_status_rs::SdvResult<concal_api::concal_update_service::UninstallConfigResponse> {
-        let mut mlock = acquire_lock_or_return_err!(self.data, UninstallConfigResponse);
-
-        if mlock.current_update_id.is_some() {
+        let mut data = self.repository.transact();
+        if data.current_update_id.is_some() {
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::FailedPrecondition,
                 format!(
                     "Cannot perform uninstall config while an update {:?} is in progress",
-                    mlock.current_update_id,
+                    data.current_update_id,
                 ),
             ));
         }
@@ -529,22 +510,22 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         };
         let config_id = HashableConfigId::from(config_id_req);
 
-        if !mlock.base_configs.contains_key(&config_id) {
+        if !data.base_configs.contains_key(&config_id) {
             return Err(sdv_status_rs::SdvStatus::with_message(
                 SdvStatusCode::NotFound,
                 format!("Config with ID {config_id:?} does not exist"),
             ));
         }
 
-        mlock.base_configs.remove(&config_id);
+        data.base_configs.remove(&config_id);
 
         // Purge config from all  derived configs
-        mlock.derived_configs.apply_to_all_versions(|configs| {
+        data.derived_configs.apply_to_all_versions(|configs| {
             configs.remove(&config_id);
         });
 
         // Purge associated overrides from all historical override maps
-        mlock.overrides.apply_to_all_versions(|overrides| {
+        data.overrides.apply_to_all_versions(|overrides| {
             overrides.retain(|key, _| key.config_id != config_id);
         });
 
@@ -632,7 +613,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_config_returns_error_when_request_contains_none_config_id() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
 
         let result = service
             .GetConfig(
@@ -651,7 +632,7 @@ mod tests {
     async fn get_config_returns_error_when_config_doesnt_exist() {
         let config_id = test_config_id();
 
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
 
         let result = service
             .GetConfig(
@@ -673,7 +654,7 @@ mod tests {
         let config = test_config();
         let config_id = test_config_id();
 
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
 
         let resp = register_config_metadata(&service, &config_id, &config).await;
         assert!(resp.is_ok());
@@ -688,7 +669,7 @@ mod tests {
 
     #[tokio::test]
     async fn calculates_derived_config_correctly() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
 
@@ -728,7 +709,7 @@ mod tests {
 
     #[tokio::test]
     async fn can_rollback_to_previous_config() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
 
@@ -774,7 +755,7 @@ mod tests {
 
     #[tokio::test]
     async fn reset_fails_during_updates() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
 
@@ -798,7 +779,7 @@ mod tests {
 
     #[tokio::test]
     async fn reset_removes_all_configs_and_overrides_when_successful() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
 
@@ -981,7 +962,7 @@ mod tests {
 
     #[tokio::test]
     async fn remove_config_override_removes_override_successfully() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
         let caller =
@@ -1030,7 +1011,7 @@ mod tests {
 
     #[tokio::test]
     async fn uninstall_config_removes_config_and_overrides() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
         let config_id = test_config_id();
         let caller =
@@ -1090,7 +1071,7 @@ mod tests {
 
     #[tokio::test]
     async fn rollback_after_uninstall_does_not_restore_config() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let caller =
             ServiceFqin::from_str("vm:sdv.google.sample.concal.ConCalSampleServiceBundle/default")
                 .unwrap();
@@ -1140,7 +1121,7 @@ mod tests {
 
     #[tokio::test]
     async fn register_config_metadata_fails_for_invalid_config_name() {
-        let service = SampleOemConCalServiceBundleImpl::new();
+        let service = SampleOemConCalServiceBundleImpl::new(PathBuf::new()).unwrap();
         let config = test_config();
 
         let mut invalid_config_id = test_config_id();

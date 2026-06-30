@@ -21,6 +21,8 @@ mod concal_impl;
 mod configuration;
 mod hashable_config_id;
 mod message_editor;
+mod persistence;
+mod serialization;
 mod trie;
 mod versioned_object;
 
@@ -76,7 +78,23 @@ impl ServiceBundle for SampleOemConCalServiceBundle {
                 return;
             };
             rt.block_on(async {
-                let concal = Arc::new(SampleOemConCalServiceBundleImpl::new());
+                let fqin = context.get_self_fqin();
+                let state_file_path = match crate::persistence::resolve_or_create_state_file(fqin) {
+                    Ok(path) => path,
+                    Err(e) => {
+                        error!("Failed to initialize state file: {}", e);
+                        return;
+                    }
+                };
+
+                let concal = match SampleOemConCalServiceBundleImpl::new(state_file_path) {
+                    Ok(c) => Arc::new(c),
+                    Err(e) => {
+                        error!("Failed to initialize ConCal service: {}", e);
+                        return;
+                    }
+                };
+
                 let _service = match ConCalServiceBundleMw::new(
                     Arc::new(SdvComms { context }),
                     (concal.clone(), concal.clone(), concal.clone(), concal.clone()),
