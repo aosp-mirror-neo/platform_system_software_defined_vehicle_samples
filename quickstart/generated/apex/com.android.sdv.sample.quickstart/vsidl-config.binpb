@@ -1,0 +1,23 @@
+
+g
+!com.android.sdv.sample.quickstartTirePressure"4
+.com.android.sdv.sample.quickstart.TirePressure
+Œ
+!com.android.sdv.sample.quickstartTireService*Z
+X
+GetTireInfogoogle.protobuf.Empty2com.android.sdv.sample.quickstart.TireInfoResponse;
+-com.android.sdv.sample.quickstart.TireService
+tire.proto<
+.com.android.sdv.sample.quickstart.TirePressure
+tire.proto@
+2com.android.sdv.sample.quickstart.TireInfoResponse
+tire.protoç
+
+tire.proto!com.android.sdv.sample.quickstartgoogle/protobuf/empty.protosdv/vsidl/v1/annotations.proto"*
+TirePressure
+pressure (Rpressure"Z
+TireInfoResponse#
+serial_number (	RserialNumber!
+max_pressure (RmaxPressure2i
+TireServiceZ
+GetTireInfo.google.protobuf.Empty3.com.android.sdv.sample.quickstart.TireInfoResponsebproto3
