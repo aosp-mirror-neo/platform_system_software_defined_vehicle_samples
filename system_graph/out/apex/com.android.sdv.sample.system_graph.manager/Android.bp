@@ -1,0 +1,143 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Apex to store the com.android.sdv.sample.system_graph.manager sample.
+apex {
+    name: "com.android.sdv.sample.system_graph.manager",
+    native_shared_libs: [
+        "libsdv_lm_com_android_sdv_sample_system_graph_manager",
+    ],
+    // Security contexts to files in the APEX.
+    file_contexts: ":com.android.sdv.sample.system_graph.manager_file_contexts_gen",
+    // Json manifest file describing meta info of this APEX bundle.
+    // The 'name' filed from this json is used for mounting point.
+    manifest: ":com.android.sdv.sample.system_graph.manager_apex_manifest_gen",
+    // Control whether this module compiles for 32-bit, 64-bit, or both.
+    compile_multilib: "both",
+    prebuilts: [
+        // SDV service bundles manifest file.
+        "com.android.sdv.sample.system_graph.manager.manifest",
+        // Linker configuration to enable loading library from apex.
+        "com.android.sdv.sample.system_graph.manager.linker-config",
+        // Authorization policy files.
+        "com.android.sdv.sample.system_graph.manager.Manager.permissions.config",
+        // Orchestration configuration.
+        "vm_vm1_orchestration_configurations",
+        "com.android.sdv.sample.system_graph.manager.Manager.orch.config",
+        // APEX-level VSIDL configuration.
+        "com.android.sdv.sample.system_graph.manager.vsidl_config",
+        "com.android.sdv.sample.system_graph.manager.Manager.vsidl_schema",
+    ],
+    // Name of the apex_key module that provides the private key to sign the APEX bundle.
+    key: "com.android.sdv.sample.system_graph.manager.apex_key",
+    updatable: true,
+    min_sdk_version: "35",
+    product_specific: true,
+}
+
+// The key for signing the apex.
+apex_key {
+    name: "com.android.sdv.sample.system_graph.manager.apex_key",
+    public_key: ":com.android.sdv.sample.system_graph.manager_avbpubkey_gen",
+    private_key: ":com.android.sdv.sample.system_graph.manager_pem_gen",
+}
+
+// SDV manifest file with the metadata information about service bundles stored in the apex.
+prebuilt_etc {
+    name: "com.android.sdv.sample.system_graph.manager.manifest",
+    // The source name of the manifest file.
+    src: ":com.android.sdv.sample.system_graph.manager_service_bundles_manifest_gen",
+    // The name of the installed file shall be `sdv_service_bundles_manifest.textproto`.
+    filename: "sdv_service_bundles_manifest.textproto",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
+// The linker config to allow libraries for the apex to be linkable.
+linker_config {
+    name: "com.android.sdv.sample.system_graph.manager.linker-config",
+    src: ":com.android.sdv.sample.system_graph.manager_linker_config_gen",
+    // Disable direct installation of the linker config to one of the partitions.
+    // The linker configuration will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
+// APEX-level VSIDL configuration.
+prebuilt_etc {
+    name: "com.android.sdv.sample.system_graph.manager.vsidl_config",
+    src: ":com.android.sdv.sample.system_graph.manager_vsidl_config_gen",
+    filename: "vsidl-config.binpb",
+    installable: false,
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_file_contexts_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["file_contexts"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/file_contexts",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_apex_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["apex_manifest.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/apex_manifest.json",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_avbpubkey_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["com.android.sdv.sample.system_graph.manager.avbpubkey"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/com.android.sdv.sample.system_graph.manager.avbpubkey",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_pem_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["com.android.sdv.sample.system_graph.manager.pem"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/com.android.sdv.sample.system_graph.manager.pem",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_service_bundles_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["sdv_service_bundles_manifest.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/sdv_service_bundles_manifest.textproto",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_linker_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["linker.config.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/linker.config.json",
+}
+
+genrule {
+    name: "com.android.sdv.sample.system_graph.manager_vsidl_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_vsidl_system_graph_catalog"],
+    out: ["vsidl-config.binpb"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/com.android.sdv.sample.system_graph.manager/vsidl-config.binpb",
+}
