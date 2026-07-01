@@ -31,9 +31,10 @@ genrule {
         "vsidlc",
         "soong_zip",
         "generate_zip_catalog",
+        "avbtool",
     ],
     out: [
-        "generated_rs.zip",
+        "generated.zip",
     ],
     cmd: "bash $(location generate_zip_catalog) " +
         "$(location vsidlc) " +
@@ -42,5 +43,5 @@ genrule {
         "$(genDir) " +
         "$(out)" +
         " '$(locations :sdv_test_messages) $(locations :system_software_defined_vehicle_core_services_common_protos_com_android_sdv_test_messages)'" +
-        " -- --target-api latest",
+        " -- --apex --target-api latest",
 }

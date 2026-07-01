@@ -1,0 +1,51 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+genrule {
+    name: "vm_stresstest_orch_config.textproto_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_system_software_defined_vehicle_core_services_samples_vsidl_stresstest_catalog"],
+    out: ["vm_stresstest_orch_config.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config vm/stresstest/vm_stresstest_orch_config.textproto",
+}
+
+genrule {
+    name: "vm_stresstest_vsidl_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_system_software_defined_vehicle_core_services_samples_vsidl_stresstest_catalog"],
+    out: ["vsidl-config.binpb"],
+    cmd: "$(location extract_catalog_zip) $(in) --config vm/stresstest/vsidl-config.binpb",
+}
+
+// Global (SDV VM instance) orchestration configurations for VM stresstest.
+prebuilt_etc {
+    name: "vm_stresstest_orchestration_configurations",
+    // Configuration to start service bundles on boot.
+    src: ":vm_stresstest_orch_config.textproto_gen",
+    filename: "vm_stresstest_orch_config.textproto",
+    relative_install_path: "orch",
+}
+
+// Global VSIDL configuration for VM stresstest.
+prebuilt_etc {
+    name: "vm_stresstest_vsidl_config",
+    src: ":vm_stresstest_vsidl_config_gen",
+    filename: "vm_stresstest_vsidl_config.binpb",
+    // taken from const VSIDL_CONFIG_DIR
+    // in vsidl/provider/clientlib/src/vsidl_provider.rs
+    relative_install_path: "vsidl_v1/vsidl_config",
+}
