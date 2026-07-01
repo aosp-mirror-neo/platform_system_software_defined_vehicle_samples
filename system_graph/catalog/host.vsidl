@@ -1,0 +1,69 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# proto-file: system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+# proto-message: VsidlEntry
+
+package: "com.android.sdv.sample.system_graph"
+
+host {
+  name: "MyHost"
+
+  vm {
+    name: "vm1"
+
+    orchestration {
+      group {
+        name: "auto_start"
+      }
+      state {
+        condition: "ON || POWER_OFF_EXIT || SUSPEND_TO_RAM_EXIT"
+        groups_states {
+          start: "auto_start"
+        }
+      }
+      state {
+        condition: "SUSPEND_TO_RAM_ENTER || WAIT_FOR_FINISH || SUSPEND_TO_RAM_POST_FINISH"
+        groups_states {
+          create: "auto_start"
+        }
+      }
+    }
+
+    instance {
+      service_bundle_manifest: "com.android.sdv.sample.system_graph.manager.Manager"
+      name: "instance"
+
+      orchestration {
+        state {
+          instances_states {
+            start: "instance"
+          }
+        }
+      }
+    }
+
+    instance {
+      service_bundle_manifest: "com.android.sdv.sample.system_graph.monitor.Monitor"
+      name: "instance"
+      group: "auto_start"
+
+      health {
+        initial_delay_ms: 500
+        period_ms: 2000
+        num_periods: 2
+        task_duration_ms: 2000
+      }
+    }
+  }
+}
