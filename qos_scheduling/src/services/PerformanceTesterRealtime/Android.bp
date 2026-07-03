@@ -26,9 +26,11 @@ rust_ffi_shared {
     crate_name: "sdv_lm_performance_tester_realtime",
     product_specific: true,
     rustlibs: [
+        "liblibc",
         "libsdv_comms_rs",
         "libsdv_sample_qos_common",
         "libsdv_service_bundles_scheduling",
+        "libsdv_service_bundles_scheduling_proto",
         "libtokio",
         "libtokio_util",
         "libanyhow",
@@ -42,6 +44,7 @@ rust_ffi_shared {
         "libcom_google_sdv_sample_qos_scheduling_scheduling_performance_tester_rpc_rs",
         "libsdv_status_rs",
         "librand",
+        "libnix",
     ],
     proc_macros: [
         "libasync_trait",
