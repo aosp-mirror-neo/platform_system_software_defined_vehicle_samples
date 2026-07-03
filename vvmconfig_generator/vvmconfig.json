@@ -134,7 +134,7 @@
               1
             ],
             "value": {
-              "Text": "Issuer"
+              "Text": "UDS"
             }
           }
         },
@@ -144,7 +144,29 @@
               2
             ],
             "value": {
-              "Text": "Subject"
+              "Text": "Stage 1"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "ExactMatch": {
+            "key_spec": [
+              1
+            ],
+            "value": {
+              "Text": "Stage 1"
+            }
+          }
+        },
+        {
+          "ExactMatch": {
+            "key_spec": [
+              2
+            ],
+            "value": {
+              "Text": "Stage 2 (KeyMint)"
             }
           }
         }
