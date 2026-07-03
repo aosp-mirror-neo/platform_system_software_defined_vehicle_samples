@@ -29,6 +29,9 @@ apex {
 
         // Rust deadline scheduling service bundle sample.
         "liboem_deadline_sched_service_bundle_rust_sample",
+        // Rust rlimit enforcement samples.
+        "liboem_rlimit_privileged_service_bundle_rust_sample",
+        "liboem_rlimit_unprivileged_service_bundle_rust_sample",
     ],
     // Security contexts to files in the APEX.
     file_contexts: "lifecycle_sample_apex_file_contexts",
@@ -42,6 +45,10 @@ apex {
         "com.sdv.google.sample.lifecycle.scheduling_deadline_config",
         // Service bundle scheduling config file with setting CPU affinity.
         "com.sdv.google.sample.lifecycle.scheduling_affinity_config",
+        // Rlimit enforcement sample configs.
+        "com.android.sdv.sample.lifecycle.rlimit_privileged_test_sched",
+        "com.android.sdv.sample.lifecycle.rlimit_unprivileged_test_sched",
+        "com.android.sdv.sample.lifecycle.rlimit_enforcement_orch",
         // Linker configuration to enable loading library from apex.
         "com.sdv.google.sample.lifecycle.linker-config",
         "LifecycleRustSampleServiceBundle-orchestration",
