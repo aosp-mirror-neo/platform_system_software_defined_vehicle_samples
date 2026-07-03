@@ -90,8 +90,8 @@ version, the UDS, and the 3 CDI layers in the reference Android SDV DICE chain.
 
 ### Secure world DICE policy
 
-It contains 3 constraint lists which correspond to the ExplicitKeyDiceCertChain
-version, the UDS, and a single CDI layer in the reference Secure World DICE
+It contains 4 constraint lists which correspond to the ExplicitKeyDiceCertChain
+version, the UDS, and two CDI layers in the reference Secure World DICE
 chain.
 
 #### 1st constraint list: ExplicitKeyDiceCertChain version
@@ -111,7 +111,15 @@ chain.
 
 #### 3rd constraint list: CDI0 layer
 
--   Expects to match Keymint (leaf) CDI layer
+-   Expects to match Stage 1 CDI layer
+
+-   Checks exact match of issuer
+
+-   Checks exact match of subject
+
+#### 4th constraint list: CDI1 layer
+
+-   Expects to match Keymint (Stage 2) CDI layer
 
 -   Checks exact match of issuer
 
