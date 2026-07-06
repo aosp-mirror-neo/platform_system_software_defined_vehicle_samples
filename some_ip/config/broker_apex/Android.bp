@@ -30,7 +30,7 @@ apex {
         // SDV Manifest - used by SBR
         "com.android.sdv.sample.someip.manifest",
         // ACL Policy
-        "com.android.sdv.sample.someip.acl_policy",
+        "com.android.sdv.sample.someip.authz_policy",
         // SomeIP generated file
         "someip_catalog_protos_with_bp_file-someip-config.binpb",
     ],
@@ -65,10 +65,10 @@ prebuilt_etc {
 
 // File with the ACL policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.someip.acl_policy",
+    name: "com.android.sdv.sample.someip.authz_policy",
     // The source name of the manifest file.
-    src: "someip_acl.textproto",
-    filename: "someip_acl.textproto",
+    src: "someip_permissions.textproto",
+    filename: "someip_permissions.textproto",
     sub_dir: "access_control",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.

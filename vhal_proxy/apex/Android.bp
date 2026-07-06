@@ -28,9 +28,9 @@ apex {
     // Optional, see prebuilt_etc below
     prebuilts: [
         "com.android.sdv.sample.vsidl_vhal_proxy_integration.manifest",
-        "com.android.sdv.sample.vsidl_vhal_proxy_integration.tire_pressure.acl_policy",
-        "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.acl_policy",
-        "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz",
+        "com.android.sdv.sample.vsidl_vhal_proxy_integration.tire_pressure.authz_policy",
+        "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.authz_policy",
+        "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz_policy",
     ],
     updatable: false,
 }
@@ -61,7 +61,7 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.tire_pressure.acl_policy",
+    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.tire_pressure.authz_policy",
     src: "TirePressurePublisher.textproto",
     filename_from_src: true,
     installable: false,
@@ -70,7 +70,7 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.acl_policy",
+    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.parking_brake_state.authz_policy",
     src: "ParkingBrakeStatePublisher.textproto",
     filename_from_src: true,
     installable: false,
@@ -79,7 +79,7 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz",
+    name: "com.android.sdv.sample.vsidl_vhal_proxy_integration.range_remaining.authz_policy",
     src: "RangeRemainingSubscriber.textproto",
     filename_from_src: true,
     installable: false,
@@ -88,9 +88,9 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "range_remaining_sample_acl_textproto",
+    name: "range_remaining_sample_permissions_textproto",
     filename_from_src: true,
     src: "RangeRemainingPublisher.textproto",
-    sub_dir: "sdv_authz_acls/com.android.sdv.sample.vsidl_vhal_proxy_integration",
+    sub_dir: "sdv_authz_policies/com.android.sdv.sample.vsidl_vhal_proxy_integration",
     vendor: true,
 }

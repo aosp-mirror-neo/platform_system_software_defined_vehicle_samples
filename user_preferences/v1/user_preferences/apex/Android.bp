@@ -33,13 +33,13 @@ apex {
         // SDV Manifest - used by SBR
         "com.android.sdv.sample.user_preferences.manifest",
         // ACL Policy
-        "com.android.sdv.sample.user_preferences.hvac_service.acl_policy",
+        "com.android.sdv.sample.user_preferences.hvac_service.authz_policy",
         // ACL Policy
-        "com.android.sdv.sample.user_preferences.user_preferences_service_bundle.acl_policy",
+        "com.android.sdv.sample.user_preferences.user_preferences_service_bundle.authz_policy",
         // ACL Policy
-        "com.android.sdv.sample.user_preferences.hmi_service.acl_policy",
+        "com.android.sdv.sample.user_preferences.hmi_service.authz_policy",
         // ACL Policy
-        "com.android.sdv.sample.user_preferences.car_seats_service.acl_policy",
+        "com.android.sdv.sample.user_preferences.car_seats_service.authz_policy",
         // Orchestration config
         "com.android.sdv.sample.user_preferences.user_preferences_service_bundle.orchestration",
         // Orchestration config
@@ -86,13 +86,13 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the authz policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.user_preferences.hvac_service.acl_policy",
+    name: "com.android.sdv.sample.user_preferences.hvac_service.authz_policy",
     // The source name of the manifest file.
-    src: "acl_configs/hvac_service/acl.textproto",
+    src: "permissions/hvac_service/permissions.textproto",
     sub_dir: "hvac_service",
-    filename: "acl.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -100,13 +100,13 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the authz policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.user_preferences.user_preferences_service_bundle.acl_policy",
+    name: "com.android.sdv.sample.user_preferences.user_preferences_service_bundle.authz_policy",
     // The source name of the manifest file.
-    src: "acl_configs/user_preferences_service_bundle/acl.textproto",
+    src: "permissions/user_preferences_service_bundle/permissions.textproto",
     sub_dir: "user_preferences_service_bundle",
-    filename: "acl.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -114,13 +114,13 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the authz policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.user_preferences.hmi_service.acl_policy",
+    name: "com.android.sdv.sample.user_preferences.hmi_service.authz_policy",
     // The source name of the manifest file.
-    src: "acl_configs/hmi_service/acl.textproto",
+    src: "permissions/hmi_service/permissions.textproto",
     sub_dir: "hmi_service",
-    filename: "acl.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -128,13 +128,13 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of service bundle is stored in the apex.
+// File with the authz policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.user_preferences.car_seats_service.acl_policy",
+    name: "com.android.sdv.sample.user_preferences.car_seats_service.authz_policy",
     // The source name of the manifest file.
-    src: "acl_configs/car_seats_service/acl.textproto",
+    src: "permissions/car_seats_service/permissions.textproto",
     sub_dir: "car_seats_service",
-    filename: "acl.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
