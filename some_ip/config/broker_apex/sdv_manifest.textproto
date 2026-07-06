@@ -26,7 +26,7 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark this as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  authorization_policy_path: "etc/access_control/someip_acl.textproto"
+  authorization_policy_path: "etc/access_control/someip_permissions.textproto"
 
   external_protocol_mapping_path: "etc/vsidl_provider/someip-config.binpb"
 }

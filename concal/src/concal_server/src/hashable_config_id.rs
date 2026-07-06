@@ -16,6 +16,7 @@ use concal_api::configuration::ConfigId;
 use concal_api::service_fqin::ServiceFqin;
 
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::hash::Hash;
 use std::string::String;
 use std::sync::OnceLock;
@@ -41,7 +42,7 @@ pub fn validate(config_id: &HashableConfigId) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Debug, Hash, PartialEq, Eq, Clone)]
+#[derive(Debug, Hash, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct HashableConfigId {
     service_fqin: String,
     config_name: String,

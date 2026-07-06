@@ -32,7 +32,7 @@ apex {
         "com.android.sdv.sample.apex.provider.manifest",
         "com.android.sdv.sample.apex.provider.linker-config",
         "com.android.sdv.sample.apex.provider.orch.config",
-        "com.android.sdv.sample.apex.provider.acl_policy",
+        "com.android.sdv.sample.apex.provider.authz_policy",
         "com.android.sdv.sample.apex.provider.Provider-vsidl-config.binpb",
     ],
     key: "com.android.sdv.samples.key",
@@ -54,7 +54,7 @@ apex {
         "com.android.sdv.sample.apex.provider.manifest.v2",
         "com.android.sdv.sample.apex.provider.linker-config",
         "com.android.sdv.sample.apex.provider.orch.config.v2",
-        "com.android.sdv.sample.apex.provider.acl_policy",
+        "com.android.sdv.sample.apex.provider.authz_policy",
         "com.android.sdv.sample.apex.provider.Provider-vsidl-config.binpb_v2",
     ],
     key: "com.android.sdv.samples.key",
@@ -103,10 +103,10 @@ prebuilt_etc {
 
 // File with the ACL policy of service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.sample.apex.provider.acl_policy",
+    name: "com.android.sdv.sample.apex.provider.authz_policy",
     // The source name of the manifest file.
-    src: "acl.textproto",
-    filename: "acl.textproto",
+    src: "permissions.textproto",
+    filename: "permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,

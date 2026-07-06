@@ -26,8 +26,8 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark matadata as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  # Path to the Update Manger client ACLs policy file.
-  authorization_policy_path: "etc/cluster_server_acl.textproto"
+  # Path to the Cluster Server permissions policy file.
+  authorization_policy_path: "etc/cluster_server_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -38,8 +38,8 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark matadata as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  # Path to the Update Manger client ACLs policy file.
-  authorization_policy_path: "etc/cluster_client_acl.textproto"
+  # Path to the Cluster Client permissions policy file.
+  authorization_policy_path: "etc/cluster_client_permissions.textproto"
 }
 
 # This is a config-only metadata and the `DtPublisher` should
@@ -65,8 +65,8 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark matadata as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  # Path to the Update Manger client ACLs policy file.
-  authorization_policy_path: "etc/tpms_server_acl.textproto"
+  # Path to the TPMS Server permissions policy file.
+  authorization_policy_path: "etc/tpms_server_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {
@@ -89,8 +89,8 @@ sdv_service_bundle_metadata {
   # Reference the manifest itself to mark matadata as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
 
-  # Path to the Update Manger client ACLs policy file.
-  authorization_policy_path: "etc/sunroof_client_acl.textproto"
+  # Path to the Sunroof Client permissions policy file.
+  authorization_policy_path: "etc/sunroof_client_permissions.textproto"
 }
 
 sdv_service_bundle_metadata {

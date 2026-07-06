@@ -25,13 +25,13 @@ apex {
         // SDV service bundles manifest file.
         "com.android.sdv.samples.gateway.manifest",
         // SDV Gateway sample services ACL policies.
-        "com.android.sdv.samples.gateway.cluster_client.acl_policy",
-        "com.android.sdv.samples.gateway.cluster_server.acl_policy",
-        "com.android.sdv.samples.gateway.dt_publisher.acl_policy",
-        "com.android.sdv.samples.gateway.tpms_server.acl_policy",
+        "com.android.sdv.samples.gateway.cluster_client.authz_policy",
+        "com.android.sdv.samples.gateway.cluster_server.authz_policy",
+        "com.android.sdv.samples.gateway.dt_publisher.authz_policy",
+        "com.android.sdv.samples.gateway.tpms_server.authz_policy",
         "com.android.sdv.samples.gateway.tpms_client.authz_policy",
-        "com.android.sdv.samples.gateway.sunroof_client.acl_policy",
-        "com.android.sdv.samples.gateway.dt_subscriber.acl_policy",
+        "com.android.sdv.samples.gateway.sunroof_client.authz_policy",
+        "com.android.sdv.samples.gateway.dt_subscriber.authz_policy",
     ],
     // The aosp_cf_x86_64_sdv_core target is based on vsoc_x86_64
     compile_multilib: "64",
@@ -65,12 +65,12 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of ClusterServer service bundle is stored in the apex.
+// File with the authz policy of ClusterServer service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.cluster_server.acl_policy",
+    name: "com.android.sdv.samples.gateway.cluster_server.authz_policy",
     // The source name of the manifest file.
-    src: "cluster_server_acl.textproto",
-    filename: "cluster_server_acl.textproto",
+    src: "cluster_server_permissions.textproto",
+    filename: "cluster_server_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -78,12 +78,12 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of ClusterServer service bundle is stored in the apex.
+// File with the authz policy of ClusterClient service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.cluster_client.acl_policy",
+    name: "com.android.sdv.samples.gateway.cluster_client.authz_policy",
     // The source name of the manifest file.
-    src: "cluster_client_acl.textproto",
-    filename: "cluster_client_acl.textproto",
+    src: "cluster_client_permissions.textproto",
+    filename: "cluster_client_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -91,18 +91,18 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of Gateway Pub/Sub sample is stored in the /etc folder.
+// File with the authz policy of Gateway Pub/Sub sample is stored in the /etc folder.
 prebuilt_etc {
-    name: "sdv_dt_publisher_cpp_acl_textproto",
-    sub_dir: "sdv_authz_acls/com.android.sdv.samples.gateway",
+    name: "sdv_dt_publisher_cpp_permissions_textproto",
+    sub_dir: "sdv_authz_policies/com.android.sdv.samples.gateway",
     src: "DtPublisher.textproto",
     filename_from_src: true,
     vendor: true,
 }
 
-// File with the ACL policy of Gateway Pub/Sub sample is stored in the apex.
+// File with the authz policy of Gateway Pub/Sub sample is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.dt_publisher.acl_policy",
+    name: "com.android.sdv.samples.gateway.dt_publisher.authz_policy",
     // The source name of the ACL file.
     src: "DtPublisher.textproto",
     filename: "DtPublisher.textproto",
@@ -113,12 +113,12 @@ prebuilt_etc {
     visibility: ["//visibility:private"],
 }
 
-// File with the ACL policy of TpmsServer service bundle is stored in the apex.
+// File with the authz policy of TpmsServer service bundle is stored in the apex.
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.tpms_server.acl_policy",
+    name: "com.android.sdv.samples.gateway.tpms_server.authz_policy",
     // The source name of the manifest file.
-    src: "tpms_server_acl.textproto",
-    filename: "tpms_server_acl.textproto",
+    src: "tpms_server_permissions.textproto",
+    filename: "tpms_server_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
@@ -135,15 +135,15 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.sunroof_client.acl_policy",
-    src: "sunroof_client_acl.textproto",
-    filename: "sunroof_client_acl.textproto",
+    name: "com.android.sdv.samples.gateway.sunroof_client.authz_policy",
+    src: "sunroof_client_permissions.textproto",
+    filename: "sunroof_client_permissions.textproto",
     installable: false,
     visibility: ["//visibility:private"],
 }
 
 prebuilt_etc {
-    name: "com.android.sdv.samples.gateway.dt_subscriber.acl_policy",
+    name: "com.android.sdv.samples.gateway.dt_subscriber.authz_policy",
     src: "DtSubscriber.textproto",
     filename: "DtSubscriber.textproto",
     installable: false,

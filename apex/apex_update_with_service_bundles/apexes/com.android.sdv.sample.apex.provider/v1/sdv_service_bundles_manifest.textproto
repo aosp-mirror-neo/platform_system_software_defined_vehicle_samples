@@ -23,6 +23,6 @@ sdv_service_bundle_metadata {
   version_name: "V1"
   native_library_path: "lib64/libsdv_apex_update_provider_service_bundle.so"
   orchestration_config_path: "etc/config/orchestration/orch_config_v1.textproto"
-  authorization_policy_path: "etc/acl.textproto"
+  authorization_policy_path: "etc/permissions.textproto"
   vsidl_schemas_path: "etc/vsidl_provider/Provider-vsidl-config.binpb"
 }

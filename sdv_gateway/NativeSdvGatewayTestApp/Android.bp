@@ -91,16 +91,16 @@ cc_library_static {
 }
 
 prebuilt_etc {
-    name: "sunroof_server_acl_policy",
-    sub_dir: "sdv_authz_acls/com.android.sdv.samples.gateway",
+    name: "sunroof_server_authz_policy",
+    sub_dir: "sdv_authz_policies/com.android.sdv.samples.gateway",
     src: "SunroofServer.textproto",
     filename_from_src: true,
     vendor: true,
 }
 
 prebuilt_etc {
-    name: "native_test_app_acl_policy",
-    sub_dir: "sdv_authz_acls/com.android.sdv.samples.gateway",
+    name: "native_test_app_authz_policy",
+    sub_dir: "sdv_authz_policies/com.android.sdv.samples.gateway",
     src: "NativeTestApp.textproto",
     filename_from_src: true,
     vendor: true,
