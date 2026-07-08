@@ -25,7 +25,7 @@ This output directory contains the following APEX packages:
 
 ## Folder structure
 
-*   `generated_rs/` - Generated Rust middleware code.
+*   `rust/` - Generated Rust middleware code.
 *   `services/` - Implementation of service bundle libraries. One source file
     for each service bundle.
 *   `apex/` - APEX package configurations and service bundle-specific
@@ -51,7 +51,7 @@ files:
 To regenerate the middleware, run:
 
 ```bash
-vsidlc -c catalog -o out --services --apex
+vsidlc -c catalog -o generated --services --apex
 ```
 
 ## Build
