@@ -43,8 +43,6 @@ rust_library {
         "libsdv_rs",
         "libfutures",
         "libvhal_proxy_range_remaining_proto",
-        "libvsidl_v1_stdlib_proto_rs",
-        "libsdv_proto_reflection_rs",
     ],
     apex_available: [
         "//apex_available:platform",
