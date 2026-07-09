@@ -20,14 +20,10 @@ package {
 }
 
 genrule {
-    name: "vsidlc_vsidl_system_graph_catalog",
+    name: "vsidlc_sdv_samples_mw_rs_catalog",
     srcs: [
-        ":vsidl_system_graph_catalog",
+        ":sdv_samples_mw_rs_catalog",
         ":sdv_vsidl_v1_protos",
-        ":libhealth_protos",
-        ":health_v1_catalog_files",
-        ":libhealth_vsidl",
-        ":libhealth_vsidl_with_bp_file",
     ],
     tools: [
         "vsidlc",
@@ -36,14 +32,13 @@ genrule {
         "avbtool",
     ],
     out: [
-        "generated_rs.zip",
+        "generated.zip",
     ],
     cmd: "bash $(location generate_zip_catalog) " +
         "$(location vsidlc) " +
         "$(location soong_zip) " +
-        "'$(locations :vsidl_system_graph_catalog)' " +
+        "'$(locations :sdv_samples_mw_rs_catalog)' " +
         "$(genDir) " +
         "$(out)" +
-        " '$(locations :libhealth_protos) $(locations :health_v1_catalog_files) $(locations :libhealth_vsidl) $(locations :libhealth_vsidl_with_bp_file)'" +
-        " -- --apex --services --target-api latest",
+        " -- --apex --target-api latest",
 }

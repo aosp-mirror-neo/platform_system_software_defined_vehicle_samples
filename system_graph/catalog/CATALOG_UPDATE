@@ -14,6 +14,6 @@
 # proto-file: //system/software_defined_vehicle/tools/regenerator/proto/catalog.proto
 # proto-message: Catalog
 
-output_path: "../out"
+output_path: ".."
 vsidlc_gen_args: "--services --apex"
 dependency_catalog_paths: "../../../health_monitor/catalog/"

@@ -1,0 +1,5 @@
+service sdv_mw_native_rs_consumer /product/bin/sdv_mw_native_rs_consumer
+    class core
+    disabled
+    user product_sdv_mw_rs_consumer
+    oneshot
