@@ -22,7 +22,7 @@ use error_report_publisher_proto::error_report_publisher;
 use error_report_publisher_proto::error_report_publisher::ErrorReportData;
 use log::{error, info, trace};
 use protobuf::{Message, MessageFull};
-use rand::Rng;
+use rand::prelude::*;
 use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
@@ -100,7 +100,7 @@ async fn wrapped_main() -> anyhow::Result<()> {
             Err(err) => error!("Failed to write message to DT: {err:?}"),
         }
 
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         sleep(rng.random_range(Duration::from_secs(1)..=Duration::from_secs(3))).await;
     }
 }

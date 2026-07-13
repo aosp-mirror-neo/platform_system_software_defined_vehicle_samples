@@ -16,7 +16,7 @@
 
 use log::{info, warn};
 use protobuf::Enum;
-use rand::Rng;
+use rand::prelude::*;
 use sdv::comms::{id::ServiceFqin, ContextRef};
 use sdv::mw::clientlib;
 use sdv::mw::SdvComms;
@@ -33,11 +33,11 @@ const LOG_TAG: &str = "dt_mw_publisher";
 const FQIN_STR: &str = "vm-cdc:com.android.sdv.samples.gateway.DtPublisher/default";
 
 fn random_pick<T: Copy>(source: &[T]) -> T {
-    source[rand::thread_rng().gen_range(0..source.len())]
+    source[rand::rng().gen_range(0..source.len())]
 }
 
 fn generate_random_mirror_message() -> MirrorPositionAdjust {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     MirrorPositionAdjust {
         axis: random_pick(&mirror_position_adjust::Axis::VALUES[1..]).into(),
@@ -48,7 +48,7 @@ fn generate_random_mirror_message() -> MirrorPositionAdjust {
 }
 
 fn generate_random_tire_message() -> TirePressure {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     TirePressure {
         pressure: rng.random_range(30..50),

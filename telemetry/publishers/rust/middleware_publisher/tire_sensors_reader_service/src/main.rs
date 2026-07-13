@@ -18,7 +18,7 @@ mod rpc;
 
 use anyhow::Context;
 use log::{error, trace};
-use rand::Rng;
+use rand::prelude::*;
 use sdv_comms::id::ServiceFqin;
 use sdv_mw_rs_com_sdv_telemetry_sample_tire_sensors_reader::{publisher, TireSensorsReader};
 use sdv_mw_rs_sdv_comms::SdvComms;
@@ -78,7 +78,7 @@ async fn wrapped_main() -> anyhow::Result<()> {
     let vehicle_speed_publisher =
         service.take_publisher(publisher::Variant::<VehicleSpeed>::UNIQUE).unwrap();
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     loop {
         for (location, publisher) in &tire_pressure_publishers {
             let pressure = rng.random_range(0..100);
