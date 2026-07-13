@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use log::trace;
-use rand::Rng;
+use rand::prelude::*;
 use tire_pressure_publisher_proto::tire_pressure_publisher::TirePressureData;
 
 #[derive(Debug)]
@@ -26,7 +26,7 @@ pub(crate) struct TirePressureDataGenerator {
 
 impl TirePressureDataGenerator {
     pub(crate) fn new() -> Self {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         Self {
             front_left: rng.random_range(1.3..4.5),
             front_right: rng.random_range(1.3..4.5),
@@ -53,7 +53,7 @@ impl TirePressureDataGenerator {
     fn next_pressure(pressure: &mut f64) {
         const MIN: f64 = 0.0;
         const MAX: f64 = 5.0;
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         *pressure = (*pressure + rng.random_range(-0.1..=0.1)).clamp(MIN, MAX);
     }
 }

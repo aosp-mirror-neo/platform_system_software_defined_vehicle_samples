@@ -23,7 +23,7 @@ use futures::Stream;
 use futures::StreamExt;
 use log::{debug, error, info, warn};
 use protobuf::MessageField;
-use rand::Rng;
+use rand::prelude::*;
 use sample::service_bundle_configuration::get_property;
 use sdv::mw::{Availability, ClientOptions, RpcClient, SubscribeOptions};
 use sdv::mw::{Communicate, SdvComms, clientlib};
@@ -207,7 +207,7 @@ async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
 #[tracing::instrument(name = "Create Msg")]
 fn create_repeated_nested_test_message() -> RepeatedNestedTestMessage {
     const NUM_NESTED_TEST_MESSAGES: usize = 10000;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let test_message_proto = TestMessage {
         d: rng.random(),

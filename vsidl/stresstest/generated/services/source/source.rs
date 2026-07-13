@@ -18,7 +18,7 @@
 
 use log::{debug, error, info, warn};
 use protobuf::MessageField;
-use rand::Rng;
+use rand::prelude::*;
 use sample::service_bundle_configuration::get_property;
 use sdv::comms::id::ServiceFqin;
 use sdv::mw::{Communicate, SdvComms, clientlib};
@@ -334,7 +334,7 @@ async fn publish_large_message(publisher: sdv::mw::Publisher<LargeMessage>) {
 #[tracing::instrument(name = "Create Msg")]
 fn create_repeated_nested_test_message() -> RepeatedNestedTestMessage {
     const NUM_NESTED_TEST_MESSAGES: usize = 10000;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let test_message_proto = TestMessage {
         d: rng.random(),

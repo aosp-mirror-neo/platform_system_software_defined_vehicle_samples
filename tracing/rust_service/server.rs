@@ -35,7 +35,7 @@ impl binder::Interface for TracingSampleService {}
 /// Does some computation and returns the number of computed elements.
 fn do_computations() -> usize {
     // Meaningless randomized work to load CPU.
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let dist = rand::distr::Uniform::try_from(1..1_000_000).unwrap();
     let mut gen_random = || dist.sample(&mut rng);
 

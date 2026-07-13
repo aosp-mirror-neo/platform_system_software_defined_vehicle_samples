@@ -15,8 +15,8 @@
 use error_report_publisher_proto::error_report_publisher::{ErrorInfo, ErrorReportData, Severity};
 use protobuf::Enum;
 use rand::distr::{Alphanumeric, SampleString};
+use rand::prelude::*;
 use rand::seq::IteratorRandom;
-use rand::Rng;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug)]
@@ -28,7 +28,7 @@ impl ErrorReportDataGenerator {
     }
 
     pub(crate) fn generate(&mut self) -> ErrorReportData {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
 
         let mut error_info = ErrorInfo::new();
         error_info.code = rng.random_range(-1000..=1000);

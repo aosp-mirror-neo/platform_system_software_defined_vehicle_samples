@@ -19,9 +19,9 @@
 use futures::StreamExt;
 use log::{debug, error, info, warn};
 use protobuf::MessageField;
-use rand::Rng;
+use rand::prelude::*;
 use sample::service_bundle_configuration::get_property;
-use sdv::mw::{clientlib, Communicate, SdvComms, SubscribeOptions};
+use sdv::mw::{Communicate, SdvComms, SubscribeOptions, clientlib};
 use sdv_mw_rs_com_android_sdv_sample_perf5_perf_first::{
     PublisherDescriptors, SubscriberDescriptors,
 };
@@ -242,7 +242,7 @@ async fn read_test_message_using_polling(
 #[tracing::instrument(name = "Create Msg")]
 fn create_message() -> RepeatedNestedTestMessage {
     const NUM_NESTED_TEST_MESSAGES: usize = 10000;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let test_message_proto = TestMessage {
         d: rng.random(),
