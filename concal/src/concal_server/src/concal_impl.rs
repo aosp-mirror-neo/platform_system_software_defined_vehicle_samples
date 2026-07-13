@@ -21,7 +21,7 @@ use concal_api::config_override::ConfigOverride;
 use concal_api::configuration::ConfigMetadata;
 use protobuf::Message;
 use protobuf::MessageField;
-use rand::Rng;
+use rand::prelude::*;
 use sdv_status_rs::SdvStatusCode;
 
 use serde::{Deserialize, Serialize};
@@ -284,7 +284,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
                     format!("Update with ID {id:?} already in progress"),
                 ));
             }
-            None => Some(rand::thread_rng().r#gen::<i64>()),
+            None => Some(rand::rng().random::<i64>()),
         };
 
         data.overrides.snapshot();

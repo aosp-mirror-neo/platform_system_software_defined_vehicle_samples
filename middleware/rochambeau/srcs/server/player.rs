@@ -17,7 +17,7 @@
 use anyhow::{Context, Result};
 use futures::stream::Stream;
 use lazy_static::lazy_static;
-use rand::Rng;
+use rand::prelude::*;
 use rand::SeedableRng;
 use rochambeau::{Rochambeau, SINGLE_ACTION_METHOD_ID, STREAMING_ACTIONS_METHOD_ID};
 use sdv_comms::id::ServiceFqin;

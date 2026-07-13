@@ -18,7 +18,7 @@ use com_android_sdv_samples_gateway_tpms_tpms_rpc::Interface as Tpms;
 use log::info;
 use protobuf::EnumOrUnknown;
 use rand::prelude::SliceRandom;
-use rand::{thread_rng, Rng};
+use rand::{rng, prelude::*};
 use sdv::comms::id::ServiceFqin;
 use sdv::comms::ContextRef;
 use sdv::mw::SdvComms;
@@ -115,7 +115,7 @@ impl Tpms for TpmsImpl {
         let mut tires = Vec::<TirePosition>::new();
 
         if let TpmsState::TPMS_STATE_LOW = tpms_state {
-            let mut rng = thread_rng();
+            let mut rng = rng();
             let mut all_tires = [
                 TirePosition::TIRE_POSITION_FL,
                 TirePosition::TIRE_POSITION_FR,

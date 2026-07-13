@@ -23,7 +23,7 @@ use sdv_telemetry_utils::logging::{init_logger_for_samples_or_tests, validated_l
 use anyhow::Context;
 use log::{error, info};
 use protobuf::{Message, MessageFull};
-use rand::Rng;
+use rand::prelude::*;
 use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
@@ -86,7 +86,7 @@ async fn wrapped_main() -> anyhow::Result<()> {
 
     loop {
         // Generate random data and send to subscribers.
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         let mut message = SampleMessage::new();
         message.sample_data = rng.random();
 

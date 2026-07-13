@@ -27,7 +27,7 @@ use oem_harry_vehicle_messages_catalog_v1::vehicledata::TellTaleStatus;
 use oem_harry_vehicle_messages_catalog_v1::vehicledata::VehicleSpeed;
 use protobuf::Message;
 use protobuf::MessageFull;
-use rand::Rng;
+use rand::prelude::*;
 use sdv::comms::ContextRef;
 use sdv::comms::id::ServiceFqin;
 use sdv::comms::rpc::Client;
@@ -367,8 +367,8 @@ async fn send_fake_speed_limit_data(context: ContextRef) -> anyhow::Result<()> {
     .await?;
 
     let speeds = [35, 45, 55, 65];
-    let mut speed_value: u32 = speeds[rand::thread_rng().gen_range(0..speeds.len())];
-    let mut ticks_until_switch: u32 = rand::thread_rng().gen_range(20..=40);
+    let mut speed_value: u32 = speeds[rand::rng().gen_range(0..speeds.len())];
+    let mut ticks_until_switch: u32 = rand::rng().gen_range(20..=40);
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -391,8 +391,8 @@ async fn send_fake_speed_limit_data(context: ContextRef) -> anyhow::Result<()> {
 
         ticks_until_switch = ticks_until_switch.saturating_sub(1);
         if ticks_until_switch == 0 {
-            speed_value = speeds[rand::thread_rng().gen_range(0..speeds.len())];
-            ticks_until_switch = rand::thread_rng().gen_range(20..=40);
+            speed_value = speeds[rand::rng().gen_range(0..speeds.len())];
+            ticks_until_switch = rand::rng().gen_range(20..=40);
         }
     }
 }

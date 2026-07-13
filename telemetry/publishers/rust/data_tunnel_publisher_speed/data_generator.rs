@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use log::trace;
-use rand::Rng;
+use rand::prelude::*;
 use speed_publisher_proto::speed_publisher::SpeedData;
 
 #[derive(Debug)]
@@ -52,7 +52,7 @@ impl SpeedDataGenerator {
                 }
             }
             State::Driving => {
-                let mut rng = rand::thread_rng();
+                let mut rng = rand::rng();
                 // Generate the new speed randomly within `MIN` and `MAX` bounds, with a bigger
                 // probability to keep the same speed than for it to change.
                 self.speed += rng

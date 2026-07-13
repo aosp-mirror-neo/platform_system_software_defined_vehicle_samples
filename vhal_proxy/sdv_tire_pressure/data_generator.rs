@@ -15,7 +15,7 @@
  */
 
 use log::trace;
-use rand::Rng;
+use rand::prelude::*;
 use tire_pressure_proto::tire_pressure::TirePressure;
 
 #[derive(Debug)]
@@ -25,7 +25,7 @@ pub(crate) struct TirePressureGenerator {
 
 impl TirePressureGenerator {
     pub(crate) fn new() -> Self {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         Self { pressure: rng.random_range(1.3..4.5) }
     }
 
@@ -41,7 +41,7 @@ impl TirePressureGenerator {
     fn next_pressure(pressure: &mut f32) {
         const MIN: f32 = 0.0;
         const MAX: f32 = 5.0;
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         *pressure = (*pressure + rng.random_range(-0.1..=0.1)).clamp(MIN, MAX);
     }
 }
