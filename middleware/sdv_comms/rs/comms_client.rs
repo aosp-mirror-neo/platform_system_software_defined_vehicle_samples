@@ -15,14 +15,14 @@
 use clap::{Args, Parser, Subcommand};
 use futures::StreamExt;
 use log::{error, info};
+use sdv_comms::ContextRef;
 use sdv_comms::dt::{InstantReader, Publisher, Subscriber, SubscriberOptions, SubscriberStream};
 use sdv_comms::id::{ServiceFqin, UnitIdentifier};
 use sdv_comms::sd::{
     PublisherUnitMetadata, ServiceDiscoveryManager, ServiceUnitChangeEvent, UnitMetadata,
     UnitNameDiscoveryArgs, UnitRegistrationArgs, UnitType,
 };
-use sdv_comms::ContextRef;
-use sdv_status_rs::{derive, SdvResult, SdvStatus, SdvStatusCode};
+use sdv_status_rs::{SdvResult, SdvStatus, SdvStatusCode, derive};
 use serde::Serialize;
 use std::process;
 use std::str::FromStr;
@@ -37,11 +37,114 @@ const SDV_PACKAGE_NAME: &str = "google.sdv.comms";
 const SERVICE_BUNDLE_NAME: &str = "CommsClientApp";
 const SERVICE_UNIT_TYPE: &str = "CommsClientAppUnit";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PubSubType {
+    Topic,
+    ServiceUnit,
+}
+
 fn result_to_json(result: &SdvResult<String>) -> String {
     match result {
         Ok(output) => format!("{{\"Status\":\"Ok\",\"Result\":{output}}}"),
         Err(e) => format!("{{\"Status\":\"Error\",\"Message\":\"{e}\"}}"),
     }
+}
+
+async fn create_publisher(
+    ctx: ContextRef,
+    unit_name: &str,
+    unit_type_suffix: &str,
+    message_size: u32,
+    topic: Option<&str>,
+) -> SdvResult<Publisher> {
+    let unit_type = make_unit_type(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, unit_type_suffix)?;
+    let mut unit_registration_args = UnitRegistrationArgs::new();
+    unit_registration_args.set_unit_type(&unit_type);
+    unit_registration_args.set_unit_name(unit_name);
+
+    let mut publisher_metadata = PublisherUnitMetadata::new();
+    publisher_metadata.set_message_size(message_size);
+    publisher_metadata.set_message_count(2);
+
+    if let Some(t) = topic {
+        publisher_metadata.set_topic(t);
+    }
+
+    unit_registration_args.set_unit_metadata(&UnitMetadata::Publisher(publisher_metadata));
+    Publisher::create(ctx, unit_registration_args).await
+}
+
+async fn discover_and_subscribe(
+    ctx: ContextRef,
+    remote_unit_name: &str,
+) -> SdvResult<SubscriberStream> {
+    let name_args = UnitNameDiscoveryArgs::new_builder()
+        .set_sdv_package_name(SDV_PACKAGE_NAME)
+        .set_service_bundle_name(SERVICE_BUNDLE_NAME)
+        .set_service_unit_name(remote_unit_name.to_string())
+        .build()
+        .map_err(derive!(SdvStatusCode::Internal, "UnitNameDiscoveryArgs::build() failed!"))?;
+
+    let mut event_stream = ServiceDiscoveryManager::new(ctx)
+        .subscribe_service_unit_change_by_name(&name_args)
+        .await
+        .map_err(derive!(SdvStatusCode::Internal, "Failed to subscribe for unit registration!"))?;
+
+    // Wait for publication to be available to subscribe
+    let event = timeout(Duration::from_millis(10000), event_stream.next()).await.map_err(
+        derive!(SdvStatusCode::DeadlineExceeded, "Timed out waiting for registration event!"),
+    )?;
+
+    let sud = match event {
+        Some(ServiceUnitChangeEvent::Registered(sud)) => sud,
+        _ => {
+            return Err(SdvStatus::with_message(
+                SdvStatusCode::Internal,
+                "Received unexpected ServiceUnitChangeEvent!",
+            ));
+        }
+    };
+
+    let options = SubscriberOptions { fetch_last_message: false };
+    SubscriberStream::create(ctx, &sud.get_unit_identifier(), Duration::ZERO, options)
+        .await
+        .map_err(derive!(SdvStatusCode::Internal, "SubscriberStream::create() failed!"))
+}
+
+async fn discover_and_subscribe_by_topic(
+    ctx: ContextRef,
+    unit_type_suffix: &str,
+    topic: &str,
+) -> SdvResult<SubscriberStream> {
+    let unit_type = make_unit_type(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, unit_type_suffix)?;
+    let mut event_stream = ServiceDiscoveryManager::new(ctx)
+        .subscribe_service_unit_change_by_topic(&unit_type, topic)
+        .await
+        .map_err(derive!(
+            SdvStatusCode::Internal,
+            "Failed to subscribe for topic change listener!"
+        ))?;
+
+    // Wait for topic publication to be available
+    let event = timeout(Duration::from_secs(30), event_stream.next()).await.map_err(derive!(
+        SdvStatusCode::DeadlineExceeded,
+        "Timed out waiting for topic registration event!"
+    ))?;
+
+    let sud = match event {
+        Some(ServiceUnitChangeEvent::Registered(sud)) => sud,
+        _ => {
+            return Err(SdvStatus::with_message(
+                SdvStatusCode::Internal,
+                "Received unexpected ServiceUnitChangeEvent!",
+            ));
+        }
+    };
+
+    let options = SubscriberOptions { fetch_last_message: false };
+    SubscriberStream::create(ctx, &sud.get_unit_identifier(), Duration::ZERO, options)
+        .await
+        .map_err(derive!(SdvStatusCode::Internal, "SubscriberStream::create() failed!"))
 }
 
 /// SDV CommStack Client App
@@ -267,6 +370,10 @@ struct PingPongClientArgs {
     /// Interval between messages in milliseconds
     #[arg(short, long, default_value_t = 500)]
     interval_msec: u32,
+
+    /// Optional Topic name to use instead of direct unit-based ping-pong
+    #[arg(long, default_value = "")]
+    topic: String,
 }
 
 #[derive(Debug, Args, Clone)]
@@ -278,6 +385,14 @@ struct PingPongServerArgs {
     /// Publisher's Service Unit Name
     #[arg(short, long)]
     service_unit_name: String,
+
+    /// Optional Topic name to use instead of direct unit-based ping-pong
+    #[arg(long, default_value = "")]
+    topic: String,
+
+    /// Optional number of messages to process before exiting (needed for topic mode)
+    #[arg(short, long)]
+    quantity: Option<u32>,
 }
 
 #[derive(Serialize, Default)]
@@ -646,7 +761,11 @@ async fn do_subscribe(args: &SubscribeArgs) -> SdvResult<String> {
         if (buffer.len() % message_size) != 0 {
             return Err(SdvStatus::with_message(
                 SdvStatusCode::Internal,
-                format!("SubscriberStream returns a buffer with a size ({} bytes) that isn't aligned to the message size ({} bytes)",buffer.len(), message_size),
+                format!(
+                    "SubscriberStream returns a buffer with a size ({} bytes) that isn't aligned to the message size ({} bytes)",
+                    buffer.len(),
+                    message_size
+                ),
             ));
         }
 
@@ -947,6 +1066,9 @@ async fn do_local_perf_test(args: &LocalPerfTestArgs) -> SdvResult<String> {
 }
 
 async fn do_ping_pong_client(args: &PingPongClientArgs) -> SdvResult<String> {
+    let pub_sub_type =
+        if args.topic.is_empty() { PubSubType::ServiceUnit } else { PubSubType::Topic };
+
     let fqin = make_service_fqin(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, &args.instance_name)?;
     let ctx = ContextRef::create(fqin);
     let client_unit_name = args.service_unit_name.clone();
@@ -954,49 +1076,31 @@ async fn do_ping_pong_client(args: &PingPongClientArgs) -> SdvResult<String> {
 
     let client_start_time = Instant::now();
 
-    let name_args = UnitNameDiscoveryArgs::new_builder()
-        .set_sdv_package_name(SDV_PACKAGE_NAME)
-        .set_service_bundle_name(SERVICE_BUNDLE_NAME)
-        .set_service_unit_name(server_unit_name.clone())
-        .build()
-        .map_err(derive!(SdvStatusCode::Internal, "UnitNameDiscoveryArgs::build() failed!"))?;
-
-    // Create a service listener for server publication (for receiving Pong packets)
-    let mut event_stream = ServiceDiscoveryManager::new(ctx)
-        .subscribe_service_unit_change_by_name(&name_args)
-        .await
-        .map_err(derive!(SdvStatusCode::Internal, "Failed to subscribe for unit registration!"))?;
+    // Create a client publication (for sending Ping packets)
+    let request_topic =
+        if pub_sub_type == PubSubType::Topic { Some(format!("{}-ping", args.topic)) } else { None };
 
     // Create a client publication (for sending Ping packets)
-    let ping_unit_type =
-        make_unit_type(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, "CommsClientAppPingUnit")?;
-    let mut ping_unit_registration_args = UnitRegistrationArgs::new();
-    ping_unit_registration_args.set_unit_type(&ping_unit_type);
-    ping_unit_registration_args.set_unit_name(&client_unit_name);
-    let mut ping_publisher_metadata = PublisherUnitMetadata::new();
-    ping_publisher_metadata.set_message_size(args.message_size);
-    // 2 messages is more than enough since we're writing/reading messages one-by-one
-    ping_publisher_metadata.set_message_count(2);
-    ping_unit_registration_args
-        .set_unit_metadata(&UnitMetadata::Publisher(ping_publisher_metadata));
-    let ping_publisher = Publisher::create(ctx, ping_unit_registration_args).await?;
+    let ping_publisher = create_publisher(
+        ctx,
+        &client_unit_name,
+        "CommsClientAppPingUnit",
+        args.message_size,
+        request_topic.as_deref(),
+    )
+    .await?;
 
-    // Wait for server publication to be available to subscribe
-    let event = timeout(Duration::from_millis(10000), event_stream.next()).await.map_err(
-        derive!(SdvStatusCode::DeadlineExceeded, "Timed out waiting for registration event!"),
-    )?;
-
-    let mut pong_subscriber = if let Some(ServiceUnitChangeEvent::Registered(sud)) = event {
-        // Subscribe to the server publication
-        let options = SubscriberOptions { fetch_last_message: false };
-        SubscriberStream::create(ctx, &sud.get_unit_identifier(), Duration::ZERO, options)
-            .await
-            .map_err(derive!(SdvStatusCode::Internal, "SubscriberStream::create() failed!"))?
-    } else {
-        return Err(SdvStatus::with_message(
-            SdvStatusCode::Internal,
-            "Received unexpected ServiceUnitChangeEvent!",
-        ));
+    // Create a service listener or directly subscribe to topic
+    let mut pong_subscriber = match pub_sub_type {
+        PubSubType::Topic => {
+            discover_and_subscribe_by_topic(
+                ctx,
+                "CommsClientAppPongUnit",
+                &format!("{}-pong", args.topic),
+            )
+            .await?
+        }
+        PubSubType::ServiceUnit => discover_and_subscribe(ctx, &server_unit_name).await?,
     };
 
     let mut result = PingPongClientResult {
@@ -1054,6 +1158,9 @@ async fn do_ping_pong_client(args: &PingPongClientArgs) -> SdvResult<String> {
 }
 
 async fn do_ping_pong_server(args: &PingPongServerArgs) -> SdvResult<String> {
+    let pub_sub_type =
+        if args.topic.is_empty() { PubSubType::ServiceUnit } else { PubSubType::Topic };
+
     let fqin = make_service_fqin(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, &args.instance_name)?;
     let ctx = ContextRef::create(fqin);
     let client_unit_name = args.service_unit_name.clone();
@@ -1061,51 +1168,51 @@ async fn do_ping_pong_server(args: &PingPongServerArgs) -> SdvResult<String> {
 
     let server_start_time = Instant::now();
 
-    let name_args = UnitNameDiscoveryArgs::new_builder()
-        .set_sdv_package_name(SDV_PACKAGE_NAME)
-        .set_service_bundle_name(SERVICE_BUNDLE_NAME)
-        .set_service_unit_name(client_unit_name.clone())
-        .build()
-        .map_err(derive!(SdvStatusCode::Internal, "UnitNameDiscoveryArgs::build() failed!"))?;
+    let (mut ping_subscriber, pong_publisher) = match pub_sub_type {
+        PubSubType::Topic => {
+            let request_topic = format!("{}-ping", args.topic);
+            let subscriber =
+                discover_and_subscribe_by_topic(ctx, "CommsClientAppPingUnit", &request_topic)
+                    .await?;
 
-    let mut event_stream = ServiceDiscoveryManager::new(ctx)
-        .subscribe_service_unit_change_by_name(&name_args)
-        .await
-        .map_err(derive!(SdvStatusCode::Internal, "Failed to subscribe for unit registration"))?;
+            let message_size = subscriber.get_publisher_unit_metadata().get_message_size();
+            if message_size == 0 {
+                return Err(SdvStatus::with_message(
+                    SdvStatusCode::FailedPrecondition,
+                    "Client is registered but message size is 0!",
+                ));
+            }
 
-    // Wait for client (Ping) publication
-    let event = timeout(Duration::from_millis(10000), event_stream.next()).await.map_err(
-        derive!(SdvStatusCode::DeadlineExceeded, "Timed out waiting for registration event!"),
-    )?;
+            // Create the server publication eagerly
+            let response_topic = format!("{}-pong", args.topic);
+            let publisher = create_publisher(
+                ctx,
+                &server_unit_name,
+                "CommsClientAppPongUnit",
+                message_size,
+                Some(&response_topic),
+            )
+            .await?;
 
-    let mut ping_subscriber = if let Some(ServiceUnitChangeEvent::Registered(sud)) = event {
-        // Subscribe to the client publication
-        let options = SubscriberOptions { fetch_last_message: false };
-        SubscriberStream::create(ctx, &sud.get_unit_identifier(), Duration::ZERO, options)
-            .await
-            .map_err(derive!(SdvStatusCode::Internal, "SubscriberStream::create() failed!"))?
-    } else {
-        return Err(SdvStatus::with_message(
-            SdvStatusCode::Internal,
-            "Received unexpected ServiceUnitChangeEvent!",
-        ));
+            (subscriber, publisher)
+        }
+        PubSubType::ServiceUnit => {
+            let ping_subscriber = discover_and_subscribe(ctx, &client_unit_name).await?;
+            let message_size = ping_subscriber.get_publisher_unit_metadata().get_message_size();
+
+            // Create a server publication (for sending Pong packets)
+            let pong_publisher = create_publisher(
+                ctx,
+                &server_unit_name,
+                "CommsClientAppPongUnit",
+                message_size,
+                None,
+            )
+            .await?;
+
+            (ping_subscriber, pong_publisher)
+        }
     };
-
-    let message_size = ping_subscriber.get_publisher_unit_metadata().get_message_size();
-
-    // Create a server publication (for sending Pong packets)
-    let pong_unit_type =
-        make_unit_type(SDV_PACKAGE_NAME, SERVICE_BUNDLE_NAME, "CommsClientAppPongUnit")?;
-    let mut pong_unit_registration_args = UnitRegistrationArgs::new();
-    pong_unit_registration_args.set_unit_type(&pong_unit_type);
-    pong_unit_registration_args.set_unit_name(&server_unit_name);
-    let mut pong_publisher_metadata = PublisherUnitMetadata::new();
-    pong_publisher_metadata.set_message_size(message_size);
-    // 2 messages is more than enough since we're writing/reading messages one-by-one
-    pong_publisher_metadata.set_message_count(2);
-    pong_unit_registration_args
-        .set_unit_metadata(&UnitMetadata::Publisher(pong_publisher_metadata));
-    let pong_publisher = Publisher::create(ctx, pong_unit_registration_args).await?;
 
     let mut result = PingPongServerResult::default();
     while let Some(parcel) = ping_subscriber.next().await {
