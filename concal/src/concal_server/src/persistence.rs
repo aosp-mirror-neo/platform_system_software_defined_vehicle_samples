@@ -67,8 +67,28 @@ pub fn save_to_state_file<T>(path: &Path, data: &T) -> Result<(), String>
 where
     T: Serialize,
 {
-    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(file, data).map_err(|e| e.to_string())?;
+    let str_data = serde_json::to_string_pretty(data).map_err(|e| e.to_string())?;
+
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    // Open the file with the O_SYNC flag to instruct the OS to flush data synchronously
+    // to the underlying storage hardware on every write. This guarantees that when
+    // write_all() successfully returns, the JSON state is fully persistent on disk.
+    // This reduces the likelihood of data loss or file corruption (e.g., empty or
+    // partially-written files)  if the device experiences a sudden reboot, crash, or
+    // power loss immediately after.
+    // It also safely eliminates the need to rely on external workarounds like
+    // `adb shell sync` in our test scripts.
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .custom_flags(libc::O_SYNC)
+        .open(path)
+        .map_err(|e| e.to_string())?;
+
+    file.write_all(str_data.as_bytes()).map_err(|e| e.to_string())?;
     Ok(())
 }
 
