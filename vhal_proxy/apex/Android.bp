@@ -86,11 +86,3 @@ prebuilt_etc {
     // Reduce prebuilt visibility to avoid adding it in another APEX.
     visibility: ["//visibility:private"],
 }
-
-prebuilt_etc {
-    name: "range_remaining_sample_permissions_textproto",
-    filename_from_src: true,
-    src: "RangeRemainingPublisher.textproto",
-    sub_dir: "sdv_authz_policies/com.android.sdv.sample.vsidl_vhal_proxy_integration",
-    vendor: true,
-}
