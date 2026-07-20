@@ -18,7 +18,7 @@
 
 syntax = "proto3";
 
-package com.sdv.refarch;
+package com.android.sdv.sample;
 
 import "sdv/vsidl/v1/annotations.proto";
 
