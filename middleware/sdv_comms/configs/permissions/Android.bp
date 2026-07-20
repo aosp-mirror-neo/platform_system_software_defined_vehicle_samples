@@ -15,25 +15,25 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// ACLs policy for SampleBundleRpc1 service bundle.
+// Permissions policy for Client service bundle.
 prebuilt_etc {
-    name: "com.android.sdv.samples.sdv_comms.acls.config",
-    sub_dir: "acls",
-    src: "rpc1_service_bundles_acls.textproto",
+    name: "com.android.sdv.samples.rpc.client.permissions.config",
+    sub_dir: "permissions",
+    src: "client_permissions.textproto",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "rpc1.acl",
+    filename: "client_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
 }
 
-// ACLs policy for Server service bundle.
+// Permissions policy for Server service bundle.
 prebuilt_etc {
-    name: "com.android.sdv.samples.rpc.sdv_comms.acls.config",
-    sub_dir: "acls",
-    src: "server_service_bundles_acls.textproto",
+    name: "com.android.sdv.samples.rpc.server.permissions.config",
+    sub_dir: "permissions",
+    src: "server_permissions.textproto",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "server.acl",
+    filename: "server_permissions.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,

@@ -26,6 +26,14 @@ sdv_service_bundle_metadata {
   version_name: "1.0"
   # Reference the manifest itself to mark this as a config-only declaration.
   native_library_path: "etc/sdv_service_bundles_manifest.textproto"
-  # Path to the ACLs policy file.
-  authorization_policy_path: "etc/acls/server.acl"
+  # Path to the permissions policy file.
+  authorization_policy_path: "etc/permissions/server_permissions.textproto"
+}
+
+sdv_service_bundle_metadata {
+  name: "Client"
+  version_number: 1
+  version_name: "1.0"
+  native_library_path: "etc/sdv_service_bundles_manifest.textproto"
+  authorization_policy_path: "etc/permissions/client_permissions.textproto"
 }

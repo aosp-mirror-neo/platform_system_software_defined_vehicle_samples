@@ -21,8 +21,7 @@ apex {
     prebuilts: [
         // SDV service bundles manifest file.
         "com.android.sdv.samples.service_bundles_manifest",
-        // ACLs policy file.
-        "com.android.sdv.samples.sdv_comms.acls.config",
+
         "com.android.sdv.samples.rochambeau_player.permissions",
         "com.android.sdv.samples.rochambeau_judge.permissions",
     ],

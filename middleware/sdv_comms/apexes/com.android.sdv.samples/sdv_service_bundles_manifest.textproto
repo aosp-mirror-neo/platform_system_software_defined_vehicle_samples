@@ -15,21 +15,6 @@
 # //system/software_defined_vehicle/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
 # proto-message: SdvServiceBundleManifestEntry
 
-# SDV sample service bundle SampleBundleRpc1 metadata definition.
-sdv_service_bundle_metadata {
-  # Service bundle name.
-  # This name should be equal to the service bundle name defined in the VSIDL catalog.
-  name: "SampleBundleRpc1"
-  # Service Bundle Version Number.
-  version_number: 1
-  # Service Bundle Version Name.
-  version_name: "1.0"
-  # Reference the manifest itself to mark this as a config-only declaration.
-  native_library_path: "etc/sdv_service_bundles_manifest.textproto"
-  # Path to the ACLs policy file.
-  authorization_policy_path: "etc/acls/rpc1.acl"
-}
-
 sdv_service_bundle_metadata {
   name: "RochambeauPlayer"
   version_number: 1

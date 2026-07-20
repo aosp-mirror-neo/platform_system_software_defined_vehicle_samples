@@ -15,12 +15,4 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-acls {
-    name: "rpcsamples-client-acl"
-    include: "instance2:com.android.sdv.samples.rpc.Client/default"
-}
-
-service_units {
-    name: "unitname"
-    acl_names: "rpcsamples-client-acl"
-}
+client { service: "com.android.sdv.samples.EchoService" channel: "unitname" }
