@@ -15,12 +15,4 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-acls {
-    name: "rpc1-interface-acl"
-    include: "instance1:com.android.sdv.samples.rpc.Server/default"
-}
-
-unit_types {
-    name: "EchoService"
-    acl_names: "rpc1-interface-acl"
-}
+server { service: "com.android.sdv.samples.EchoService" channel: "unitname" }
