@@ -56,7 +56,7 @@ impl SpeedDataGenerator {
                 // Generate the new speed randomly within `MIN` and `MAX` bounds, with a bigger
                 // probability to keep the same speed than for it to change.
                 self.speed += rng
-                    .gen_range::<f32, _>(if self.speed <= MIN {
+                    .random_range::<f32, _>(if self.speed <= MIN {
                         -0.0..=0.7
                     } else if self.speed >= MAX {
                         -0.7..=0.0
