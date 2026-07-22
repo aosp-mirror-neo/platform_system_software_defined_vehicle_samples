@@ -20,25 +20,24 @@ mod update_manager_listener_service_impl;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use com_android_sdv_update_manager_update_manager_service_rpc::Client as UpdateManagerServiceClient;
-use sdv_comms::id::ServiceFqin;
-use sdv_comms::ContextRef;
+use sdv::comms::ContextRef;
+use sdv::comms::id::ServiceFqin;
+use sdv::mw::{ClientOptions, Communicate, RpcClient, SdvComms};
 use sdv_mw_rs_com_android_sdv_sample_update_manager_client_update_manager_client::UpdateManagerClient;
-use sdv_mw_rs_comms::{ClientOptions, RpcClient, UnitName};
-use sdv_mw_rs_sdv_comms::SdvComms;
-use sdv_status_rs::{derive, SdvResult, SdvStatus, SdvStatusCode};
+use sdv_status_rs::{SdvResult, SdvStatus, SdvStatusCode, derive};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::Arc;
-use tokio::sync::mpsc::{channel, Receiver};
+use tokio::sync::mpsc::{Receiver, channel};
 use update_manager_api::failure_reason::FailureReason;
 use update_manager_api::payload::{ServiceBundleUpdatePayload, SystemUpdatePayload};
-use update_manager_api::update_manager_listener_service::on_status_update_request::Status_update as StatusUpdate;
 use update_manager_api::update_manager_listener_service::UpdateProgress as UpdateProgressProto;
+use update_manager_api::update_manager_listener_service::on_status_update_request::Status_update as StatusUpdate;
 use update_manager_api::update_manager_service::prepare_request::Payload as PrepareRequestPayload;
 use update_manager_api::update_manager_service::{
-    uninstall_apex_request::ApexInfo, ActivateRequest, CommitRequest, GetStatusRequest,
-    PrepareRequest, ResumeRequest, RollbackRequest, SubscribeToStatusUpdatesRequest,
-    SuspendRequest, UninstallApexRequest, UnsubscribeFromStatusUpdatesRequest,
+    ActivateRequest, CommitRequest, GetStatusRequest, PrepareRequest, ResumeRequest,
+    RollbackRequest, SubscribeToStatusUpdatesRequest, SuspendRequest, UninstallApexRequest,
+    UnsubscribeFromStatusUpdatesRequest, uninstall_apex_request::ApexInfo,
 };
 use update_manager_api::update_state::UpdateState;
 use update_manager_listener_service_impl::UpdateManagerListenerServiceImpl;
@@ -746,26 +745,38 @@ async fn main() -> SdvResult<()> {
     let (sender, receiver) = channel(MAX_MESSAGES);
     let service_impl = Arc::new(UpdateManagerListenerServiceImpl::new(sender));
 
-    let update_manager_client: Arc<UpdateManagerClient> =
-        UpdateManagerClient::new(comms.clone(), (service_impl.clone(),))
+    let _update_manager_client: Arc<UpdateManagerClient> = Arc::new(
+        UpdateManagerClient::builder()
+            .set_comms(comms.clone())
+            .set_server_com_android_sdv_update_manager_client_update_manager_listener_service(
+                service_impl.clone(),
+            )
+            .build()
             .await
-            .map(Arc::new)
-            .map_err(derive!(SdvStatusCode::Internal, "Failed to create UpdateManagerClient"))?;
+            .map_err(derive!(SdvStatusCode::Internal, "Failed to create UpdateManagerClient"))?,
+    );
 
-    let rpc_client: Arc<UpdateManagerServiceClient> = update_manager_client
-        .create_rpc_client::<UpdateManagerServiceClient>(
-            UnitName::builder()
-                .vm_name(comms.context.get_self_fqin().get_sdv_vm_name())
-                .package_name("com.android.sdv.update_manager")
-                .bundle_name("UpdateManagerAgent")
-                .service_unit_name(UpdateManagerServiceClient::DEFAULT_UNIT_NAME)
-                .build()
-                .unwrap(),
-            ClientOptions::default(),
-        )
+    let server_name = sdv::mw::UnitName::builder()
+        .vm_name(comms.context.get_self_fqin().get_sdv_vm_name())
+        .package_name("com.android.sdv.update_manager")
+        .bundle_name("UpdateManagerAgent")
+        .service_unit_name(UpdateManagerServiceClient::DEFAULT_UNIT_NAME)
+        .build()
+        .map_err(derive!(SdvStatusCode::Internal, "invalid server UnitName"))?;
+
+    let attributes = sdv::mw::ClientAttributes::builder()
+        .server_name(server_name)
+        .client_options(ClientOptions::default())
+        .build()
+        .map_err(derive!(SdvStatusCode::Internal, "failed to build client attributes"))?;
+
+    let transport = comms
+        .create_client_transport(&attributes)
         .await
-        .map(Arc::new)
-        .map_err(derive!(SdvStatusCode::Internal, "Failed to create UpdateManagerServiceClient"))?;
+        .map_err(derive!(SdvStatusCode::Internal, "failed to create client transport"))?;
+
+    let rpc_client: Arc<UpdateManagerServiceClient> =
+        Arc::new(UpdateManagerServiceClient::new(transport));
 
     let mut executor = Executor::new(receiver, rpc_client.clone());
     let skip_unsubscribe = cli.skip_unsubscribe;
@@ -824,7 +835,9 @@ async fn main() -> SdvResult<()> {
                 let Some((name, version)) = name_at_version.rsplit_once('@') else {
                     return Err(SdvStatus::with_message(
                         SdvStatusCode::Internal,
-                        format!("Invalid UninstallApex argument {name_at_version}, apex name and version must be divided by '@'"),
+                        format!(
+                            "Invalid UninstallApex argument {name_at_version}, apex name and version must be divided by '@'"
+                        ),
                     ));
                 };
 
@@ -838,7 +851,7 @@ async fn main() -> SdvResult<()> {
                         return Err(SdvStatus::with_message(
                             SdvStatusCode::Internal,
                             format!("Invalid version number in UninstallApex argument: {e}"),
-                        ))
+                        ));
                     }
                 }
             }

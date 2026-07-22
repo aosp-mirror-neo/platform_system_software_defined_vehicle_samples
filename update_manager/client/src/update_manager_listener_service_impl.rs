@@ -16,7 +16,7 @@
 
 use async_trait::async_trait;
 use com_android_sdv_update_manager_client_update_manager_listener_service_rpc::Interface as UpdateManagerListenerService;
-use sdv_comms::id::ServiceFqin;
+use sdv::comms::id::ServiceFqin;
 use sdv_status_rs::SdvResult;
 use tokio::sync::mpsc::Sender;
 use update_manager_api::update_manager_listener_service::on_status_update_request::Status_update as StatusUpdate;

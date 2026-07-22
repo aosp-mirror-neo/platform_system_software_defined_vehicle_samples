@@ -226,7 +226,7 @@ async fn rear_tire_service_main(context: ContextRef) -> sdv::status::SdvResult<(
         tokio::time::sleep(Duration::from_secs(1)).await;
         counter += 1;
         if counter % 2 == 0 {
-            tp_message.pressure = rand::rng().gen_range(0..40);
+            tp_message.pressure = rand::rng().random_range(0..40);
             if let Err(err) = tp_publisher.publish(&tp_message) {
                 error!("Error publishing {err:?}");
             } else {
@@ -236,9 +236,9 @@ async fn rear_tire_service_main(context: ContextRef) -> sdv::status::SdvResult<(
                 );
             }
         } else {
-            composite_tp_message.outer_pressure = rand::rng().gen_range(0..40);
+            composite_tp_message.outer_pressure = rand::rng().random_range(0..40);
             let mut nested_message = SomeIpTirePressure::new();
-            nested_message.pressure = rand::rng().gen_range(0..40);
+            nested_message.pressure = rand::rng().random_range(0..40);
             composite_tp_message.nested_pressure = Some(nested_message).into();
             if let Err(err) = ctp_publisher.publish(&composite_tp_message) {
                 error!("Error publishing {err:?}");

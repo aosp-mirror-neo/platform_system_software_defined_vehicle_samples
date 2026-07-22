@@ -33,7 +33,7 @@ const LOG_TAG: &str = "dt_mw_publisher";
 const FQIN_STR: &str = "vm-cdc:com.android.sdv.samples.gateway.DtPublisher/default";
 
 fn random_pick<T: Copy>(source: &[T]) -> T {
-    source[rand::rng().gen_range(0..source.len())]
+    source[rand::rng().random_range(0..source.len())]
 }
 
 fn generate_random_mirror_message() -> MirrorPositionAdjust {
