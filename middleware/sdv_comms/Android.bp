@@ -120,3 +120,19 @@ cc_binary {
         "//apex_available:anyapex",
     ],
 }
+
+cc_binary {
+    name: "sdv_comms_client_cpp",
+    srcs: ["cpp/comms_client.cpp"],
+    defaults: ["sdv@cc_defaults"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libsdv_comms_cpp",
+        "libutils",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+}
