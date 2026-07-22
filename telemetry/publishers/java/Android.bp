@@ -21,7 +21,7 @@ package {
 android_app {
     name: "telemetry_java_sample_ivi_publisher",
     visibility: ["//device/google/sdv"],
-    vendor: true,
+    product_specific: true,
     sdk_version: "system_current",
     srcs: [
         "sample_ivi_publisher/IPublisherImpl.java",
@@ -108,7 +108,7 @@ android_app {
         enabled: false,
     },
     privileged: true,
-    vendor: true,
+    product_specific: true,
     jni_libs: ["libsdv_telemetry_sdk_binder_accessor_java_jni"],
     use_embedded_native_libs: true,
     jni_uses_platform_apis: true,
@@ -117,6 +117,6 @@ android_app {
 java_library {
     name: "error_report_publisher_schema",
     srcs: [":error_report_publisher_schema_gen"],
-    vendor: true,
+    product_specific: true,
     sdk_version: "system_current",
 }
