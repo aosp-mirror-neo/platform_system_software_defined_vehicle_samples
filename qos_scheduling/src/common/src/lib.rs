@@ -42,12 +42,17 @@ pub struct sched_attr {
     pub sched_period: u64,
 }
 
+/// Flag indicating that child processes created by fork() should not inherit real-time scheduling policy.
+pub const SCHED_FLAG_RESET_ON_FORK: u64 = 0x01;
+
 /// Sets the scheduling policy for the current thread.
 pub fn set_scheduling_policy(config: &ThreadSchedulingConfiguration) -> std::io::Result<()> {
+    let sched_flags = config.flags.unwrap_or(0);
+
     let mut attr = sched_attr {
         size: std::mem::size_of::<sched_attr>() as u32,
         sched_policy: config.policy.unwrap_or(0),
-        sched_flags: config.flags.unwrap_or(0),
+        sched_flags,
         sched_nice: config.nice_value.unwrap_or(0),
         sched_priority: config.priority.unwrap_or(0),
         sched_runtime: config.runtime.unwrap_or(0),

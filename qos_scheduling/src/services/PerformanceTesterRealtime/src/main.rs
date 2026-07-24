@@ -21,7 +21,7 @@ use futures_util::stream::StreamExt;
 use log::{debug, error, info, warn};
 use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::{clientlib, Availability, Communicate, SubscribeOptions};
+use sdv::mw::{Availability, Communicate, SubscribeOptions, clientlib};
 use sdv::status::SdvResult;
 use std::fmt::Debug;
 use std::pin::Pin;
@@ -144,6 +144,66 @@ impl com_google_sdv_sample_qos_scheduling_scheduling_performance_tester_rpc::Int
 
         let thread_config =
             scheduling_config.thread_scheduling_configuration.get("execution-thread").cloned();
+
+        // Verify privilege override: CUSTOM preset has is_privileged: true (CAP_SYS_NICE).
+        // Attempting to set real-time scheduling policy should succeed even without explicit rlimit_rtprio in config.
+        if let Some(ref cfg) = thread_config {
+            match sdv_sample_qos_common::set_scheduling_policy(cfg) {
+                Ok(_) => {
+                    info!(
+                        "PerformanceTesterRealtime verified privilege override: successfully applied RT priority under CUSTOM preset as expected."
+                    );
+                    const SCHED_OTHER: i32 = 0;
+                    info!("Demonstrating SCHED_FLAG_RESET_ON_FORK behavior via fork...");
+                    // SAFETY: fork is called to verify scheduling policy inheritance in the child process using nix wrapper; child only calls async-signal-safe functions.
+                    match unsafe { nix::unistd::fork() } {
+                        Ok(nix::unistd::ForkResult::Child) => {
+                            // SAFETY: Child process retrieves its scheduling policy via libc::sched_getscheduler and exits.
+                            unsafe {
+                                let child_policy = libc::sched_getscheduler(0);
+                                libc::_exit(child_policy);
+                            }
+                        }
+                        Ok(nix::unistd::ForkResult::Parent { child }) => {
+                            match nix::sys::wait::waitpid(child, None) {
+                                Ok(nix::sys::wait::WaitStatus::Exited(_, exit_code)) => {
+                                    if exit_code == SCHED_OTHER {
+                                        info!(
+                                            "SCHED_FLAG_RESET_ON_FORK verified: child process policy successfully reset to SCHED_OTHER (0)!"
+                                        );
+                                    } else {
+                                        error!(
+                                            "SCHED_FLAG_RESET_ON_FORK failed: child process inherited policy {}",
+                                            exit_code
+                                        );
+                                    }
+                                }
+                                Ok(status) => {
+                                    error!(
+                                        "SCHED_FLAG_RESET_ON_FORK failed: child process did not exit normally: {status:?}"
+                                    );
+                                }
+                                Err(e) => {
+                                    error!(
+                                        "waitpid failed for child during SCHED_FLAG_RESET_ON_FORK verification: {e}"
+                                    );
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            error!(
+                                "Failed to fork child process to verify SCHED_FLAG_RESET_ON_FORK: {e}"
+                            );
+                        }
+                    }
+                }
+                Err(err) => {
+                    warn!(
+                        "PerformanceTesterRealtime failed to apply RT priority under CUSTOM preset: {err}"
+                    );
+                }
+            }
+        }
 
         let counter = tokio::task::spawn_blocking(move || {
             sdv_sample_qos_common::run_scheduling_performance_test(thread_config)

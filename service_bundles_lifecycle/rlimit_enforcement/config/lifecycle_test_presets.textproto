@@ -1,0 +1,34 @@
+# proto-file:
+# system/software_defined_vehicle/lifecycle_management/proto/sdv_service_bundles_scheduling.proto
+# proto-message: SchedulingPresets
+
+# Note:
+# Resource limits (rlimits) configure process-level resource ceilings via prlimit().
+# However, when `is_privileged: true` is set, the process is granted CAP_SYS_NICE.
+# The Linux kernel bypasses/ignores `rlimit_nice` and `rlimit_rtprio` for processes with
+# CAP_SYS_NICE, allowing them to elevate nice values and RT priorities beyond the configured
+# rlimits.
+
+scheduling_presets {
+  name: "PRIVILEGED_RLIMIT_TEST"
+  thread_scheduling_configuration { nice_value: 0 }
+  # Grants CAP_SYS_NICE capability.
+  # NOTE: CAP_SYS_NICE causes the Linux kernel to BYPASS/IGNORE `rlimit_nice` and `rlimit_rtprio`.
+  is_privileged: true
+  rlimit_rtprio: 10
+  rlimit_nice: 25
+  rlimit_rttime: 20000000
+  rlimit_nproc: 500
+}
+
+scheduling_presets {
+  name: "UNPRIVILEGED_RLIMIT_TEST"
+  thread_scheduling_configuration { nice_value: 0 }
+  # Unprivileged process without CAP_SYS_NICE.
+  # All rlimits are enforced by the Linux kernel.
+  is_privileged: false
+  rlimit_rtprio: 10
+  rlimit_nice: 25
+  rlimit_rttime: 20000000
+  rlimit_nproc: 500
+}

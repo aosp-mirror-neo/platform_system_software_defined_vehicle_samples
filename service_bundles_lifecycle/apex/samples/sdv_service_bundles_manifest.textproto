@@ -68,3 +68,21 @@ sdv_service_bundle_metadata {
   native_library_path: "lib64/liboem_deadline_sched_service_bundle_rust_sample.so"
   scheduling_config_path: "etc/scheduling/affinity_scheduling.config"
 }
+
+# SDV Lifecycle privileged rlimit test bundle.
+sdv_service_bundle_metadata {
+  name: "RlimitPrivilegedTestBundle"
+  version_number: 0
+  version_name: "0.1 Alpha"
+  native_library_path: "lib64/liboem_rlimit_privileged_service_bundle_rust_sample.so"
+  scheduling_config_path: "etc/scheduling/rlimit_privileged_test.textproto"
+}
+
+# SDV Lifecycle unprivileged rlimit test bundle.
+sdv_service_bundle_metadata {
+  name: "RlimitUnprivilegedTestBundle"
+  version_number: 0
+  version_name: "0.1 Alpha"
+  native_library_path: "lib64/liboem_rlimit_unprivileged_service_bundle_rust_sample.so"
+  scheduling_config_path: "etc/scheduling/rlimit_unprivileged_test.textproto"
+}

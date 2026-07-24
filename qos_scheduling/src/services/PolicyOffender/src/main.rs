@@ -123,19 +123,44 @@ impl com_google_sdv_sample_qos_scheduling_scheduling_performance_tester_rpc::Int
                 error!(
                     "PolicyOffender successfully set elevated scheduling policy! This SHOULD HAVE FAILED."
                 );
-                Err(sdv::status::SdvStatus::with_message(
+                return Err(sdv::status::SdvStatus::with_message(
                     sdv::status::SdvStatusCode::PermissionDenied,
                     "Unexpectedly succeeded in setting elevated scheduling policy",
-                ))
+                ));
             }
             Err(err) => {
                 info!(
                     "PolicyOffender failed to set elevated scheduling policy as expected: {}",
                     err
                 );
-                // Return success because failing to set the policy is the expected (correct) behavior for an offender.
-                Ok(SchedulingPerformanceTestResponse { counter: 0, ..Default::default() })
             }
         }
+
+        // Verify rlimit enforcement: NORMAL preset has rlimit_nice: 20 (min nice value 0).
+        // Attempting to set nice -5 should exceed the rlimit ceiling and fail with EPERM/EACCES.
+        let nice_config = sdv_service_bundles_scheduling_proto::sdv_service_bundles_scheduling::ThreadSchedulingConfiguration {
+            nice_value: Some(-5),
+            ..Default::default()
+        };
+        match sdv_sample_qos_common::set_scheduling_policy(&nice_config) {
+            Ok(_) => {
+                error!(
+                    "PolicyOffender unexpectedly succeeded in setting nice -5 below preset ceiling! This SHOULD HAVE FAILED."
+                );
+                return Err(sdv::status::SdvStatus::with_message(
+                    sdv::status::SdvStatusCode::PermissionDenied,
+                    "Unexpectedly succeeded in setting nice -5 below preset ceiling",
+                ));
+            }
+            Err(err) => {
+                info!(
+                    "PolicyOffender verified rlimit enforcement: failed to set nice -5 under preset as expected: {}",
+                    err
+                );
+            }
+        }
+
+        // Return success because failing to exceed rlimits is the expected (correct) behavior for an offender.
+        Ok(SchedulingPerformanceTestResponse { counter: 0, ..Default::default() })
     }
 }

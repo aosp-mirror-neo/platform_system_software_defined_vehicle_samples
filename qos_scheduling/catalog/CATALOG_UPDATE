@@ -1,0 +1,5 @@
+# proto-file: //system/software_defined_vehicle/tools/regenerator/proto/catalog.proto
+# proto-message: Catalog
+
+output_path: "../src"
+vsidlc_gen_args: "--target-api latest"

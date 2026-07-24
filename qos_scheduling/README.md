@@ -4,13 +4,15 @@ This sample demonstrates the use of Quality of Service (QoS) scheduling profiles
 
 ## Overview
 
-The sample consists of three services:
+The sample consists of five service bundles:
 
-1. **PerformanceTesterNormal**: Executes a scheduling performance test under a *normal* scheduling profile.
-2. **PerformanceTesterElevated**: Executes a scheduling performance test under an *elevated* (higher priority) scheduling profile.
-3. **PerformanceTester**: A client service that connects to both `PerformanceTesterNormal` and `PerformanceTesterElevated` and reports the results.
+1. **PerformanceTesterNormal**: Executes a CPU benchmark under the default *NORMAL* preset (`nice 0`).
+2. **PerformanceTesterElevated**: Executes a CPU benchmark under the *ELEVATED* preset (`nice -10`).
+3. **PerformanceTesterRealtime**: Executes a CPU benchmark under the *CUSTOM* preset (`is_privileged: true`). Demonstrates privilege override (`CAP_SYS_NICE`) by successfully applying real-time priority (`SCHED_FIFO`, priority 50) and verifies `SCHED_FLAG_RESET_ON_FORK` behavior via a child process fork.
+4. **PolicyOffender**: Executes under the *NORMAL* preset (`rlimit_nice: 20` / min nice `0`, `rlimit_rtprio: 0`) and demonstrates boundary enforcement by showing that attempts to set real-time priority (`SCHED_FIFO`) or raise nice below the ceiling (`nice -5`) fail with `Operation not permitted (os error 1)` / `EPERM`.
+5. **PerformanceTester**: A client service that invokes the benchmarks across all four profiles and reports comparative speedups.
 
-Each test runs with 10 threads for 10 seconds, calculating the "total scheduling performance test result" in arbitrary units.
+Each CPU benchmark runs with 10 threads for 10 seconds, reporting total iterations and comparative performance ratios.
 
 ## How to use
 
