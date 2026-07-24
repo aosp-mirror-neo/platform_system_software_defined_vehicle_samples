@@ -20,7 +20,7 @@ use futures_util::stream::StreamExt;
 use log::{debug, error, info, warn};
 use sdv::mw::RpcClient;
 use sdv::mw::SdvComms;
-use sdv::mw::{clientlib, Availability, Communicate, SubscribeOptions};
+use sdv::mw::{Availability, Communicate, SubscribeOptions, clientlib};
 use sdv::status::SdvResult;
 use std::fmt::Debug;
 use std::pin::Pin;
@@ -121,6 +121,7 @@ impl com_google_sdv_sample_qos_scheduling_scheduling_performance_tester_rpc::Int
             "Received request on PerformanceTesterNormal/SchedulingPerformanceTester: {:?}",
             request
         );
+
         let counter = tokio::task::spawn_blocking(|| {
             sdv_sample_qos_common::run_scheduling_performance_test(None)
         })

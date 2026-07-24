@@ -15,7 +15,7 @@
  */
 
 use log::debug;
-use nix::sched::{sched_setaffinity, CpuSet};
+use nix::sched::{CpuSet, sched_setaffinity};
 use nix::unistd::Pid;
 use sdv_comms::ContextRef;
 use std::thread;

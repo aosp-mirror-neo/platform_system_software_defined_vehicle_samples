@@ -4,5 +4,6 @@ thread_scheduling_configuration {
   value {
     policy: 1  # SCHED_FIFO
     priority: 50
+    flags: 1  # SCHED_FLAG_RESET_ON_FORK (0x01)
   }
 }
