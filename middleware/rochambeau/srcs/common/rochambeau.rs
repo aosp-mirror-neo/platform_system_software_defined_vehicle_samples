@@ -16,6 +16,7 @@
 
 use anyhow::{anyhow, Ok, Result};
 use rand::distr::{Distribution, StandardUniform};
+use rand::prelude::*;
 use std::fmt;
 
 /// The RPC method identifier to randomly deal ro-cham-beau.
@@ -41,7 +42,7 @@ impl fmt::Display for Rochambeau {
 }
 
 impl Distribution<Rochambeau> for StandardUniform {
-    fn sample<R: rand::Rng + ?Sized>(&self, rng: &mut R) -> Rochambeau {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rochambeau {
         match rng.random::<u64>() % 3 {
             0 => Rochambeau::Rock,
             1 => Rochambeau::Paper,
