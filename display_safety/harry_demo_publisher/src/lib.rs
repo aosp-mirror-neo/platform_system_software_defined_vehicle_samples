@@ -89,8 +89,6 @@ impl sdv_lifecycle_client::service_bundle::ServiceBundle for HarryDemoPublisherS
 
         let skip_demo_seq =
             system_properties::read_bool("ro.boot.display_safety.skip_demo_seq", false)
-                .unwrap_or(false) 
-                || system_properties::read_bool("ro.boot.sdv.harplatform.test_harness", false)
                 .unwrap_or(false);
 
         if skip_demo_seq {
