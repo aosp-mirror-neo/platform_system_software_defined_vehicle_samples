@@ -20,7 +20,7 @@ package {
 apex {
     name: "com.android.sdv.sample.system_graph.monitor",
     native_shared_libs: [
-        "libsdv_lm_com_android_sdv_sample_system_graph_monitor_hwc",
+        "libsdv_lm_com_android_sdv_sample_system_graph_monitor",
     ],
     // Security contexts to files in the APEX.
     file_contexts: ":com.android.sdv.sample.system_graph.monitor_file_contexts_gen",
