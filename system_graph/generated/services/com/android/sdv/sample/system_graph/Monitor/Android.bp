@@ -18,20 +18,18 @@ package {
 }
 
 genrule {
-    name: "sdv_lm_com_android_sdv_sample_system_graph_manager_main_rs_gen",
+    name: "sdv_lm_com_android_sdv_sample_system_graph_monitor_main_rs_gen_gen",
     tools: ["extract_catalog_zip"],
     srcs: [":vsidlc_vsidl_system_graph_catalog"],
     out: ["main.rs"],
-    cmd: "$(location extract_catalog_zip) $(in) --config services/Manager/src/main.rs",
+    cmd: "$(location extract_catalog_zip) $(in) --config services/com/android/sdv/sample/system_graph/Monitor/src/main.rs",
 }
 
-rust_ffi_shared {
-    name: "libsdv_lm_com_android_sdv_sample_system_graph_manager",
-    srcs: [":sdv_lm_com_android_sdv_sample_system_graph_manager_main_rs_gen"],
+rust_defaults {
+    name: "libsdv_lm_com_android_sdv_sample_system_graph_monitor@defaults",
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_com_android_sdv_sample_system_graph_manager",
     product_specific: true,
     rustlibs: [
         "libtokio",
@@ -40,10 +38,11 @@ rust_ffi_shared {
         "libfutures",
         "libfutures_util",
         "libsdv_rs",
-        "libsdv_mw_rs_com_android_sdv_sample_system_graph_manager",
+        "libsdv_mw_rs_com_android_sdv_sample_system_graph_monitor",
         "liblog_rust",
         "libprotobuf",
         "libsystem_graph_sample_tire_proto",
+        "libhealth_api",
         "libvsidl_v1_stdlib_proto_rs",
         "libcom_android_sdv_sample_system_graph_tire_service_rpc_rs",
         "libsdv_status_rs",
@@ -57,4 +56,13 @@ rust_ffi_shared {
         "//apex_available:anyapex",
     ],
     min_sdk_version: "35",
+}
+
+rust_ffi_shared {
+    name: "libsdv_lm_com_android_sdv_sample_system_graph_monitor_gen",
+    crate_name: "sdv_lm_com_android_sdv_sample_system_graph_monitor_gen",
+    defaults: [
+        "libsdv_lm_com_android_sdv_sample_system_graph_monitor@defaults",
+    ],
+    srcs: [":sdv_lm_com_android_sdv_sample_system_graph_monitor_main_rs_gen_gen"],
 }

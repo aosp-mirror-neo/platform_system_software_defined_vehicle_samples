@@ -38,7 +38,6 @@ apex {
 
   service_bundle_manifest {
     service_bundle: "Monitor"
-    native_library: "libsdv_lm_com_android_sdv_sample_system_graph_monitor_hwc"
 
     log_tag: "monitor"
     version_name: "Owl"
