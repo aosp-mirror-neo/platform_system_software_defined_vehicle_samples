@@ -45,6 +45,8 @@ rust_ffi_shared {
         "librustutils",
         "libsdv_lifecycle_client_rust",
         "libtokio_util",
+        "libhar_sdv_vehicledata_client",
+        "libharry_control_api",
     ],
     apex_available: [
         "//apex_available:platform",
@@ -81,6 +83,8 @@ rust_test {
         "librustutils",
         "libsdv_lifecycle_client_rust",
         "libtokio_util",
+        "libhar_sdv_vehicledata_client",
+        "libharry_control_api",
     ],
     test_suites: [
         "general-tests",
