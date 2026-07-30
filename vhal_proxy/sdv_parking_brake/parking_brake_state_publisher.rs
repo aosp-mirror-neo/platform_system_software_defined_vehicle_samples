@@ -18,14 +18,14 @@
 
 mod data_generator;
 
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use data_generator::ParkingBrakeStateGenerator;
 use log::{error, info, trace};
 use protobuf::Message;
+use sdv_comms::ContextRef;
 use sdv_comms::dt::Publisher;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::{PublisherUnitMetadata, UnitMetadata, UnitRegistrationArgs, UnitType};
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use std::str::FromStr;
 use std::time::Duration;
@@ -33,8 +33,7 @@ use tokio::time::sleep;
 
 const LOG_TAG: &str = "SdvParkingBrakeStatePublisher";
 
-const SERVICE_FQIN: &str =
-    "sdv-vm:com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeStatePublisher/instance";
+const SERVICE_FQIN: &str = "sdv-vm:com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeStatePublisher/instance";
 const UNIT_TYPE: &str = "com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeState";
 const UNIT_NAME: &str = "sdv-sample-vhal-proxy-parking-brake-state";
 

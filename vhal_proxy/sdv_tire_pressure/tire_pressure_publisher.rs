@@ -18,14 +18,14 @@
 
 mod data_generator;
 
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use data_generator::TirePressureGenerator;
 use log::{error, info, trace};
 use protobuf::Message;
+use sdv_comms::ContextRef;
 use sdv_comms::dt::Publisher;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::{PublisherUnitMetadata, UnitMetadata, UnitRegistrationArgs, UnitType};
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use std::str::FromStr;
 use std::time::Duration;
