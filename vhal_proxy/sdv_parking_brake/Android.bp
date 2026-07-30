@@ -37,5 +37,6 @@ rust_binary {
         "libvsidl_v1_stdlib_proto_rs",
         // keep-sorted end
     ],
-    product_specific: true,
+    vendor_available: true,
+    product_available: true,
 }
