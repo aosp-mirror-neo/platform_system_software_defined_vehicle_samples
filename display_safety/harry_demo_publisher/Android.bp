@@ -51,6 +51,11 @@ rust_ffi_shared {
         "//apex_available:anyapex",
     ],
     product_specific: true,
+    arch: {
+        riscv64: {
+            enabled: false,
+        },
+    },
 }
 
 rust_test {
@@ -77,10 +82,13 @@ rust_test {
         "libsdv_lifecycle_client_rust",
         "libtokio_util",
     ],
-    test_options: {
-        unit_test: true,
-    },
     test_suites: [
         "general-tests",
     ],
+    auto_gen_config: true,
+    arch: {
+        riscv64: {
+            enabled: false,
+        },
+    },
 }
