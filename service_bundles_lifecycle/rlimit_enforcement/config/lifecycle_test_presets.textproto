@@ -3,11 +3,47 @@
 # proto-message: SchedulingPresets
 
 # Note:
+# This test presets file replicates the standard production presets (NORMAL, ELEVATED,
+# IDLE, CUSTOM) from `lifecycle_config.textproto`, but configures higher resource limits
+# (e.g. `rlimit_rttime: 20000000` = 20 seconds).
+#
+# Production baseline (`lifecycle_config.textproto`) enforces a strict lower `rlimit_rttime`
+# (e.g., 2 seconds) for OEM runtime watchdog protection. However, performance test suites
+# and samples (like `SdvQosSchedulingSampleTest`) execute CPU-intensive real-time benchmark
+# loops for 10 continuous seconds. Changing the production default to 20 seconds would weaken
+# OEM safety guarantees, so test suites boot with this dedicated presets file instead.
+#
 # Resource limits (rlimits) configure process-level resource ceilings via prlimit().
 # However, when `is_privileged: true` is set, the process is granted CAP_SYS_NICE.
 # The Linux kernel bypasses/ignores `rlimit_nice` and `rlimit_rtprio` for processes with
 # CAP_SYS_NICE, allowing them to elevate nice values and RT priorities beyond the configured
 # rlimits.
+
+scheduling_presets {
+  name: "NORMAL"
+  thread_scheduling_configuration { nice_value: 0 }
+  rlimit_nice: 20  # Allows nice values down to 0 (20 - rlim_nice)
+}
+
+scheduling_presets {
+  name: "ELEVATED"
+  thread_scheduling_configuration { nice_value: -10 }
+  rlimit_nice: 30  # Allows nice values down to -10 (20 - rlim_nice)
+}
+
+scheduling_presets {
+  name: "IDLE"
+  thread_scheduling_configuration { nice_value: 19 }
+  rlimit_nice: 1  # Allows nice values down to 19 (20 - rlim_nice)
+}
+
+scheduling_presets {
+  name: "CUSTOM"
+  thread_scheduling_configuration { nice_value: -20 }
+  is_privileged: true
+  rlimit_rttime: 20000000  # 20,000,000 us (20 seconds) to allow 10s benchmark loops
+  rlimit_nproc: 500
+}
 
 scheduling_presets {
   name: "PRIVILEGED_RLIMIT_TEST"
