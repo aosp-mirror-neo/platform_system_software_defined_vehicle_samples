@@ -252,7 +252,7 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                 tokio::time::sleep(*duration).await;
             }
 
-            Task::ChangeSpeed { topic, from: _, to, duration } => {
+            Task::ChangeSpeed { topic, from, to, duration } => {
                 let publ = match topic.as_str() {
                     "vehicle-speed" => &publishers.speed,
                     "max-speed" => &publishers.max_speed,
@@ -262,14 +262,31 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                         continue;
                     }
                 };
-                info!("Changing {} to {} (instantaneous) for {:?}", topic, to, duration);
-                let data = VehicleSpeed {
-                    speed: *to as u32,
-                    precise_speed: *to as f32,
-                    ..Default::default()
-                };
-                publ.publish(&data).unwrap();
-                tokio::time::sleep(*duration).await;
+                info!("Changing {} from {} to {} over {:?}", topic, from, to, duration);
+                let step_ms = 50_u64;
+                let total_ms = duration.as_millis() as u64;
+                if total_ms == 0 {
+                    let data = VehicleSpeed {
+                        speed: *to as u32,
+                        precise_speed: *to as f32,
+                        ..Default::default()
+                    };
+                    publ.publish(&data).unwrap();
+                } else {
+                    let steps = (total_ms / step_ms).max(1);
+                    for i in 1..=steps {
+                        let progress = i as f32 / steps as f32;
+                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
+                        let cur_speed = *from as f32 + (*to as f32 - *from as f32) * ease;
+                        let data = VehicleSpeed {
+                            speed: cur_speed.round() as u32,
+                            precise_speed: cur_speed,
+                            ..Default::default()
+                        };
+                        publ.publish(&data).unwrap();
+                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
+                    }
+                }
             }
             Task::SetTelltale { topic, alert } => {
                 info!("Setting telltale {} to {}", topic, alert);
@@ -307,24 +324,37 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                 let data = EngineRpm { rpm: *rpm, ..Default::default() };
                 publishers.rpm.publish(&data).unwrap();
             }
-            Task::ChangeRpm { from: _, to, duration } => {
-                info!("Changing RPM to {} (instantaneous) for {:?}", to, duration);
-                let data = EngineRpm { rpm: *to, ..Default::default() };
-                publishers.rpm.publish(&data).unwrap();
-                tokio::time::sleep(*duration).await;
+            Task::ChangeRpm { from, to, duration } => {
+                info!("Changing RPM from {} to {} over {:?}", from, to, duration);
+                let step_ms = 50_u64;
+                let total_ms = duration.as_millis() as u64;
+                if total_ms == 0 {
+                    let data = EngineRpm { rpm: *to, ..Default::default() };
+                    publishers.rpm.publish(&data).unwrap();
+                } else {
+                    let steps = (total_ms / step_ms).max(1);
+                    for i in 1..=steps {
+                        let progress = i as f32 / steps as f32;
+                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
+                        let cur_rpm = *from as f32 + (*to as f32 - *from as f32) * ease;
+                        let data = EngineRpm { rpm: cur_rpm.round() as u32, ..Default::default() };
+                        publishers.rpm.publish(&data).unwrap();
+                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
+                    }
+                }
             }
             Task::ChangeSpeedAndRpm {
                 speed_topic,
-                speed_from: _,
+                speed_from,
                 speed_to,
-                rpm_from: _,
+                rpm_from,
                 rpm_to,
                 duration,
                 parking_sensors_range: _, // Explicitly ignore warning, TODO: Implement in future ADAS expansions
             } => {
                 info!(
-                    "Changing speed to {} and RPM to {} (instantaneous) for {:?}",
-                    speed_to, rpm_to, duration
+                    "Changing speed from {} to {} and RPM from {} to {} over {:?}",
+                    speed_from, speed_to, rpm_from, rpm_to, duration
                 );
                 let speed_publ = match speed_topic.as_str() {
                     "vehicle-speed" => &publishers.speed,
@@ -333,15 +363,37 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                         continue;
                     }
                 };
-                let speed_data = VehicleSpeed {
-                    speed: *speed_to as u32,
-                    precise_speed: *speed_to as f32,
-                    ..Default::default()
-                };
-                speed_publ.publish(&speed_data).unwrap();
-                let rpm_data = EngineRpm { rpm: *rpm_to, ..Default::default() };
-                publishers.rpm.publish(&rpm_data).unwrap();
-                tokio::time::sleep(*duration).await;
+                let step_ms = 50_u64;
+                let total_ms = duration.as_millis() as u64;
+                if total_ms == 0 {
+                    let speed_data = VehicleSpeed {
+                        speed: *speed_to as u32,
+                        precise_speed: *speed_to as f32,
+                        ..Default::default()
+                    };
+                    speed_publ.publish(&speed_data).unwrap();
+                    let rpm_data = EngineRpm { rpm: *rpm_to, ..Default::default() };
+                    publishers.rpm.publish(&rpm_data).unwrap();
+                } else {
+                    let steps = (total_ms / step_ms).max(1);
+                    for i in 1..=steps {
+                        let progress = i as f32 / steps as f32;
+                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
+                        let cur_speed =
+                            *speed_from as f32 + (*speed_to as f32 - *speed_from as f32) * ease;
+                        let cur_rpm = *rpm_from as f32 + (*rpm_to as f32 - *rpm_from as f32) * ease;
+                        let speed_data = VehicleSpeed {
+                            speed: cur_speed.round() as u32,
+                            precise_speed: cur_speed,
+                            ..Default::default()
+                        };
+                        speed_publ.publish(&speed_data).unwrap();
+                        let rpm_data =
+                            EngineRpm { rpm: cur_rpm.round() as u32, ..Default::default() };
+                        publishers.rpm.publish(&rpm_data).unwrap();
+                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
+                    }
+                }
             }
             Task::ClearParkingSensors => {
                 info!("Clearing ADAS parking sensors (no-op)");
