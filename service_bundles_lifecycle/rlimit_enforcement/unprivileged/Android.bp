@@ -28,6 +28,8 @@ rust_ffi_shared {
         "libanyhow",
         "liblog_rust",
         "liblibc",
+        "libtokio",
+        "libtokio_util",
     ],
     apex_available: [
         "//apex_available:platform",
