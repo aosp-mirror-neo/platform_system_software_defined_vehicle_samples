@@ -14,53 +14,96 @@
  * limitations under the License.
  */
 
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use sdv_comms::ContextRef;
 use sdv_lifecycle_client::service_bundle::ServiceBundle;
-use std::thread;
+use tokio_util::sync::CancellationToken;
+
+// Constants for tested priorities
+const TARGET_RT_PRIO: i32 = 50;
+const TARGET_NICE_VALUE: i32 = -15;
 
 pub struct RlimitPrivilegedBundle {
     _context: ContextRef,
+    cancellation_token: Option<CancellationToken>,
 }
 
 impl ServiceBundle for RlimitPrivilegedBundle {
     fn new(context: ContextRef) -> Self {
-        debug!("RlimitPrivilegedBundle::new() called");
-        Self { _context: context }
+        info!("RlimitPrivilegedBundle::new() called");
+        Self { _context: context, cancellation_token: None }
     }
 
     fn on_start(&mut self) {
-        debug!("RlimitPrivilegedBundle::on_start() called");
-        thread::spawn(|| {
-            // Attempt to set real-time priority 50 (above RLIMIT_RTPRIO ceiling of 10)
-            let param = libc::sched_param { sched_priority: 50 };
-            // SAFETY: Valid system call passing 0 for calling process and a valid reference to sched_param.
-            let res_rt = unsafe { libc::sched_setscheduler(0, libc::SCHED_FIFO, &param) };
-            if res_rt != 0 {
-                let err = std::io::Error::last_os_error();
-                error!("RlimitPrivilegedBundle: failed to set RT priority 50: {err}");
-                return;
-            }
+        info!("RlimitPrivilegedBundle::on_start() called");
 
-            // Attempt to set nice value -15 (below RLIMIT_NICE ceiling of 25 / min -5)
-            // SAFETY: Valid system call passing PRIO_PROCESS and 0 for calling process.
-            let res_nice = unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, -15) };
-            if res_nice != 0 {
-                let err = std::io::Error::last_os_error();
-                error!("RlimitPrivilegedBundle: failed to set nice value -15: {err}");
-                return;
-            }
+        let cancellation_token = CancellationToken::new();
+        self.cancellation_token = Some(cancellation_token.clone());
 
-            info!(
-                "RlimitPrivilegedBundle: successfully applied RT priority 50 and nice -15 despite rlimits (CAP_SYS_NICE override verified)."
-            );
+        let Ok(runtime) =
+            tokio::runtime::Builder::new_current_thread().enable_time().enable_io().build()
+        else {
+            error!("RlimitPrivilegedBundle: failed to build tokio runtime!");
+            return;
+        };
 
-            // Park the thread to keep the service bundle process alive.
-            thread::park();
+        info!("RlimitPrivilegedBundle: spawning execution thread...");
+        let _ = std::thread::spawn(move || {
+            runtime.block_on(async move {
+                if let Err(e) = rlimit_privileged_main() {
+                    error!("RlimitPrivilegedBundle verification failed: {e:?}");
+                    return;
+                }
+                debug!("RlimitPrivilegedBundle verification complete, waiting for cancellation token...");
+                cancellation_token.cancelled().await;
+                info!("RlimitPrivilegedBundle cancellation token triggered, shutting down event loop.");
+            });
+            drop(runtime);
         });
     }
 
     fn on_stop(&mut self) {
-        debug!("RlimitPrivilegedBundle::on_stop() called");
+        info!("RlimitPrivilegedBundle::on_stop() called");
+        if let Some(cancellation_token) = self.cancellation_token.as_mut() {
+            cancellation_token.cancel();
+            self.cancellation_token = None;
+        } else {
+            warn!("RlimitPrivilegedBundle: cancellation token was missing on_stop");
+        }
     }
+}
+
+fn rlimit_privileged_main() -> anyhow::Result<()> {
+    info!("RlimitPrivilegedBundle: executing verification checks...");
+
+    // Attempt to set real-time priority (above RLIMIT_RTPRIO ceiling of 10)
+    debug!(
+        "RlimitPrivilegedBundle: attempting sched_setscheduler(SCHED_FIFO, priority={TARGET_RT_PRIO})"
+    );
+    let param = libc::sched_param { sched_priority: TARGET_RT_PRIO };
+    // SAFETY: Valid system call passing 0 for calling process and a valid reference to sched_param.
+    let res_rt = unsafe { libc::sched_setscheduler(0, libc::SCHED_FIFO, &param) };
+    debug!("RlimitPrivilegedBundle: sched_setscheduler result={res_rt}");
+    if res_rt != 0 {
+        let err = std::io::Error::last_os_error();
+        error!("RlimitPrivilegedBundle: failed to set RT priority {TARGET_RT_PRIO}: {err}");
+        anyhow::bail!("failed to set RT priority {TARGET_RT_PRIO}");
+    }
+
+    // Attempt to set nice value (below RLIMIT_NICE ceiling of 25 / min -5)
+    debug!("RlimitPrivilegedBundle: attempting setpriority({TARGET_NICE_VALUE})");
+    // SAFETY: Valid system call passing PRIO_PROCESS and 0 for calling process.
+    let res_nice = unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, TARGET_NICE_VALUE) };
+    debug!("RlimitPrivilegedBundle: setpriority result={res_nice}");
+    if res_nice != 0 {
+        let err = std::io::Error::last_os_error();
+        error!("RlimitPrivilegedBundle: failed to set nice value {TARGET_NICE_VALUE}: {err}");
+        anyhow::bail!("failed to set nice value {TARGET_NICE_VALUE}");
+    }
+
+    info!(
+        "RlimitPrivilegedBundle: successfully applied RT priority {TARGET_RT_PRIO} and nice {TARGET_NICE_VALUE} despite rlimits (CAP_SYS_NICE override verified)."
+    );
+
+    Ok(())
 }
