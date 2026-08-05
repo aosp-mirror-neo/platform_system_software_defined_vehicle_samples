@@ -242,14 +242,59 @@ pub fn create_demo_sequence() -> Vec<Task> {
             3500,
             Duration::from_secs_f32(10.0),
         ))
-        // 25-53s: Highway cruise at 65mph.
-        .and_then(Task::delay(Duration::from_secs(28)))
+        // 25-53s: Highway cruise oscillating between 60-65mph.
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            65,
+            60,
+            3500,
+            3200,
+            Duration::from_secs_f32(7.0),
+        ))
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            60,
+            65,
+            3200,
+            3500,
+            Duration::from_secs_f32(7.0),
+        ))
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            65,
+            60,
+            3500,
+            3200,
+            Duration::from_secs_f32(7.0),
+        ))
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            60,
+            65,
+            3200,
+            3500,
+            Duration::from_secs_f32(7.0),
+        ))
         // 53-59s: Lane change left
         .and_then(Task::set_telltale_alert("turn-signal-left", true))
-        .and_then(Task::delay(Duration::from_secs(6)))
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            65,
+            60,
+            3500,
+            3200,
+            Duration::from_secs_f32(6.0),
+        ))
         .and_then(Task::set_telltale_alert("turn-signal-left", false))
         // 59-65s: Cruise in the new lane
-        .and_then(Task::delay(Duration::from_secs(6)))
+        .and_then(Task::change_speed_and_rpm(
+            "vehicle-speed",
+            60,
+            65,
+            3200,
+            3500,
+            Duration::from_secs_f32(6.0),
+        ))
         // 65-75s: Brake to 0mph
         .and_then(Task::change_speed_and_rpm(
             "vehicle-speed",
