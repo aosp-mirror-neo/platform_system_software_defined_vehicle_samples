@@ -55,7 +55,7 @@ use std::future;
 use std::io;
 use std::time::Duration;
 use tap::Pipe;
-use vhal_proxy_catalog::night_mode::NightMode;
+use vhal_proxy_night_mode_proto::night_mode::NightMode;
 use vhal_proxy_range_remaining_proto::range_remaining::RangeRemaining;
 
 const CARLA_GNSS_DATA_TOPIC: &str = "carla-vehicle-gnss-data";

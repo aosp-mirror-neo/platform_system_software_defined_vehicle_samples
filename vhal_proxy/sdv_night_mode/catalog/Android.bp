@@ -12,9 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
 rust_protobuf {
-    name: "libvhal_proxy_catalog",
-    crate_name: "vhal_proxy_catalog",
+    name: "libvhal_proxy_night_mode_proto",
+    crate_name: "vhal_proxy_night_mode_proto",
     protos: [
         "*.proto",
     ],
@@ -28,7 +32,7 @@ rust_protobuf {
 }
 
 filegroup {
-    name: "vhal_proxy_catalog_protos",
+    name: "vsidl_night_mode_catalog",
     srcs: [
         "./*.proto",
         "Android.bp",
