@@ -54,5 +54,5 @@ rust_binary {
     ],
     ld_flags: ["-Wl,--no-as-needed"],
     defaults: ["sdv_telemetry@rust_defaults"],
-    vendor: true,
+    product_specific: true,
 }

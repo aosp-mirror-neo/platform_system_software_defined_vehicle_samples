@@ -41,7 +41,7 @@ rust_defaults {
         "libtokio_stream",
         // keep-sorted end
     ],
-    vendor: true,
+    product_specific: true,
 }
 
 rust_binary {
