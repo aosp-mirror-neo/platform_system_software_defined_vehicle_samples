@@ -17,17 +17,22 @@
 
 use core::time::Duration;
 use log::{info, warn};
-use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use rustutils::android::system_properties;
 use sdv::mw::SdvComms;
-use sdv::mw::clientlib::PublisherDescriptorFull;
-use sdv::mw::clientlib::create_publisher;
 
-// Import HAR catalog messages
-use oem_harry_vehicle_messages_catalog_v1::vehicle_tire::TirePressure;
-use oem_harry_vehicle_messages_catalog_v1::vehicledata::{
-    CurrentGear, EngineRpm, RangeRemaining, TellTaleStatus, VehicleSpeed,
+use oem_harry_vehicle_messages_catalog_v1::vehicledata::Gear as CatalogGear;
+
+use harry_control_api::VehicleDataCallback;
+use harry_control_api::vehicle_data::{
+    CurrentGear as ControlCurrentGear, EngineRpm as ControlRpm, EngineRpmTopic as ControlRpmTopic,
+    Gear as ControlGear, Location as ControlLocation, PublishCurrentGear, PublishEngineRpm,
+    PublishRangeRemaining, PublishTelltaleStatus, PublishTirePressure, PublishVehicleDataRequest,
+    PublishVehicleSpeed, RangeRemaining as ControlRangeRemaining,
+    TellTaleStatus as ControlTellTaleStatus, Telltale as ControlTelltale,
+    TirePressure as ControlTirePressure, VehicleSpeed as ControlSpeed,
+    VehicleSpeedTopic as ControlSpeedTopic,
 };
 
 mod demo_schema;
@@ -36,18 +41,6 @@ use demo_sequence::{Task, load_dynamic_sequence};
 
 const LOG_TAG: &str = "harry_demo_publisher";
 
-struct Publishers {
-    speed: sdv::mw::Publisher<VehicleSpeed>,
-    max_speed: sdv::mw::Publisher<VehicleSpeed>,
-    speedlimit: sdv::mw::Publisher<VehicleSpeed>,
-    rpm: sdv::mw::Publisher<EngineRpm>,
-    gear: sdv::mw::Publisher<CurrentGear>,
-    telltales: HashMap<String, sdv::mw::Publisher<TellTaleStatus>>,
-    tires: HashMap<String, sdv::mw::Publisher<TirePressure>>,
-    range_remaining: sdv::mw::Publisher<RangeRemaining>,
-}
-
-use std::sync::{Arc, Mutex};
 use std::thread;
 use tokio_util::sync::CancellationToken;
 
@@ -137,8 +130,8 @@ async fn run_publisher_loop(
 
     let mw_comms = SdvComms { context };
 
-    // Create publishers
-    let publishers = create_all_publishers(&mw_comms).await?;
+    let publishers =
+        har_sdv_vehicledata_client::SdvVehicleDataClient::from_comms(&mw_comms).await?;
 
     let sequence = load_dynamic_sequence(&scenario);
 
@@ -168,73 +161,56 @@ async fn run_publisher_loop(
     Ok(())
 }
 
-async fn create_all_publishers(mw_comms: &SdvComms) -> anyhow::Result<Publishers> {
-    let speed =
-        create_publisher(mw_comms, &PublisherDescriptorFull::<VehicleSpeed>::new("vehicle-speed"))
-            .await?;
-    let max_speed =
-        create_publisher(mw_comms, &PublisherDescriptorFull::<VehicleSpeed>::new("max-speed"))
-            .await?;
-    let speedlimit =
-        create_publisher(mw_comms, &PublisherDescriptorFull::<VehicleSpeed>::new("speedlimit"))
-            .await?;
-    let rpm = create_publisher(mw_comms, &PublisherDescriptorFull::<EngineRpm>::new("engine-rpm"))
-        .await?;
-    let gear =
-        create_publisher(mw_comms, &PublisherDescriptorFull::<CurrentGear>::new("current-gear"))
-            .await?;
-
-    let telltale_topics = vec![
-        "oil-pressure",
-        "engine-temp",
-        "check-engine",
-        "charging-failure",
-        "seatbelt-driver",
-        "seatbelt-passenger",
-        "low-tire-pressure",
-        "airbag",
-        "abs",
-        "brake",
-        "traction",
-        "fog-lights",
-        "park-lights",
-        "hibeam",
-        "lowbeam",
-        "turn-signal-left",
-        "turn-signal-right",
-        "adas",
-        "max-speed-displayed",
-        "speed-limit-displayed",
-        "emergency-light",
-        "open-doors",
-        "open-trunk",
-    ];
-    let mut telltales = HashMap::new();
-    for topic in telltale_topics {
-        let publ =
-            create_publisher(mw_comms, &PublisherDescriptorFull::<TellTaleStatus>::new(topic))
-                .await?;
-        telltales.insert(topic.to_string(), publ);
+fn parse_telltale_topic(topic: &str) -> Option<ControlTelltale> {
+    match topic {
+        "oil-pressure" => Some(ControlTelltale::OilPressure),
+        "engine-temp" => Some(ControlTelltale::EngineTemp),
+        "check-engine" => Some(ControlTelltale::CheckEngine),
+        "charging-failure" => Some(ControlTelltale::ChargingFailure),
+        "seatbelt-driver" => Some(ControlTelltale::SeatbeltDriver),
+        "seatbelt-passenger" => Some(ControlTelltale::SeatbeltPassenger),
+        "low-tire-pressure" => Some(ControlTelltale::LowTirePressure),
+        "airbag" => Some(ControlTelltale::Airbag),
+        "abs" => Some(ControlTelltale::Abs),
+        "brake" => Some(ControlTelltale::Brake),
+        "traction" => Some(ControlTelltale::Traction),
+        "fog-lights" => Some(ControlTelltale::FogLights),
+        "park-lights" => Some(ControlTelltale::ParkLights),
+        "hibeam" => Some(ControlTelltale::Hibeam),
+        "lowbeam" => Some(ControlTelltale::Lowbeam),
+        "turn-signal-left" => Some(ControlTelltale::TurnSignalLeft),
+        "turn-signal-right" => Some(ControlTelltale::TurnSignalRight),
+        "adas" => Some(ControlTelltale::Adas),
+        "max-speed-displayed" => Some(ControlTelltale::MaxSpeedDisplayed),
+        "speed-limit-displayed" => Some(ControlTelltale::SpeedLimitDisplayed),
+        "emergency-light" => Some(ControlTelltale::EmergencyLight),
+        "open-doors" => Some(ControlTelltale::OpenDoors),
+        "open-trunk" => Some(ControlTelltale::OpenTrunk),
+        _ => None,
     }
-
-    let tire_topics = vec!["front-left", "front-right", "rear-left", "rear-right", "fifth-wheel"];
-    let mut tires = HashMap::new();
-    for topic in tire_topics {
-        let publ = create_publisher(mw_comms, &PublisherDescriptorFull::<TirePressure>::new(topic))
-            .await?;
-        tires.insert(topic.to_string(), publ);
-    }
-
-    let range_remaining = create_publisher(
-        mw_comms,
-        &PublisherDescriptorFull::<RangeRemaining>::new("range-remaining"),
-    )
-    .await?;
-
-    Ok(Publishers { speed, max_speed, speedlimit, rpm, gear, telltales, tires, range_remaining })
 }
 
-async fn play_steps(publishers: &Publishers, steps: &[Task]) {
+fn parse_tire_topic(topic: &str) -> Option<ControlLocation> {
+    match topic {
+        "front-left" => Some(ControlLocation::FrontLeft),
+        "front-right" => Some(ControlLocation::FrontRight),
+        "rear-left" => Some(ControlLocation::RearLeft),
+        "rear-right" => Some(ControlLocation::RearRight),
+        "fifth-wheel" => Some(ControlLocation::FifthWheel),
+        _ => None,
+    }
+}
+
+fn map_gear(gear: &CatalogGear) -> ControlGear {
+    match gear {
+        CatalogGear::P => ControlGear::P,
+        CatalogGear::R => ControlGear::R,
+        CatalogGear::N => ControlGear::N,
+        CatalogGear::D => ControlGear::D,
+    }
+}
+
+async fn play_steps(publishers: &har_sdv_vehicledata_client::SdvVehicleDataClient, steps: &[Task]) {
     for step in steps {
         match step {
             Task::ChangeRangeRemaining { topic, status_from: _, status_to, duration } => {
@@ -246,103 +222,141 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                     "Changing range remaining to {} (instantaneous) for {:?}",
                     status_to, duration
                 );
-                let publ = &publishers.range_remaining;
-                let data = RangeRemaining { remaining_range: *status_to, ..Default::default() };
-                publ.publish(&data).unwrap();
+                let req = PublishVehicleDataRequest::RangeRemaining(PublishRangeRemaining {
+                    topic: harry_control_api::vehicle_data::RangeRemainingTopic::RangeRemaining,
+                    status: ControlRangeRemaining { remaining_range: *status_to },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(req) {
+                    warn!("Failed to publish range remaining: {}", e);
+                }
                 tokio::time::sleep(*duration).await;
             }
 
-            Task::ChangeSpeed { topic, from, to, duration } => {
-                let publ = match topic.as_str() {
-                    "vehicle-speed" => &publishers.speed,
-                    "max-speed" => &publishers.max_speed,
-                    "speedlimit" => &publishers.speedlimit,
+            Task::ChangeSpeed { topic, from: _, to, duration } => {
+                let speed_topic = match topic.as_str() {
+                    "vehicle-speed" => ControlSpeedTopic::VehicleSpeed,
+                    "max-speed" => ControlSpeedTopic::MaxSpeed,
+                    "speedlimit" => ControlSpeedTopic::Speedlimit,
                     _ => {
                         warn!("Unknown speed topic: {}", topic);
                         continue;
                     }
                 };
-                info!("Changing {} from {} to {} over {:?}", topic, from, to, duration);
-                let step_ms = 50_u64;
-                let total_ms = duration.as_millis() as u64;
-                if total_ms == 0 {
-                    let data = VehicleSpeed {
-                        speed: *to as u32,
-                        precise_speed: *to as f32,
-                        ..Default::default()
-                    };
-                    publ.publish(&data).unwrap();
-                } else {
-                    let steps = (total_ms / step_ms).max(1);
-                    for i in 1..=steps {
-                        let progress = i as f32 / steps as f32;
-                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
-                        let cur_speed = *from as f32 + (*to as f32 - *from as f32) * ease;
-                        let data = VehicleSpeed {
-                            speed: cur_speed.round() as u32,
-                            precise_speed: cur_speed,
-                            ..Default::default()
-                        };
-                        publ.publish(&data).unwrap();
-                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
-                    }
+                info!("Changing {} to {} (instantaneous) for {:?}", topic, to, duration);
+                let req = PublishVehicleDataRequest::VehicleSpeed(PublishVehicleSpeed {
+                    topic: speed_topic,
+                    speed: ControlSpeed { speed: *to as u32, precise_speed: *to as f32 },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(req) {
+                    warn!("Failed to publish speed: {}", e);
                 }
+                tokio::time::sleep(*duration).await;
             }
+
             Task::SetTelltale { topic, alert } => {
                 info!("Setting telltale {} to {}", topic, alert);
-                if let Some(publ) = publishers.telltales.get(topic) {
-                    let data = TellTaleStatus { alert: *alert, ..Default::default() };
-                    publ.publish(&data).unwrap();
+                if let Some(tt) = parse_telltale_topic(topic) {
+                    let req = PublishVehicleDataRequest::TelltaleStatus(PublishTelltaleStatus {
+                        topic: tt,
+                        status: ControlTellTaleStatus { alert: *alert },
+                    });
+                    if let Err(e) = publishers.publish_vehicle_data(req) {
+                        warn!("Failed to publish telltale {}: {}", topic, e);
+                    }
                 } else {
                     warn!("Unknown telltale topic: {}", topic);
                 }
             }
+
             Task::SetAllTelltales { alert } => {
                 info!("Setting all telltales to {:?}", alert);
-                for publ in publishers.telltales.values() {
-                    let data = TellTaleStatus { alert: *alert, ..Default::default() };
-                    publ.publish(&data).unwrap();
+                let all_topics = [
+                    "oil-pressure",
+                    "engine-temp",
+                    "check-engine",
+                    "charging-failure",
+                    "seatbelt-driver",
+                    "seatbelt-passenger",
+                    "low-tire-pressure",
+                    "airbag",
+                    "abs",
+                    "brake",
+                    "traction",
+                    "fog-lights",
+                    "park-lights",
+                    "hibeam",
+                    "lowbeam",
+                    "turn-signal-left",
+                    "turn-signal-right",
+                    "adas",
+                    "max-speed-displayed",
+                    "speed-limit-displayed",
+                    "emergency-light",
+                    "open-doors",
+                    "open-trunk",
+                ];
+                for topic in all_topics {
+                    if let Some(tt) = parse_telltale_topic(topic) {
+                        let req =
+                            PublishVehicleDataRequest::TelltaleStatus(PublishTelltaleStatus {
+                                topic: tt,
+                                status: ControlTellTaleStatus { alert: *alert },
+                            });
+                        if let Err(e) = publishers.publish_vehicle_data(req) {
+                            warn!("Failed to publish telltale {}: {}", topic, e);
+                        }
+                    }
                 }
             }
+
             Task::SetTirePressure { topic, pressure } => {
                 info!("Setting tire pressure {} to {}", topic, pressure);
-                if let Some(publ) = publishers.tires.get(topic) {
-                    let data = TirePressure { pressure: *pressure as u32, ..Default::default() };
-                    publ.publish(&data).unwrap();
+                if let Some(loc) = parse_tire_topic(topic) {
+                    let req = PublishVehicleDataRequest::TirePressure(PublishTirePressure {
+                        topic: loc,
+                        pressure: ControlTirePressure { pressure: *pressure as u32 },
+                    });
+                    if let Err(e) = publishers.publish_vehicle_data(req) {
+                        warn!("Failed to publish tire pressure {}: {}", topic, e);
+                    }
                 } else {
                     warn!("Unknown tire topic: {}", topic);
                 }
             }
+
             Task::SetGear { gear } => {
                 info!("Setting gear to {:?}", gear);
-                let data =
-                    CurrentGear { gear: protobuf::EnumOrUnknown::new(*gear), ..Default::default() };
-                publishers.gear.publish(&data).unwrap();
-            }
-            Task::SetEngineRpm { rpm } => {
-                info!("Setting engine RPM to {}", rpm);
-                let data = EngineRpm { rpm: *rpm, ..Default::default() };
-                publishers.rpm.publish(&data).unwrap();
-            }
-            Task::ChangeRpm { from, to, duration } => {
-                info!("Changing RPM from {} to {} over {:?}", from, to, duration);
-                let step_ms = 50_u64;
-                let total_ms = duration.as_millis() as u64;
-                if total_ms == 0 {
-                    let data = EngineRpm { rpm: *to, ..Default::default() };
-                    publishers.rpm.publish(&data).unwrap();
-                } else {
-                    let steps = (total_ms / step_ms).max(1);
-                    for i in 1..=steps {
-                        let progress = i as f32 / steps as f32;
-                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
-                        let cur_rpm = *from as f32 + (*to as f32 - *from as f32) * ease;
-                        let data = EngineRpm { rpm: cur_rpm.round() as u32, ..Default::default() };
-                        publishers.rpm.publish(&data).unwrap();
-                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
-                    }
+                let req = PublishVehicleDataRequest::CurrentGear(PublishCurrentGear {
+                    topic: harry_control_api::vehicle_data::CurrentGearTopic::Gear,
+                    gear: ControlCurrentGear { gear: map_gear(gear) },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(req) {
+                    warn!("Failed to publish gear: {}", e);
                 }
             }
+
+            Task::SetEngineRpm { rpm } => {
+                info!("Setting engine RPM to {}", rpm);
+                let req = PublishVehicleDataRequest::EngineRpm(PublishEngineRpm {
+                    topic: ControlRpmTopic::EngineRpm,
+                    rpm: ControlRpm { rpm: *rpm },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(req) {
+                    warn!("Failed to publish engine RPM: {}", e);
+                }
+            }
+            Task::ChangeRpm { from: _, to, duration } => {
+                info!("Changing RPM to {} (instantaneous) for {:?}", to, duration);
+                let req = PublishVehicleDataRequest::EngineRpm(PublishEngineRpm {
+                    topic: ControlRpmTopic::EngineRpm,
+                    rpm: ControlRpm { rpm: *to },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(req) {
+                    warn!("Failed to publish engine RPM: {}", e);
+                }
+                tokio::time::sleep(*duration).await;
+            }
+
             Task::ChangeSpeedAndRpm {
                 speed_topic,
                 speed_from,
@@ -350,54 +364,46 @@ async fn play_steps(publishers: &Publishers, steps: &[Task]) {
                 rpm_from,
                 rpm_to,
                 duration,
-                parking_sensors_range: _, // Explicitly ignore warning, TODO: Implement in future ADAS expansions
+                // Explicitly ignore warning, TODO: Implement in future ADAS expansions
+                parking_sensors_range: _,
             } => {
                 info!(
                     "Changing speed from {} to {} and RPM from {} to {} over {:?}",
                     speed_from, speed_to, rpm_from, rpm_to, duration
                 );
-                let speed_publ = match speed_topic.as_str() {
-                    "vehicle-speed" => &publishers.speed,
+                let speed_topic_enum = match speed_topic.as_str() {
+                    "vehicle-speed" => ControlSpeedTopic::VehicleSpeed,
                     _ => {
                         warn!("Unknown speed topic: {}", speed_topic);
                         continue;
                     }
                 };
-                let step_ms = 50_u64;
-                let total_ms = duration.as_millis() as u64;
-                if total_ms == 0 {
-                    let speed_data = VehicleSpeed {
+                let speed_req = PublishVehicleDataRequest::VehicleSpeed(PublishVehicleSpeed {
+                    topic: speed_topic_enum,
+                    speed: ControlSpeed {
                         speed: *speed_to as u32,
                         precise_speed: *speed_to as f32,
-                        ..Default::default()
-                    };
-                    speed_publ.publish(&speed_data).unwrap();
-                    let rpm_data = EngineRpm { rpm: *rpm_to, ..Default::default() };
-                    publishers.rpm.publish(&rpm_data).unwrap();
-                } else {
-                    let steps = (total_ms / step_ms).max(1);
-                    for i in 1..=steps {
-                        let progress = i as f32 / steps as f32;
-                        let ease = ((progress * std::f32::consts::PI / 2.0).sin()).clamp(0.0, 1.0);
-                        let cur_speed =
-                            *speed_from as f32 + (*speed_to as f32 - *speed_from as f32) * ease;
-                        let cur_rpm = *rpm_from as f32 + (*rpm_to as f32 - *rpm_from as f32) * ease;
-                        let speed_data = VehicleSpeed {
-                            speed: cur_speed.round() as u32,
-                            precise_speed: cur_speed,
-                            ..Default::default()
-                        };
-                        speed_publ.publish(&speed_data).unwrap();
-                        let rpm_data =
-                            EngineRpm { rpm: cur_rpm.round() as u32, ..Default::default() };
-                        publishers.rpm.publish(&rpm_data).unwrap();
-                        tokio::time::sleep(Duration::from_millis(step_ms)).await;
-                    }
+                    },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(speed_req) {
+                    warn!("Failed to publish speed: {}", e);
                 }
+
+                let rpm_req = PublishVehicleDataRequest::EngineRpm(PublishEngineRpm {
+                    topic: ControlRpmTopic::EngineRpm,
+                    rpm: ControlRpm { rpm: *rpm_to },
+                });
+                if let Err(e) = publishers.publish_vehicle_data(rpm_req) {
+                    warn!("Failed to publish engine RPM: {}", e);
+                }
+
+                tokio::time::sleep(*duration).await;
             }
+
             Task::ClearParkingSensors => {
                 info!("Clearing ADAS parking sensors (no-op)");
             }
+
             Task::Delay(duration) => {
                 info!("Waiting {:?}", duration);
                 tokio::time::sleep(*duration).await;
