@@ -46,7 +46,7 @@ android_app {
         "libsdv_telemetry_sdk_binder_accessor_java",
     ],
 
-    vendor: true,
+    product_specific: true,
     sdk_version: "system_current",
     jni_libs: ["libsdv_telemetry_sdk_binder_accessor_java_jni"],
     use_embedded_native_libs: true,

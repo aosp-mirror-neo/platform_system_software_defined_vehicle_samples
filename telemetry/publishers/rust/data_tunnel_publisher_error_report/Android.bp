@@ -39,7 +39,7 @@ rust_binary {
         "libtokio",
         // keep-sorted end
     ],
-    vendor: true,
+    product_specific: true,
 }
 
 rust_protobuf {
@@ -52,7 +52,7 @@ rust_protobuf {
         "-I external/protobuf/src",
     ],
     source_stem: "configurable_publisher_source",
-    vendor: true,
+    product_specific: true,
 }
 
 filegroup {
