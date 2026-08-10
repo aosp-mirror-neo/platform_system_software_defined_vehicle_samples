@@ -53,6 +53,88 @@ impl TryFrom<SettingDefinitionProto> for SettingDefinition {
 }
 
 impl SettingDefinition {
+    /// Validates whether evolving from `existing_defs` to `new_defs` is safe and backward-compatible.
+    pub fn validate_evolution(
+        existing_defs: &[SettingDefinition],
+        new_defs: &[SettingDefinition],
+    ) -> SdvResult<()> {
+        Self::validate_no_removed_settings(existing_defs, new_defs)?;
+        Self::validate_existing_settings(existing_defs, new_defs)?;
+        Ok(())
+    }
+
+    /// Rejects schema evolution if any setting present in `existing_defs` is missing from `new_defs`.
+    fn validate_no_removed_settings(
+        existing_defs: &[SettingDefinition],
+        new_defs: &[SettingDefinition],
+    ) -> SdvResult<()> {
+        for old_def in existing_defs {
+            if !new_defs.iter().any(|d| d.name == old_def.name) {
+                return Err(SdvStatus::with_message(
+                    SdvStatusCode::InvalidArgument,
+                    format!(
+                        "Incompatible schema evolution for setting group: setting {} was removed",
+                        old_def.name
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Validates type and constraint evolution for all settings existing in both schemas.
+    fn validate_existing_settings(
+        existing_defs: &[SettingDefinition],
+        new_defs: &[SettingDefinition],
+    ) -> SdvResult<()> {
+        for new_def in new_defs {
+            if let Some(old_def) = existing_defs.iter().find(|d| d.name == new_def.name) {
+                new_def.validate_setting_evolution(old_def)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Validates that evolving `old_def` into `self` does not mutate data types or break constraints.
+    fn validate_setting_evolution(&self, old_def: &SettingDefinition) -> SdvResult<()> {
+        if self.kind != old_def.kind {
+            return Err(SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                format!("Incompatible schema evolution for setting {}: kind changed", self.name),
+            ));
+        }
+
+        if std::mem::discriminant(&self.default_value)
+            != std::mem::discriminant(&old_def.default_value)
+        {
+            return Err(SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                format!(
+                    "Incompatible schema evolution for setting {}: data type changed",
+                    self.name
+                ),
+            ));
+        }
+
+        match (&self.constraint, &old_def.constraint) {
+            (Some(new_c), Some(old_c)) => {
+                new_c.validate_evolution(old_c, &self.name)?;
+            }
+            (Some(_), None) => {
+                return Err(SdvStatus::with_message(
+                    SdvStatusCode::InvalidArgument,
+                    format!(
+                        "Incompatible schema evolution for setting {}: constraint introduced on previously unconstrained setting",
+                        self.name
+                    ),
+                ));
+            }
+            // Removing constraints (None, Some(_)) is backward-compatible as it relaxes restrictions without breaking existing data/clients.
+            (None, Some(_)) | (None, None) => {}
+        }
+        Ok(())
+    }
+
     pub fn is_valid_value(&self, value: &Value) -> SdvResult<()> {
         match (&self.constraint, value) {
             (Some(Constraint::Int32(constraint)), Value::Int32(value)) => {
@@ -211,9 +293,9 @@ mod tests {
     use super::*;
     use crate::persistence::constraint::{Constraint, Int32Constraint};
     use user_preferences_api::setting::{
-        setting::Value as ValueProto, setting_with_constraints::Constraints as ConstraintsProto,
         Int32Constraints as Int32ConstraintsProto, Setting as SettingProto,
         SettingKind as SettingKindProto, SettingWithConstraints as SettingWithConstraintsProto,
+        setting::Value as ValueProto, setting_with_constraints::Constraints as ConstraintsProto,
     };
 
     #[test]
@@ -498,5 +580,157 @@ mod tests {
                 step: Some(1),
             }))
         );
+    }
+
+    #[test]
+    fn validate_evolution_safe_addition_succeeds() {
+        let old_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: None,
+        }];
+        let new_defs = vec![
+            SettingDefinition {
+                kind: SettingKindProto::PER_USER as i32,
+                name: "setting1".to_string(),
+                default_value: Value::Int32(10),
+                constraint: None,
+            },
+            SettingDefinition {
+                kind: SettingKindProto::PER_USER as i32,
+                name: "setting2".to_string(),
+                default_value: Value::Int32(20),
+                constraint: None,
+            },
+        ];
+
+        assert!(SettingDefinition::validate_evolution(&old_defs, &new_defs).is_ok());
+    }
+
+    #[test]
+    fn validate_evolution_removed_setting_fails() {
+        let old_defs = vec![
+            SettingDefinition {
+                kind: SettingKindProto::PER_USER as i32,
+                name: "setting1".to_string(),
+                default_value: Value::Int32(10),
+                constraint: None,
+            },
+            SettingDefinition {
+                kind: SettingKindProto::PER_USER as i32,
+                name: "setting2".to_string(),
+                default_value: Value::Int32(20),
+                constraint: None,
+            },
+        ];
+        let new_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: None,
+        }];
+
+        let err = SettingDefinition::validate_evolution(&old_defs, &new_defs).unwrap_err();
+        assert!(err.to_string().contains("setting setting2 was removed"));
+    }
+
+    #[test]
+    fn validate_evolution_data_type_changed_fails() {
+        let old_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: None,
+        }];
+        let new_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Float(10.0),
+            constraint: None,
+        }];
+
+        let err = SettingDefinition::validate_evolution(&old_defs, &new_defs).unwrap_err();
+        assert!(err.to_string().contains("data type changed"));
+    }
+
+    #[test]
+    fn validate_evolution_constraint_introduced_fails() {
+        let old_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: None,
+        }];
+        let new_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: Some(Constraint::Int32(Int32Constraint {
+                min_value: Some(0),
+                max_value: Some(20),
+                step: None,
+            })),
+        }];
+
+        let err = SettingDefinition::validate_evolution(&old_defs, &new_defs).unwrap_err();
+        assert!(err.to_string().contains("constraint introduced"));
+    }
+
+    #[test]
+    fn validate_evolution_constraint_removed_succeeds() {
+        let old_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: Some(Constraint::Int32(Int32Constraint {
+                min_value: Some(0),
+                max_value: Some(20),
+                step: None,
+            })),
+        }];
+        let new_defs = vec![SettingDefinition {
+            kind: SettingKindProto::PER_USER as i32,
+            name: "setting1".to_string(),
+            default_value: Value::Int32(10),
+            constraint: None,
+        }];
+
+        assert!(SettingDefinition::validate_evolution(&old_defs, &new_defs).is_ok());
+    }
+
+    #[test]
+    fn validate_evolution_kind_changed_fails() {
+        let all_kinds =
+            [SettingKindProto::SHARED, SettingKindProto::PER_USER, SettingKindProto::PASSTHROUGH];
+
+        for from_kind in all_kinds {
+            for to_kind in all_kinds {
+                if from_kind == to_kind {
+                    continue;
+                }
+
+                let old_defs = vec![SettingDefinition {
+                    kind: from_kind as i32,
+                    name: "setting1".to_string(),
+                    default_value: Value::Int32(10),
+                    constraint: None,
+                }];
+                let new_defs = vec![SettingDefinition {
+                    kind: to_kind as i32,
+                    name: "setting1".to_string(),
+                    default_value: Value::Int32(10),
+                    constraint: None,
+                }];
+
+                let err = SettingDefinition::validate_evolution(&old_defs, &new_defs).unwrap_err();
+                assert!(
+                    err.to_string().contains("kind changed"),
+                    "Expected 'kind changed' error for transition {:?} -> {:?}",
+                    from_kind,
+                    to_kind
+                );
+            }
+        }
     }
 }
