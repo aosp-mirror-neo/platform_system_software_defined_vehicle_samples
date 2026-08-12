@@ -87,22 +87,7 @@
   "properties": [
     {
       "property": {
-        "prop": 392168201,
-        "access": "READ",
-        "changeMode": "ON_CHANGE",
-        "configArray": [
-          1,
-          2,
-          3
-        ],
-        "configString": "YW55",
-        "minSampleRate": 1.0,
-        "maxSampleRate": 2.0
-      },
-      "defaultValue": {
-        "floatValues": [
-          200.0
-        ]
+        "prop": 392168201
       },
       "messageMapping": {
         "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure",
@@ -114,18 +99,7 @@
       "areas": [
         {
           "area": {
-            "areaId": 1,
-            "minFloatValue": 193.0,
-            "maxFloatValue": 300.0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "floatValues": [
-              100.0
-            ]
+            "areaId": 1
           },
           "unitName": "sdv-sample-vhal-proxy-tire-pressure-front-left",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
@@ -133,18 +107,7 @@
         },
         {
           "area": {
-            "areaId": 2,
-            "minFloatValue": 193.0,
-            "maxFloatValue": 300.0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "floatValues": [
-              110.0
-            ]
+            "areaId": 2
           },
           "unitName": "sdv-sample-vhal-proxy-tire-pressure-front-right",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
@@ -152,18 +115,7 @@
         },
         {
           "area": {
-            "areaId": 4,
-            "minFloatValue": 193.0,
-            "maxFloatValue": 300.0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "floatValues": [
-              120.0
-            ]
+            "areaId": 4
           },
           "unitName": "sdv-sample-vhal-proxy-tire-pressure-rear-left",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
@@ -171,18 +123,7 @@
         },
         {
           "area": {
-            "areaId": 8,
-            "minFloatValue": 193.0,
-            "maxFloatValue": 300.0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "floatValues": [
-              120.0
-            ]
+            "areaId": 8
           },
           "unitName": "sdv-sample-vhal-proxy-tire-pressure-rear-right",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
@@ -192,22 +133,7 @@
     },
     {
       "property": {
-        "prop": 291504904,
-        "access": "READ_WRITE",
-        "changeMode": "ON_CHANGE",
-        "configArray": [
-          1,
-          2,
-          3
-        ],
-        "configString": "YW55",
-        "minSampleRate": 1.0,
-        "maxSampleRate": 2.0
-      },
-      "defaultValue": {
-        "floatValues": [
-          100.0
-        ]
+        "prop": 291504904
       },
       "messageMapping": {
         "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.RangeRemaining",
@@ -219,18 +145,7 @@
       "areas": [
         {
           "area": {
-            "areaId": 0,
-            "minFloatValue": 0.0,
-            "maxFloatValue": 10000.0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ_WRITE"
-          },
-          "defaultValue": {
-            "floatValues": [
-              100.0
-            ]
+            "areaId": 0
           },
           "unitName": "sdv-sample-vhal-proxy-range-remaining",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
@@ -240,22 +155,7 @@
     },
     {
       "property": {
-        "prop": 287310855,
-        "access": "READ",
-        "changeMode": "ON_CHANGE",
-        "configArray": [
-          1,
-          2,
-          3
-        ],
-        "configString": "YW55",
-        "minSampleRate": 1.0,
-        "maxSampleRate": 2.0
-      },
-      "defaultValue": {
-        "int32Values": [
-          1
-        ]
+        "prop": 287310855
       },
       "messageMapping": {
         "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.NightMode",
@@ -267,16 +167,7 @@
       "areas": [
         {
           "area": {
-            "areaId": 0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "int32Values": [
-              1
-            ]
+            "areaId": 0
           },
           "unitName": "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-vhal-night-mode",
           "packageName": "com.android.sdv.sample.someip",
@@ -286,43 +177,19 @@
     },
     {
       "property": {
-        "prop": 287310850,
-        "access": "READ",
-        "changeMode": "ON_CHANGE",
-        "configArray": [
-          1,
-          2,
-          3
-        ],
-        "configString": "YW55",
-        "minSampleRate": 1.0,
-        "maxSampleRate": 2.0
-      },
-      "defaultValue": {
-        "int32Values": [
-          1
-        ]
+        "prop": 287310850
       },
       "messageMapping": {
         "unitType": "com.android.sdv.sample.vsidl_vhal_proxy_integration.ParkingBrakeState",
         "fieldPath": "parking_brake_on",
-        "messageSize": 6,
+        "messageSize": 3,
         "messageCount": 8,
         "dtAction": "ACTION_SUBSCRIBE"
       },
       "areas": [
         {
           "area": {
-            "areaId": 0,
-            "supportedEnumValues": [
-              "1"
-            ],
-            "access": "READ"
-          },
-          "defaultValue": {
-            "int32Values": [
-              1
-            ]
+            "areaId": 0
           },
           "unitName": "sdv-sample-vhal-proxy-parking-brake-state",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",

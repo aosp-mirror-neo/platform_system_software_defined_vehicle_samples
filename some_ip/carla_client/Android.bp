@@ -39,6 +39,7 @@ rust_binary {
         "libfutures",
         "libfutures_util",
         "libvhal_proxy_catalog",
+        "libvhal_proxy_range_remaining_proto",
     ],
     product_specific: true,
 }
