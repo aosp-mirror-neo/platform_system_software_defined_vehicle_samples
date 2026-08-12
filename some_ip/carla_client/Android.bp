@@ -38,7 +38,7 @@ rust_binary {
         "libbinder_rs",
         "libfutures",
         "libfutures_util",
-        "libvhal_proxy_catalog",
+        "libvhal_proxy_night_mode_proto",
         "libvhal_proxy_range_remaining_proto",
     ],
     product_specific: true,
