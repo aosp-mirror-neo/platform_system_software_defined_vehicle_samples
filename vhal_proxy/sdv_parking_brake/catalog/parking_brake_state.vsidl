@@ -1,0 +1,15 @@
+# proto-file: system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+# proto-message: VsidlEntry
+
+package: "com.android.sdv.sample.vsidl_vhal_proxy_integration"
+
+service_bundle {
+  name: "ParkingBrakeStatePublisher"
+  register_reflection_metadata: true
+
+  publisher {
+    capacity: 8
+    message: "ParkingBrakeState"
+    topic: "sdv-sample-vhal-proxy-parking-brake-state"
+  }
+}

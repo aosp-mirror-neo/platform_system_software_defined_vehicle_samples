@@ -15,7 +15,7 @@
  */
 
 use log::trace;
-use parking_brake_state_proto::parking_brake_state::ParkingBrakeState;
+use vhal_proxy_parking_brake_state_proto::parking_brake_state::ParkingBrakeState;
 
 #[derive(Debug)]
 pub(crate) struct ParkingBrakeStateGenerator {
