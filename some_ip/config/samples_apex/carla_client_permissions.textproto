@@ -15,7 +15,7 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
-subscriber { message: "com.sdv.refarch.LockCommand" topic: "cloud-lock-command" }
+subscriber { message: "com.android.sdv.sample.LockCommand" topic: "cloud-lock-command" }
 
 client { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
 
