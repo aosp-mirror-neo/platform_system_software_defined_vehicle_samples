@@ -26,7 +26,7 @@ use crate::admin_service_impl::AdminServiceImpl;
 use crate::persistence::constraint::Int32Constraint;
 use crate::persistence::setting_definition::SettingDefinition;
 use crate::persistence::settings_group_repository::SettingsGroup;
-use crate::persistence::{initialize_persistence, Persistence};
+use crate::persistence::{Persistence, initialize_persistence};
 use crate::rpc_client_factory::MockRpcClientFactory;
 use crate::settings_change_propagator_impl::MockSettingsChangePropagator;
 use crate::subscriptions_manager_impl::MockSubscriptionsManager;
@@ -92,12 +92,11 @@ impl TestSetup {
             },
         ];
 
-        group.id =
-            self.persistence.setting_groups.store(&group).expect("Failed to store settings group");
-        self.persistence
+        group.id = self
+            .persistence
             .setting_definitions
-            .store(group.id, &definitions)
-            .expect("Failed to store setting definition");
+            .register_settings_group(&group.name, &group.service_fqin, &group.version, &definitions)
+            .expect("Failed to register settings group");
 
         (group, definitions)
     }

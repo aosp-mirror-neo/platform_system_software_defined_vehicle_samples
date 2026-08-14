@@ -16,10 +16,9 @@
 //!
 use std::sync::Arc;
 
+use crate::persistence::Persistence;
 use crate::persistence::setting::Setting;
 use crate::persistence::setting_definition::SettingDefinition;
-use crate::persistence::settings_group_repository::SettingsGroup;
-use crate::persistence::Persistence;
 use crate::settings_change_propagator_impl::SettingsChangePropagator;
 
 use async_trait::async_trait;
@@ -51,22 +50,6 @@ impl RegistryService for RegistryServiceImpl {
         caller_id: sdv_comms::id::ServiceFqin,
         request: &RegisterSettingsRequest,
     ) -> SdvResult<RegisterSettingsResponse> {
-        let group_id = match self.persistence.setting_groups.store(&SettingsGroup {
-            id: 0,
-            name: request.group_name.clone(),
-            service_fqin: caller_id.to_string(),
-            version: request.version.clone(),
-        }) {
-            Ok(x) => x,
-            Err(err) => {
-                error!("Failed to register settings group: {err:?}");
-                return Err(SdvStatus::with_message(
-                    SdvStatusCode::Internal,
-                    "Unexpected error, unable to register settings",
-                ));
-            }
-        };
-
         let definition = request
             .settings_definitions
             .iter()
@@ -85,22 +68,15 @@ impl RegistryService for RegistryServiceImpl {
             .collect::<Option<Vec<_>>>()
             .ok_or(SdvStatus::new(SdvStatusCode::NotFound))?;
 
-        match self.persistence.setting_definitions.store(group_id, &definition) {
-            Ok(_) => {
-                info!(
-                    "Registered setting group {}/{}\n{:?}",
-                    caller_id, request.group_name, definition
-                );
-                Ok(RegisterSettingsResponse::new())
-            }
-            Err(err) => {
-                error!("Failed to register settings group: {err:?}");
-                return Err(SdvStatus::with_message(
-                    SdvStatusCode::Internal,
-                    "Unexpected error, unable to register settings",
-                ));
-            }
-        }
+        self.persistence.setting_definitions.register_settings_group(
+            &request.group_name,
+            &caller_id.to_string(),
+            &request.version,
+            &definition,
+        )?;
+
+        info!("Registered setting group {}/{}\n{:?}", caller_id, request.group_name, definition);
+        Ok(RegisterSettingsResponse::new())
     }
 
     async fn UpdateSettings(
@@ -157,10 +133,78 @@ mod tests {
     use crate::test_utils::*;
     use googletest::assert_that;
     use googletest::prelude::*;
-    use user_preferences_api::setting::setting::Value;
+    use user_preferences_api::setting::EnumConstraints;
+    use user_preferences_api::setting::Int32Constraints;
     use user_preferences_api::setting::Setting as SettingProto;
     use user_preferences_api::setting::SettingKind;
     use user_preferences_api::setting::SettingWithConstraints;
+    use user_preferences_api::setting::setting::Value;
+    use user_preferences_api::setting::setting_with_constraints::Constraints;
+
+    fn make_int_def(
+        key: &str,
+        val: i32,
+        min: Option<i32>,
+        max: Option<i32>,
+    ) -> SettingDefinitionProto {
+        let constraints = (min.is_some() || max.is_some()).then(|| {
+            Constraints::Int32Constraints(Int32Constraints {
+                min_value: min,
+                max_value: max,
+                ..Default::default()
+            })
+        });
+
+        SettingDefinitionProto {
+            kind: SettingKind::PER_USER.into(),
+            setting_with_constraints: Some(SettingWithConstraints {
+                setting: Some(SettingProto {
+                    key: key.to_string(),
+                    value: Some(Value::Int32(val)),
+                    ..Default::default()
+                })
+                .into(),
+                constraints,
+                ..Default::default()
+            })
+            .into(),
+            ..Default::default()
+        }
+    }
+
+    fn make_enum_def(key: &str, val: i32, possible_values: Vec<i32>) -> SettingDefinitionProto {
+        SettingDefinitionProto {
+            kind: SettingKind::PER_USER.into(),
+            setting_with_constraints: Some(SettingWithConstraints {
+                setting: Some(SettingProto {
+                    key: key.to_string(),
+                    value: Some(Value::Enum(val)),
+                    ..Default::default()
+                })
+                .into(),
+                constraints: Some(Constraints::EnumConstraints(EnumConstraints {
+                    possible_values,
+                    ..Default::default()
+                })),
+                ..Default::default()
+            })
+            .into(),
+            ..Default::default()
+        }
+    }
+
+    fn make_register_req(
+        group_name: &str,
+        version: &str,
+        defs: Vec<SettingDefinitionProto>,
+    ) -> RegisterSettingsRequest {
+        RegisterSettingsRequest {
+            group_name: group_name.to_string(),
+            version: version.to_string(),
+            settings_definitions: defs,
+            ..Default::default()
+        }
+    }
 
     #[tokio::test]
     async fn register_settings_succeeds() {
@@ -170,41 +214,14 @@ mod tests {
             test_setup.settings_change_propagator.clone(),
         );
 
-        let request = RegisterSettingsRequest {
-            group_name: "display".to_string(),
-            version: "1.0".to_string(),
-            settings_definitions: vec![
-                SettingDefinitionProto {
-                    kind: SettingKind::PER_USER.into(),
-                    setting_with_constraints: Some(SettingWithConstraints {
-                        setting: Some(SettingProto {
-                            key: "brightness".to_string(),
-                            value: Some(Value::Int32(50)),
-                            ..Default::default()
-                        })
-                        .into(),
-                        ..Default::default()
-                    })
-                    .into(),
-                    ..Default::default()
-                },
-                SettingDefinitionProto {
-                    kind: SettingKind::PER_USER.into(),
-                    setting_with_constraints: Some(SettingWithConstraints {
-                        setting: Some(SettingProto {
-                            key: "contrast".to_string(),
-                            value: Some(Value::Int32(60)),
-                            ..Default::default()
-                        })
-                        .into(),
-                        ..Default::default()
-                    })
-                    .into(),
-                    ..Default::default()
-                },
+        let request = make_register_req(
+            "display",
+            "1.0",
+            vec![
+                make_int_def("brightness", 50, None, None),
+                make_int_def("contrast", 60, None, None),
             ],
-            ..Default::default()
-        };
+        );
 
         let response =
             service.RegisterSettings(get_user_controllable_service_fqin(), &request).await;
@@ -226,6 +243,47 @@ mod tests {
         assert_eq!(settings_definitions.len(), 2);
         assert_eq!(settings_definitions[0].name, "brightness");
         assert_eq!(settings_definitions[1].name, "contrast");
+    }
+
+    #[tokio::test]
+    async fn register_settings_with_enum_setting_succeeds() {
+        let test_setup = TestSetup::new();
+        let service = RegistryServiceImpl::new(
+            test_setup.persistence.clone(),
+            test_setup.settings_change_propagator.clone(),
+        );
+
+        let request = make_register_req(
+            "seat",
+            "1.0",
+            vec![make_enum_def("position_mode", 1, vec![1, 2, 3])],
+        );
+
+        let response =
+            service.RegisterSettings(get_user_controllable_service_fqin(), &request).await;
+        assert_that!(response, ok(anything()));
+
+        let settings_group = test_setup
+            .persistence
+            .setting_groups
+            .get("seat", &get_user_controllable_service_fqin().to_string())
+            .expect("Failed to get settings group");
+        assert_eq!(settings_group.name, "seat");
+        assert_eq!(settings_group.version, "1.0");
+
+        let settings_definitions = test_setup
+            .persistence
+            .setting_definitions
+            .get(settings_group.id)
+            .expect("Failed to get settings definitions");
+        assert_eq!(settings_definitions.len(), 1);
+        assert_eq!(settings_definitions[0].name, "position_mode");
+        assert_eq!(
+            settings_definitions[0].constraint,
+            Some(crate::persistence::constraint::Constraint::Enum(
+                crate::persistence::constraint::EnumConstraint { possible_values: vec![1, 2, 3] }
+            ))
+        );
     }
 
     #[tokio::test]
@@ -252,41 +310,14 @@ mod tests {
         let _ = service
             .RegisterSettings(
                 get_user_controllable_service_fqin(),
-                &RegisterSettingsRequest {
-                    group_name: "display".to_string(),
-                    version: "1.0".to_string(),
-                    settings_definitions: vec![
-                        SettingDefinitionProto {
-                            kind: SettingKind::PER_USER.into(),
-                            setting_with_constraints: Some(SettingWithConstraints {
-                                setting: Some(SettingProto {
-                                    key: "brightness".to_string(),
-                                    value: Some(Value::Int32(50)),
-                                    ..Default::default()
-                                })
-                                .into(),
-                                ..Default::default()
-                            })
-                            .into(),
-                            ..Default::default()
-                        },
-                        SettingDefinitionProto {
-                            kind: SettingKind::PER_USER.into(),
-                            setting_with_constraints: Some(SettingWithConstraints {
-                                setting: Some(SettingProto {
-                                    key: "contrast".to_string(),
-                                    value: Some(Value::Int32(60)),
-                                    ..Default::default()
-                                })
-                                .into(),
-                                ..Default::default()
-                            })
-                            .into(),
-                            ..Default::default()
-                        },
+                &make_register_req(
+                    "display",
+                    "1.0",
+                    vec![
+                        make_int_def("brightness", 50, None, None),
+                        make_int_def("contrast", 60, None, None),
                     ],
-                    ..Default::default()
-                },
+                ),
             )
             .await;
 

@@ -89,22 +89,6 @@ impl SettingsGroupRepository {
         }
     }
 
-    /// Stores a new settings group in the database.
-    ///
-    /// Returns err if setting group already exists or other failure happened
-    pub fn store(&self, settings_group: &SettingsGroup) -> SdvResult<i64> {
-        let connection = self.connection.lock().unwrap();
-
-        // Insert the new settings group, only if it doesn't already exist
-        connection.execute(
-            "INSERT INTO settings_groups (name, service_fqin, version) VALUES (?, ?, ?) ON CONFLICT(name, service_fqin) DO NOTHING",
-            (&settings_group.name, &settings_group.service_fqin, &settings_group.version),
-        ).map_err(convert_rusqlite_error)?;
-
-        // Retrieve the ID of the inserted settings group
-        Ok(connection.last_insert_rowid())
-    }
-
     pub fn list(&self) -> SdvResult<Vec<SettingsGroup>> {
         let connection = self.connection.lock().unwrap();
         let mut stmt = connection
@@ -130,45 +114,20 @@ mod tests {
     use googletest::assert_that;
     use googletest::prelude::*;
 
-    #[test]
-    fn store_new_settings_group() {
-        let settings_group_repository = create_in_memory_settings_group_repository();
-
-        let settings_group = SettingsGroup {
-            id: 0, // ID is ignored here
-            name: "test_group".to_string(),
-            service_fqin: "com.example.test_service".to_string(),
-            version: "1".to_string(),
-        };
-
-        let id = settings_group_repository.store(&settings_group).unwrap();
-
-        assert!(id > 0);
-    }
-
-    #[test]
-    fn store_existing_settings_group_returns_id_of_existing_group() {
-        let settings_group_repository = create_in_memory_settings_group_repository();
-
-        let settings_group = SettingsGroup {
-            id: 0, // ID is ignored here
-            name: "test_group".to_string(),
-            service_fqin: "com.example.test_service".to_string(),
-            version: "1".to_string(),
-        };
-
-        // Store the settings group once
-        let id1 = settings_group_repository.store(&settings_group).unwrap();
-
-        // Store it again (should not create a new entry)
-        let id2 = settings_group_repository.store(&settings_group).unwrap();
-
-        assert_eq!(id1, id2);
+    fn insert_test_group(connection: &Arc<Mutex<Connection>>, group: &SettingsGroup) -> i64 {
+        let conn = connection.lock().unwrap();
+        conn.execute(
+            "INSERT INTO settings_groups (name, service_fqin, version) VALUES (?, ?, ?)",
+            (&group.name, &group.service_fqin, &group.version),
+        )
+        .unwrap();
+        conn.last_insert_rowid()
     }
 
     #[test]
     fn get_existing_settings_group() {
-        let settings_group_repository = create_in_memory_settings_group_repository();
+        let connection = Arc::new(Mutex::new(Connection::open_in_memory().unwrap()));
+        let settings_group_repository = SettingsGroupRepository::new(connection.clone()).unwrap();
 
         let settings_group = SettingsGroup {
             name: "test_group".to_string(),
@@ -176,8 +135,7 @@ mod tests {
             version: "1".to_string(),
             id: 0,
         };
-        // Store the settings group
-        let settings_group_id = settings_group_repository.store(&settings_group).unwrap();
+        let settings_group_id = insert_test_group(&connection, &settings_group);
 
         // Retrieve the settings group
         let retrieved_settings_group = settings_group_repository
@@ -191,7 +149,8 @@ mod tests {
 
     #[test]
     fn get_non_existing_settings_group_should_return_not_found_error() {
-        let settings_group_repository = create_in_memory_settings_group_repository();
+        let connection = Arc::new(Mutex::new(Connection::open_in_memory().unwrap()));
+        let settings_group_repository = SettingsGroupRepository::new(connection).unwrap();
 
         let name = "non_existing_group";
         let service_fqin = "com.example.non_existing_service";
@@ -205,7 +164,8 @@ mod tests {
 
     #[test]
     fn list_existing_settings_groups() {
-        let settings_group_repository = create_in_memory_settings_group_repository();
+        let connection = Arc::new(Mutex::new(Connection::open_in_memory().unwrap()));
+        let settings_group_repository = SettingsGroupRepository::new(connection.clone()).unwrap();
 
         let settings_groups = [
             SettingsGroup {
@@ -223,7 +183,7 @@ mod tests {
         ];
 
         for settings_group in settings_groups.iter() {
-            settings_group_repository.store(settings_group).unwrap();
+            insert_test_group(&connection, settings_group);
         }
 
         let retrieved_settings_groups = settings_group_repository.list().unwrap();
@@ -251,10 +211,5 @@ mod tests {
                 version: "1".to_string(),
             }
         );
-    }
-
-    fn create_in_memory_settings_group_repository() -> SettingsGroupRepository {
-        let connection = Arc::new(Mutex::new(Connection::open_in_memory().unwrap()));
-        SettingsGroupRepository::new(connection).unwrap()
     }
 }
