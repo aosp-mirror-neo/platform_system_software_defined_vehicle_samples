@@ -13,20 +13,10 @@
 // limitations under the License.
 //! Shared library implementing 'PerformanceTesterElevated' service bundle logic.
 
-#![allow(unused_imports)]
-
-use futures::Stream;
-use futures_util::stream::StreamExt;
 use log::{debug, error, info, warn};
-use sdv::mw::RpcClient;
+use sdv::mw::Communicate;
 use sdv::mw::SdvComms;
-use sdv::mw::{Availability, Communicate, SubscribeOptions, clientlib};
-use sdv::status::SdvResult;
-use std::fmt::Debug;
-use std::pin::Pin;
 use std::sync::Arc;
-use std::time::Duration;
-use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 
 use scheduling_tester_proto::scheduling_tester_service::SchedulingPerformanceTestRequest;
@@ -50,6 +40,13 @@ impl ServiceBundle for PerformanceTesterElevatedServiceBundle {
     fn on_start(&mut self) {
         debug!("on_start called for service bundle...");
         let context = self.context;
+        // Capture the initial nice value of the main process thread before spawning new threads
+        // (which are reset to default nice 0 by SCHED_FLAG_RESET_ON_FORK) so we can raise
+        // the nice value back.
+        // SAFETY: getpriority queries the process nice priority of the current thread.
+        let initial_nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+        debug!("Captured initial process nice value on_start: {initial_nice}");
+
         let cancellation_token = CancellationToken::new();
         self.cancellation_token = Some(cancellation_token.clone());
         let Ok(runtime) =
@@ -60,10 +57,10 @@ impl ServiceBundle for PerformanceTesterElevatedServiceBundle {
         debug!("spawning thread for service bundle...");
         let _ = std::thread::spawn(move || {
             runtime.block_on(async move {
-                let comms = Arc::new(SdvComms{context});
+                let comms = Arc::new(SdvComms { context });
                 debug!("Calling sdv_main...");
                 let res = tokio::select! {
-                    res = sdv_main(comms) => res,
+                    res = sdv_main(comms, initial_nice) => res,
                     () = cancellation_token.cancelled() => Err(sdv::status::SdvStatus::new(sdv::status::SdvStatusCode::Cancelled)),
                 };
                 error!("Service bundle loop stopped: {res:?}.");
@@ -78,14 +75,14 @@ impl ServiceBundle for PerformanceTesterElevatedServiceBundle {
     }
 }
 
-async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
+async fn sdv_main(comms: Arc<dyn Communicate>, initial_nice: i32) -> sdv::status::SdvResult<()> {
     info!("Starting service bundle 'PerformanceTesterElevated'");
 
     debug!("Creating service bundle...");
-    let  _service_bundle =
+    let _service_bundle =
         match sdv_mw_rs_com_google_sdv_sample_qos_scheduling_performance_tester_elevated::PerformanceTesterElevated::builder()
             .set_comms(comms.clone())
-            .set_server_qos_scheduling_tester_elevated(Arc::new(SchedulingPerformanceTesterRpcImpl::new()))
+            .set_server_qos_scheduling_tester_elevated(Arc::new(SchedulingPerformanceTesterRpcImpl::new(initial_nice)))
             .build()
             .await {
             Ok(service) => service,
@@ -100,11 +97,13 @@ async fn sdv_main(comms: Arc<dyn Communicate>) -> sdv::status::SdvResult<()> {
     Ok(())
 }
 
-struct SchedulingPerformanceTesterRpcImpl {}
+struct SchedulingPerformanceTesterRpcImpl {
+    initial_nice: i32,
+}
 
 impl SchedulingPerformanceTesterRpcImpl {
-    fn new() -> Self {
-        Self {}
+    fn new(initial_nice: i32) -> Self {
+        Self { initial_nice }
     }
 }
 
@@ -122,8 +121,17 @@ impl com_google_sdv_sample_qos_scheduling_scheduling_performance_tester_rpc::Int
             request
         );
 
-        let counter = tokio::task::spawn_blocking(|| {
-            sdv_sample_qos_common::run_scheduling_performance_test(None)
+        // Due to SCHED_FLAG_RESET_ON_FORK applied at startup, newly spawned Tokio worker threads
+        // are automatically reset by the Linux kernel to default nice 0.
+        // To run this benchmark with elevated priority, we apply the initial nice value captured
+        // during on_start on the main process thread (permitted by the process's rlimit_nice).
+        let thread_config = sdv_service_bundles_scheduling_proto::sdv_service_bundles_scheduling::ThreadSchedulingConfiguration {
+            nice_value: Some(self.initial_nice),
+            ..Default::default()
+        };
+
+        let counter = tokio::task::spawn_blocking(move || {
+            sdv_sample_qos_common::run_scheduling_performance_test(Some(thread_config))
         })
         .await
         .unwrap();
