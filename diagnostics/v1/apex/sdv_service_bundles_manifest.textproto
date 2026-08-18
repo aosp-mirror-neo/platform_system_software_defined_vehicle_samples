@@ -24,8 +24,7 @@ sdv_service_bundle_metadata {
   authorization_policy_path: "etc/permissions/com.android.sdv.sample.oem.diagnostics.DiagnosticsProvider1.permissions"
   orchestration_config_path: "etc/provider1/orchestration.textproto"
   native_library_path: "lib64/libdiag_v1_provider1_sample.so"
-  vsidl_schemas_path: "etc/vsidl_provider/"
-                      "DiagnosticsProvider1-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   diagnostics_config_path: "etc/vsidl_provider/"
                            "DiagnosticsProvider1-diag-config.binpb"
 }

@@ -38,7 +38,7 @@ apex {
         // Start: VSIDL provider precompiled files
         "com.android.sdv.sample.oem.diagnostics.DiagnosticsSampleWithDataItem-vsidl-config.binpb",
         "com.android.sdv.sample.oem.diagnostics.DiagnosticsSampleWithEvent-vsidl-config.binpb",
-        "com.android.sdv.sample.oem.diagnostics.DiagnosticsProvider1-vsidl-config.binpb",
+        "com.android.sdv.sample.oem.diagnostics-vsidl-config.binpb",
         "com.android.sdv.sample.oem.diagnostics.DiagnosticsSampleWithDataItem-diag-config.binpb",
         "com.android.sdv.sample.oem.diagnostics.DiagnosticsSampleWithEvent-diag-config.binpb",
         "com.android.sdv.sample.oem.diagnostics.DiagnosticsProvider1-diag-config.binpb",
