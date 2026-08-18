@@ -47,7 +47,7 @@ scheduling_presets {
 
 scheduling_presets {
   name: "PRIVILEGED_RLIMIT_TEST"
-  thread_scheduling_configuration { nice_value: 0 }
+  thread_scheduling_configuration { nice_value: -5 }
   # Grants CAP_SYS_NICE capability.
   # NOTE: CAP_SYS_NICE causes the Linux kernel to BYPASS/IGNORE `rlimit_nice` and `rlimit_rtprio`.
   is_privileged: true
