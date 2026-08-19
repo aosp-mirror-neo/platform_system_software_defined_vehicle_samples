@@ -500,10 +500,8 @@ fn prepare_message(message_id: u32, message: &mut [u8], only_header: bool) {
     let message_u32 = <[u32]>::mut_from_bytes(message).unwrap();
     message_u32[0] = MESSAGE_HEADER;
     if !only_header {
-        let mut counter = message_id;
-        for it in message_u32.iter_mut().skip(1) {
+        for (counter, it) in (message_id..).zip(message_u32.iter_mut().skip(1)) {
             *it = counter;
-            counter += 1;
         }
     }
 }
@@ -527,8 +525,7 @@ fn validate_message(message: &[u8], only_header: bool) -> SdvResult<u32> {
     }
 
     let message_id = message_u32[1];
-    let mut counter = message_id;
-    for it in message_u32.iter().skip(1) {
+    for (counter, it) in (message_id..).zip(message_u32.iter().skip(1)) {
         if *it != counter {
             return Err(SdvStatus::with_message(
                 SdvStatusCode::Internal,
@@ -540,7 +537,6 @@ fn validate_message(message: &[u8], only_header: bool) -> SdvResult<u32> {
                 ),
             ));
         }
-        counter += 1;
     }
     Ok(message_id)
 }
