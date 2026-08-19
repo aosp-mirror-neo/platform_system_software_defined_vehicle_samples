@@ -84,7 +84,7 @@ impl<Type: Clone> Trie<Type> {
     ) {
         if let Some(next_node_name) = path.next() {
             if next_node_name.is_empty() {
-                for (_, child) in node.lock().unwrap().children.iter() {
+                for child in node.lock().unwrap().children.values() {
                     Self::recursive_get_values(child, &mut path.clone(), result);
                 }
             } else if let Some(next_node) = node.lock().unwrap().children.get(next_node_name) {
