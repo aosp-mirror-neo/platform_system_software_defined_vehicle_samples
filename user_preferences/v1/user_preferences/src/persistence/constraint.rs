@@ -47,6 +47,48 @@ fn is_numeric_bound_narrower<T: PartialOrd>(
     min_narrowed || max_narrowed
 }
 
+fn is_int_step_evolution_safe(
+    new_step: Option<i64>,
+    new_min: Option<i64>,
+    old_step: Option<i64>,
+    old_min: Option<i64>,
+) -> bool {
+    match (new_step, old_step) {
+        // Removing step constraint is always safe (relaxes restrictions to continuous)
+        (None, Some(_)) | (None, None) => true,
+        // Introducing step on previously unstepped setting narrows allowable values (unsafe)
+        (Some(_), None) => false,
+        // Changing step: new_step must divide old_step evenly (refining step),
+        // and minimum bound alignment must be preserved.
+        // Negative steps are normalized via absolute value.
+        (Some(new_step_val), Some(old_step_val)) => {
+            let new_step_abs = new_step_val.unsigned_abs();
+            let old_step_abs = old_step_val.unsigned_abs();
+            if new_step_abs == 0 || old_step_abs == 0 || !old_step_abs.is_multiple_of(new_step_abs)
+            {
+                return false;
+            }
+            let old_min_val = old_min.unwrap_or(0);
+            let new_min_val = new_min.unwrap_or(0);
+            let min_diff = old_min_val.abs_diff(new_min_val);
+            min_diff.is_multiple_of(new_step_abs)
+        }
+    }
+}
+
+/// For float step evolution, changing from some step to no step constraint is allowed,
+/// but any other float step change is forbidden.
+fn is_float_step_evolution_safe(new_step: Option<f32>, old_step: Option<f32>) -> bool {
+    match (new_step, old_step) {
+        // Changing from some step to no step constraint (Some -> None) or keeping unconstrained (None -> None) is allowed
+        (None, _) => true,
+        // Keeping identical step value is allowed
+        (Some(ns), Some(os)) if ns == os => true,
+        // Any other float step change is forbidden
+        _ => false,
+    }
+}
+
 impl Constraint {
     /// Validates whether evolving from `old` to `self` is a safe, non-breaking schema evolution.
     pub fn validate_evolution(&self, old: &Constraint, setting_name: &str) -> SdvResult<()> {
@@ -55,6 +97,15 @@ impl Constraint {
                 SdvStatusCode::InvalidArgument,
                 format!(
                     "Incompatible schema evolution for setting {setting_name}: {type_name} bounds narrowed"
+                ),
+            ))
+        };
+
+        let step_err = |type_name: &str| {
+            Err(SdvStatus::with_message(
+                SdvStatusCode::InvalidArgument,
+                format!(
+                    "Incompatible schema evolution for setting {setting_name}: {type_name} step is incompatible"
                 ),
             ))
         };
@@ -71,8 +122,27 @@ impl Constraint {
         }
 
         match (self, old) {
-            (Self::Int32(n), Self::Int32(o)) => check_bounds!(n, o, "Int32"),
-            (Self::Int64(n), Self::Int64(o)) => check_bounds!(n, o, "Int64"),
+            (Self::Int32(n), Self::Int32(o)) => {
+                check_bounds!(n, o, "Int32")?;
+                if !is_int_step_evolution_safe(
+                    n.step.map(|s| s as i64),
+                    n.min_value.map(|m| m as i64),
+                    o.step.map(|s| s as i64),
+                    o.min_value.map(|m| m as i64),
+                ) {
+                    step_err("Int32")
+                } else {
+                    Ok(())
+                }
+            }
+            (Self::Int64(n), Self::Int64(o)) => {
+                check_bounds!(n, o, "Int64")?;
+                if !is_int_step_evolution_safe(n.step, n.min_value, o.step, o.min_value) {
+                    step_err("Int64")
+                } else {
+                    Ok(())
+                }
+            }
             (Self::Float(n), Self::Float(o)) => {
                 if matches!(n.min_value, Some(v) if v.is_nan())
                     || matches!(n.max_value, Some(v) if v.is_nan())
@@ -86,7 +156,12 @@ impl Constraint {
                         ),
                     ));
                 }
-                check_bounds!(n, o, "Float")
+                check_bounds!(n, o, "Float")?;
+                if !is_float_step_evolution_safe(n.step, o.step) {
+                    step_err("Float")
+                } else {
+                    Ok(())
+                }
             }
             (Self::Enum(n), Self::Enum(o)) => {
                 if let Some(removed) =
@@ -487,5 +562,149 @@ mod tests {
 
         let err = new.validate_evolution(&old, "test_setting").unwrap_err();
         assert!(err.to_string().contains("constraint type changed"));
+    }
+
+    #[test]
+    fn validate_evolution_int32_step() {
+        let old = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(4),
+        });
+
+        // 1. Refining step (4 -> 2, divisor) is safe
+        let safe_refine = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(2),
+        });
+        assert!(safe_refine.validate_evolution(&old, "test_setting").is_ok());
+
+        // 2. Removing step constraint is safe
+        let safe_remove = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: None,
+        });
+        assert!(safe_remove.validate_evolution(&old, "test_setting").is_ok());
+
+        // 3. Coarsening step (4 -> 8) is breaking
+        let breaking_coarsen = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(8),
+        });
+        assert!(breaking_coarsen.validate_evolution(&old, "test_setting").is_err());
+
+        // 4. Unaligned step (4 -> 3) is breaking
+        let breaking_unaligned = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(3),
+        });
+        assert!(breaking_unaligned.validate_evolution(&old, "test_setting").is_err());
+
+        // 5. Negative step takes absolute value (-2 -> 2 divides 4 evenly) -> safe
+        let safe_negative = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(-2),
+        });
+        assert!(safe_negative.validate_evolution(&old, "test_setting").is_ok());
+
+        // 6. Zero step is breaking
+        let breaking_zero = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(0),
+        });
+        assert!(breaking_zero.validate_evolution(&old, "test_setting").is_err());
+    }
+
+    #[test]
+    fn validate_evolution_float_step() {
+        let old_with_step = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: Some(2.0),
+        });
+
+        // 1. Removing step constraint (Some(2.0) -> None) is safe
+        let safe_remove = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: None,
+        });
+        assert!(safe_remove.validate_evolution(&old_with_step, "test_setting").is_ok());
+
+        // 2. Keeping the exact same step (Some(2.0) -> Some(2.0)) is safe
+        let safe_same = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: Some(2.0),
+        });
+        assert!(safe_same.validate_evolution(&old_with_step, "test_setting").is_ok());
+
+        // 3. Changing float step value (Some(2.0) -> Some(1.0)) is disallowed
+        let breaking_change = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: Some(1.0),
+        });
+        assert!(breaking_change.validate_evolution(&old_with_step, "test_setting").is_err());
+
+        // 4. Introducing a float step (None -> Some(2.0)) is breaking
+        let old_unconstrained = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: None,
+        });
+        let breaking_introduce = Constraint::Float(FloatConstraint {
+            min_value: Some(0.0),
+            max_value: Some(100.0),
+            step: Some(2.0),
+        });
+        assert!(breaking_introduce.validate_evolution(&old_unconstrained, "test_setting").is_err());
+    }
+
+    #[test]
+    fn validate_evolution_int32_step_introducing_fails() {
+        let old = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: None,
+        });
+
+        let breaking = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(2),
+        });
+        assert!(breaking.validate_evolution(&old, "test_setting").is_err());
+    }
+
+    #[test]
+    fn validate_evolution_int32_step_base_shift() {
+        let old = Constraint::Int32(Int32Constraint {
+            min_value: Some(10),
+            max_value: Some(100),
+            step: Some(2),
+        });
+
+        // Widening min to 0 with step 2: phase shift (10 - 0) % 2 == 0 -> safe!
+        let safe_aligned_shift = Constraint::Int32(Int32Constraint {
+            min_value: Some(0),
+            max_value: Some(100),
+            step: Some(2),
+        });
+        assert!(safe_aligned_shift.validate_evolution(&old, "test_setting").is_ok());
+
+        // Widening min to 1 with step 2: phase shift (10 - 1) % 2 == 1 != 0 -> breaks even grid!
+        let breaking_unaligned_shift = Constraint::Int32(Int32Constraint {
+            min_value: Some(1),
+            max_value: Some(100),
+            step: Some(2),
+        });
+        assert!(breaking_unaligned_shift.validate_evolution(&old, "test_setting").is_err());
     }
 }

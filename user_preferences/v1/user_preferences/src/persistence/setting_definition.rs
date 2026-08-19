@@ -184,7 +184,9 @@ impl SettingDefinition {
             }
         }
         if let Some(step) = constraint.step {
-            if (value - constraint.min_value.unwrap_or(0)) % step != 0 {
+            let step = step.unsigned_abs();
+            let diff = value.abs_diff(constraint.min_value.unwrap_or(0));
+            if step == 0 || !diff.is_multiple_of(step) {
                 return Err(SdvStatus::with_message(
                     SdvStatusCode::InvalidArgument,
                     format!(
@@ -223,7 +225,9 @@ impl SettingDefinition {
             }
         }
         if let Some(step) = constraints.step {
-            if (value - constraints.min_value.unwrap_or(0)) % step != 0 {
+            let step = step.unsigned_abs();
+            let diff = value.abs_diff(constraints.min_value.unwrap_or(0));
+            if step == 0 || !diff.is_multiple_of(step) {
                 return Err(SdvStatus::with_message(
                     SdvStatusCode::InvalidArgument,
                     format!(
