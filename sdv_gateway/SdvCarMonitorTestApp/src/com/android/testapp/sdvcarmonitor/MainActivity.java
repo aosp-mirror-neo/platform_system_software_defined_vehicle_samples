@@ -144,8 +144,7 @@ public class MainActivity extends Activity {
   private static final String FOO_CORE_PACKAGE = "com.android.sdv.sample.foo";
   private static final String FOO_CORE_SERVICE_BUNDLE = "ServiceBundleFoo";
 
-  private static final String FOO_SOMEIP_SERVICE_UNIT =
-      "com-android-sdv-sample-foo-foo-message-someip";
+  private static final String FOO_SOMEIP_SERVICE_UNIT = "foo-message-someip";
   private static final String FOO_SOMEIP_PACKAGE = "com.android.sdv.someip";
   private static final String FOO_SOMEIP_SERVICE_BUNDLE = "SomeIpBroker";
 

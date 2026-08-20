@@ -362,7 +362,7 @@ impl com_android_sdv_concal_con_cal_update_service_rpc::Interface
         }
 
         let mut key_to_remove = None;
-        for (key, _) in data.overrides.iter() {
+        for key in data.overrides.keys() {
             if key.override_id == request.override_id {
                 key_to_remove = Some(key.clone());
                 break;
