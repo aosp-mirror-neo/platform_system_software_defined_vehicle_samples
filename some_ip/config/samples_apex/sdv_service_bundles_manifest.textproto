@@ -73,8 +73,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libcuj23_someip_bar_sample.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/"
-                      "ServiceBundleCuj23Bar-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   # Path to ACL policy path
   authorization_policy_path: "etc/service_bundle_cuj23_bar_permissions.textproto"
 }
