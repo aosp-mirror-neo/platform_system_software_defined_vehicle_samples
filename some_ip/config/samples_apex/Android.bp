@@ -46,8 +46,6 @@ apex {
         "com.android.sdv.sample.someip.linker_config",
         // SDV service bundles manifest file.
         "com.android.sdv.sample.someip.service_bundles_manifest",
-        // VSIDL config for ServiceBundleCuj26
-        "com.android.sdv.sample.someip.ServiceBundleCuj26-vsidl-config.binpb",
         // VSIDL config
         "com.android.sdv.sample.someip-vsidl-config.binpb",
         // VSIDL config for SomeIpBenchmark
