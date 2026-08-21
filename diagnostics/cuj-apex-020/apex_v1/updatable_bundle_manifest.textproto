@@ -29,5 +29,5 @@ sdv_service_bundle_metadata {
   authorization_policy_path: "etc/permissions/permissions.textproto"
 
   diagnostics_config_path: "etc/vsidl_provider/UpdatableDiagnosticsBundle-diag-config.binpb"
-  vsidl_schemas_path: "etc/vsidl_provider/UpdatableDiagnosticsBundle-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
 }

@@ -25,7 +25,7 @@ apex {
         "com.android.sdv.sample.diagnostics_update.linker_config_file",
         "com.android.sdv.sample.diagnostics_update.updatable_bundle_manifest.v2",
         "com.android.sdv.sample.diagnostics_update.UpdatableDiagnosticsBundle-diag-config.binpb-V2",
-        "com.android.sdv.sample.diagnostics_update.UpdatableDiagnosticsBundle-vsidl-config.binpb-V2",
+        "com.android.sdv.sample.diagnostics_update-vsidl-config.binpb",
     ],
     native_shared_libs: [
         "libupdatable_diagnostics_bundle_v2",
