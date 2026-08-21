@@ -21,8 +21,7 @@ use std::sync::Mutex;
 
 pub enum Sink {
     LockCommandPublisher {
-        publisher:
-            Arc<Mutex<sdv::mw::Publisher<someip_messages_catalog::lock_command::LockCommand>>>,
+        publisher: Arc<Mutex<sdv::mw::Publisher<cloud_agent_proto::lock_command::LockCommand>>>,
     },
     RechargeCommandPublisher {
         publisher: Arc<Mutex<sdv::mw::Publisher<protobuf::well_known_types::wrappers::BytesValue>>>,
@@ -84,12 +83,12 @@ fn remove_vin_prefix(subject: &str) -> String {
 mod tests {
     use super::*;
     use crate::sdv_connector;
+    use cloud_agent_proto::lock_command::{LockAction, LockCommand};
     use protobuf::Message;
     use sdv::comms::{ContextRef, id::ServiceFqin};
     use sdv::mw::SdvComms;
     use sdv::mw::clientlib;
     use sdv::mw::clientlib::{SubscriberDescriptor, SubscriberDescriptorFull};
-    use someip_messages_catalog::lock_command::{LockAction, LockCommand};
     use std::str::FromStr;
     use std::sync::Arc;
     use std::sync::Mutex;

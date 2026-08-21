@@ -56,10 +56,11 @@ filegroup {
 filegroup {
     name: "demo_car_controller_catalog_with_bp",
     srcs: [
-        ":vehicledata_catalog_protos_only",
-        ":vsidl_demo_car_controller_catalog",
+        ":cloud_agent_catalog_with_bp",
         ":someip_catalog_protos_with_bp_file",
         ":someip_integration_test_catalog_with_bp_file",
+        ":vehicledata_catalog_protos_only",
+        ":vsidl_demo_car_controller_catalog",
         ":vsidl_night_mode_catalog",
         ":vsidl_range_remaining_catalog",
         "Android.bp",

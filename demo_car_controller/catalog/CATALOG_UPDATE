@@ -15,6 +15,7 @@
 # proto-message: Catalog
 
 output_path: ".."
+dependency_catalog_paths: "../../cloud_agent/catalog"
 dependency_catalog_paths: "../../vhal_proxy/sdv_night_mode/catalog"
 dependency_catalog_paths: "../../vhal_proxy/sdv_range_remaining_subscriber/catalog"
 dependency_catalog_paths: "../../some_ip/catalog"

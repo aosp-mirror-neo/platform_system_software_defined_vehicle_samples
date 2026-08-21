@@ -16,6 +16,10 @@
 # //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
 # proto-message: AuthzPolicy
 
+subscriber { message: "com.android.sdv.sample.LockCommand" topic: "cloud-lock-command" }
+
+client { service: "com.android.sdv.someip.CarlaService" channel: "carla-generic-command" }
+
 publisher {
   message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.NightMode"
   topic: "sdv-sample-vhal-proxy-night-mode"

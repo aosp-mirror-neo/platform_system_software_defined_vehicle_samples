@@ -44,6 +44,7 @@ rust_library {
         "libfutures",
         "libsomeip_messages_catalog",
         "libdemo_car_controller_proto",
+        "libcloud_agent_proto",
         "libvhal_proxy_night_mode_proto",
         "liboem_harry_vehicle_messages_catalog_v1",
         "libsdv_proto_reflection_rs",
