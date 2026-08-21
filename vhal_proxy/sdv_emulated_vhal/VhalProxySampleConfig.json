@@ -169,9 +169,9 @@
           "area": {
             "areaId": 0
           },
-          "unitName": "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-vhal-night-mode",
-          "packageName": "com.android.sdv.sample.someip",
-          "serviceBundleName": "CarlaSomeipClient"
+          "unitName": "com-android-sdv-sample-vsidl-vhal-proxy-integration-night-mode-sdv-sample-vhal-proxy-night-mode",
+          "packageName": "com.android.sdv.sample.demo_car_controller",
+          "serviceBundleName": "CarController"
         }
       ]
     },
