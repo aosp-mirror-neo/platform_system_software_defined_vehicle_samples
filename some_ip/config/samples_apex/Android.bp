@@ -50,8 +50,8 @@ apex {
         "com.android.sdv.sample.someip.ServiceBundleCuj26-vsidl-config.binpb",
         // VSIDL config for ServiceBundleCuj23Bar
         "com.android.sdv.sample.someip.ServiceBundleCuj23Bar-vsidl-config.binpb",
-        // VSIDL config for ServiceBundleCuj23Foo
-        "com.android.sdv.sample.someip.ServiceBundleCuj23Foo-vsidl-config.binpb",
+        // VSIDL config
+        "com.android.sdv.sample.someip-vsidl-config.binpb",
         // VSIDL config for SomeIpBenchmark
         "com.android.sdv.sample.someip.SomeIpBenchmark-vsidl-config.binpb",
         // VSIDL config for TemperatureSensor
