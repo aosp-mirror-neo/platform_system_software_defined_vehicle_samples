@@ -48,8 +48,6 @@ apex {
         "com.android.sdv.sample.someip.service_bundles_manifest",
         // VSIDL config
         "com.android.sdv.sample.someip-vsidl-config.binpb",
-        // VSIDL config for SomeIpBenchmark
-        "com.android.sdv.sample.someip.SomeIpBenchmark-vsidl-config.binpb",
         // VSIDL config for RobustnessChecker
         "com.android.sdv.sample.someip.RobustnessChecker-vsidl-config.binpb",
         // ACL policies for samples
