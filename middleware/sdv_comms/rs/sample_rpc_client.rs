@@ -16,14 +16,15 @@
 
 use futures::stream::StreamExt;
 use log::info;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::rpc::{Client, ClientOptions};
 use sdv_comms::sd::ServiceDiscoveryManager;
 use sdv_comms::sd::ServiceUnitDefinition;
 use sdv_comms::sd::UnitNameDiscoveryArgs;
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use std::str::FromStr;
+use std::time::Duration;
 use tracing::info_span;
 
 static CLIENT_FQIN_STR: &str = "vm-cdc:com.android.sdv.samples.rpc.Client/default";
@@ -40,8 +41,17 @@ async fn create_client(ctx: ContextRef, server_fqin: &ServiceFqin) -> SdvResult<
         .build()
         .expect("UnitNameDiscoveryArgs build() failed");
 
-    let discovery_result: Vec<ServiceUnitDefinition> =
-        ServiceDiscoveryManager::new(ctx).list_units_by_name(&name_args).collect().await;
+    let mut discovery_result: Vec<ServiceUnitDefinition> = Vec::new();
+    for attempt in 0..3 {
+        discovery_result =
+            ServiceDiscoveryManager::new(ctx).list_units_by_name(&name_args).collect().await;
+        if !discovery_result.is_empty() {
+            break;
+        }
+        if attempt < 2 {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
 
     assert_eq!(
         discovery_result.len(),
