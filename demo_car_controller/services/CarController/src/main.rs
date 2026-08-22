@@ -26,11 +26,9 @@ use protobuf::Message;
 use sdv::comms::rpc::{Client, ClientOptions};
 use sdv::comms::sd::ServiceDiscoveryManager;
 use sdv::comms::sd::ServiceUnitChangeEvent::Registered;
-use sdv::mw::clientlib::{
-    self, create_observer, create_publisher, create_registration_event_stream,
-};
-use sdv::mw::{Availability, SdvComms, SubscribeOptions};
-use sdv::status::{SdvResult, SdvStatus, SdvStatusCode};
+use sdv::mw::clientlib::{self, create_observer, create_publisher};
+use sdv::mw::{SdvComms, SubscribeOptions};
+use sdv::status::SdvResult;
 use someip_messages_catalog::carla_ambient_fog::CarlaAmbientFog;
 use someip_messages_catalog::carla_ambient_light::CarlaAmbientLight;
 use someip_messages_catalog::carla_rpc::CarlaCommand as CarlaCommandRpc;
@@ -494,25 +492,12 @@ fn flatten_mw<T: Send + 'static>(
     }))
 }
 
-/// Waits for topic to become available (occurs only when first publisher registers on topic),
-/// then subscribes to data sent on topic. Returns a stream of data sent on topic.
+/// Subscribes to data sent on topic. Returns a stream of data sent on topic.
 async fn get_topic_stream<M: protobuf::Message + Send + Debug + 'static>(
     context: ContextRef,
     descriptor: &'static clientlib::SubscriberDescriptor<M>,
 ) -> SdvResult<Pin<Box<dyn Stream<Item = SdvResult<M>> + Send>>> {
     let mw_comms = SdvComms { context };
-
-    create_registration_event_stream(&mw_comms, descriptor)
-        .await?
-        .filter(|e| future::ready(matches!(e, &Availability::Available)))
-        .pipe(Box::pin)
-        .next()
-        .await
-        .ok_or(SdvStatus::with_message(
-            SdvStatusCode::Unknown,
-            "Availability stream unexpectedly closed".to_string(),
-        ))?;
-
     create_observer(&mw_comms, descriptor, &SubscribeOptions::default())
         .await?
         .pipe(flatten_mw)
