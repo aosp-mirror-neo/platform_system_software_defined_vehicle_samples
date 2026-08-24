@@ -26,8 +26,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libcuj26_someip_sample.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/"
-                      "ServiceBundleCuj26-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   # Path to ACL policy path
   authorization_policy_path: "etc/service_bundle_cuj26_permissions.textproto"
 }
@@ -57,8 +56,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libcuj23_someip_foo_sample.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/"
-                      "ServiceBundleCuj23Foo-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   # Path to ACL policy path
   authorization_policy_path: "etc/service_bundle_cuj23_foo_permissions.textproto"
 }
@@ -74,8 +72,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libcuj23_someip_bar_sample.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/"
-                      "ServiceBundleCuj23Bar-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   # Path to ACL policy path
   authorization_policy_path: "etc/service_bundle_cuj23_bar_permissions.textproto"
 }
@@ -91,7 +88,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libsomeip_benchmark_sample.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/SomeIpBenchmark-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   authorization_policy_path: "etc/some_ip_benchmark_permissions.textproto"
 }
 
@@ -117,7 +114,7 @@ sdv_service_bundle_metadata {
   # Path to the native library to be loaded as service bundle.
   native_library_path: "lib64/libtemperature_publisher_someip.so"
   # Path to VSIDL schemas used by this bundle.
-  vsidl_schemas_path: "etc/vsidl_provider/TemperatureSensor-vsidl-config.binpb"
+  vsidl_schemas_path: "etc/vsidl_provider/vsidl-config.binpb"
   # Path to permissions file
   authorization_policy_path: "etc/multipub_permissions.textproto"
 }
