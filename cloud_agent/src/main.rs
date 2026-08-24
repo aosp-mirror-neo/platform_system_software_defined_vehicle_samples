@@ -17,6 +17,7 @@
 mod cloud_demuxer;
 mod sdv_connector;
 
+use async_nats::ConnectOptions;
 use cloud_demuxer::CloudDemuxer;
 use cloud_demuxer::Sink;
 use futures::StreamExt;
@@ -26,17 +27,50 @@ use sdv::comms::id::ServiceFqin;
 use sdv::log::init_logger;
 use sdv::mw::SdvComms;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 static LOG_TAG: &str = "cloud_agent";
-const NATS_ADDRESS: &str = "127.0.0.1:4223";
+const DEFAULT_NATS_ADDRESS: &str = "127.0.0.1:4223";
 
 // ATTENTION: As the CloudAgent instantiates a publisher defined by VSIDL middleware,
 // it's FQIN must match the Package and Service Bundle name exactly.
 // This must not be changed unless the Service Bundle definition is changed accordingly.
 static SERVICE_FQIN_STR: &str = "ignored:com.android.sdv.sample.cloud_agent.CloudAgent/default";
+
+async fn connect_nats(nats_address: &str) -> Result<async_nats::Client, anyhow::Error> {
+    let mut options = ConnectOptions::new();
+
+    if let (Ok(user), Ok(pass)) = (std::env::var("NATS_USER"), std::env::var("NATS_PASSWORD")) {
+        options = options.user_and_password(user, pass);
+    } else if let Ok(token) = std::env::var("NATS_TOKEN") {
+        options = options.token(token);
+    }
+
+    if let Ok(ca_path) = std::env::var("NATS_CA_CERT") {
+        options = options.add_root_certificates(PathBuf::from(ca_path));
+    }
+
+    if let (Ok(cert), Ok(key)) =
+        (std::env::var("NATS_CLIENT_CERT"), std::env::var("NATS_CLIENT_KEY"))
+    {
+        options = options.add_client_certificate(PathBuf::from(cert), PathBuf::from(key));
+    }
+
+    if nats_address.starts_with("tls://")
+        || std::env::var("NATS_REQUIRE_TLS")
+            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+            .unwrap_or(false)
+    {
+        options = options.require_tls(true);
+    }
+
+    info!("Connecting to NATS at {}", nats_address);
+    let client = options.connect(nats_address).await?;
+    Ok(client)
+}
 
 async fn setup_jetstream(client: &async_nats::Client, vin: &str) -> Result<(), anyhow::Error> {
     let jetstream = async_nats::jetstream::new(client.clone());
@@ -60,12 +94,18 @@ async fn main() {
     init_logger(LOG_TAG).unwrap();
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {
-        panic!("Usage: cloud_agent <VIN>");
+        panic!("Usage: sdv_cloud_agent <VIN> [NATS_URL]");
     }
     let vin = args[1].clone();
+    let nats_address = if args.len() >= 3 {
+        args[2].clone()
+    } else {
+        std::env::var("NATS_URL")
+            .or_else(|_| std::env::var("NATS_ADDRESS"))
+            .unwrap_or_else(|_| DEFAULT_NATS_ADDRESS.to_string())
+    };
 
-    info!("Connecting to NATS at {}", NATS_ADDRESS);
-    let nats_client = async_nats::connect(NATS_ADDRESS).await.expect("Could not connect to NATS");
+    let nats_client = connect_nats(&nats_address).await.expect("Could not connect to NATS");
 
     setup_jetstream(&nats_client, &vin).await.expect("Could not setup jetstream");
 
