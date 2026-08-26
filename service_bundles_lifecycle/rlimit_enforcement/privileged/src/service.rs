@@ -76,6 +76,46 @@ impl ServiceBundle for RlimitPrivilegedBundle {
 fn rlimit_privileged_main() -> anyhow::Result<()> {
     info!("RlimitPrivilegedBundle: executing verification checks...");
 
+    // Verify that the newly spawned thread has scheduling attributes reset to default
+    // (nice=0, policy=SCHED_OTHER) by the Linux kernel because SBR applied
+    // SCHED_FLAG_RESET_ON_FORK at bundle startup, even though the parent process
+    // started at nice=-5.
+    const SCHED_OTHER: i32 = 0;
+
+    // In POSIX/Linux, `getpriority` legitimately returns -1 for a nice value of -1 as well as
+    // on error. To disambiguate between a valid nice value of -1 and a syscall failure, we reset
+    // `errno` to 0 prior to calling `getpriority` (per `man 2 getpriority`).
+    // SAFETY: `__errno` returns a valid pointer to the thread-local `errno` variable on Android/Linux.
+    unsafe { *libc::__errno() = 0 };
+    // SAFETY: Valid system call querying calling thread's nice value.
+    let initial_nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+    if initial_nice == -1 {
+        let err = std::io::Error::last_os_error();
+        if err.raw_os_error() != Some(0) {
+            error!("RlimitPrivilegedBundle: failed to get nice value: {err}");
+        }
+    }
+
+    // Unlike `getpriority`, `sched_getscheduler` returns non-negative policy values on success
+    // (SCHED_OTHER = 0, SCHED_FIFO = 1, etc.), so any negative return value (`< 0`) unambiguously
+    // indicates a syscall failure without needing to pre-clear `errno`.
+    // SAFETY: Valid system call querying calling thread's scheduler policy.
+    let initial_policy = unsafe { libc::sched_getscheduler(0) };
+    if initial_policy < 0 {
+        let err = std::io::Error::last_os_error();
+        error!("RlimitPrivilegedBundle: failed to get scheduler policy: {err}");
+    }
+    info!("RlimitPrivilegedBundle: initial_policy={initial_policy}, initial_nice={initial_nice}");
+    if initial_policy == SCHED_OTHER && initial_nice == 0 {
+        info!(
+            "RlimitPrivilegedBundle: verified reset_on_fork reset thread priority (policy=SCHED_OTHER, nice=0)."
+        );
+    } else {
+        warn!(
+            "RlimitPrivilegedBundle: initial thread scheduling mismatch: policy={initial_policy}, thread_nice={initial_nice}"
+        );
+    }
+
     // Attempt to set real-time priority (above RLIMIT_RTPRIO ceiling of 10)
     debug!(
         "RlimitPrivilegedBundle: attempting sched_setscheduler(SCHED_FIFO, priority={TARGET_RT_PRIO})"
