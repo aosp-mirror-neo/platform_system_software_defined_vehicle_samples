@@ -38,10 +38,10 @@ impl GenericRpcClient {
 
 pub async fn create_lock_command_publisher(
     comms: &SdvComms,
-) -> SdvResult<sdv::mw::Publisher<someip_messages_catalog::lock_command::LockCommand>> {
+) -> SdvResult<sdv::mw::Publisher<cloud_agent_proto::lock_command::LockCommand>> {
     use sdv::mw::clientlib::create_publisher;
 
-    let desc = PublisherDescriptor::<someip_messages_catalog::lock_command::LockCommand>::new(
+    let desc = PublisherDescriptor::<cloud_agent_proto::lock_command::LockCommand>::new(
         "cloud-lock-command",
     )
     .with_message("com.android.sdv.sample.LockCommand")

@@ -159,6 +159,7 @@ publisher {
   message: "com.android.sdv.someip.CarlaVehicleGnssData"
   topic: "carla-vehicle-gnss-data"
 }
+publisher { message: "com.android.sdv.someip.CarlaWheelTicks" topic: "carla-wheel-ticks" }
 publisher { message: "com.google.sdv.display_safety.EngineRpm" topic: "engine-rpm" }
 
 publisher { message: "com.android.sdv.sample.foo.FooMessage" topic: "someip" }
