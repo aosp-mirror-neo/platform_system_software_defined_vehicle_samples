@@ -42,5 +42,5 @@ genrule {
         "$(genDir) " +
         "$(out)" +
         " '$(locations :catalog_compatibility_test_stable)'" +
-        " -- --target-api latest",
+        " -- --target-api 26q2",
 }
