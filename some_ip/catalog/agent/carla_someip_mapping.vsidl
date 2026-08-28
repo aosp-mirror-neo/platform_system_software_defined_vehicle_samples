@@ -171,13 +171,6 @@ some_ip_mapping {
           capacity: 6
         }
       }
-      sdv_topic_parameterization {
-        key: 22
-        value {
-          topic: "carla-wheel-ticks"
-          capacity: 6
-        }
-      }
       sdv_service_unit_parameterization {key: 21 value: "carla-generic-command"}
     }
     instance_impl {
@@ -696,33 +689,6 @@ some_ip_mapping {
               field_name: "alert"
               field_type{
                 someip_primitive: BOOL
-              }
-            }
-          }
-        }
-      }
-    }
-    instance_impl {
-      offered_event {
-        group_id: 0xCAFE
-        event_id: 0xCB07
-        simple_event {
-          sdv_unit_type {
-            package_name: "com.android.sdv.someip"
-            type_name: "CarlaWheelTicks"
-          }
-          topic: 22
-          type_definition {
-            length_field_size: ZERO
-            field {
-              field_name: "wheel_ticks"
-              field_type {
-                someip_array {
-                  fixed_length: 5
-                  array_type {
-                    someip_primitive: INT64
-                  }
-                }
               }
             }
           }

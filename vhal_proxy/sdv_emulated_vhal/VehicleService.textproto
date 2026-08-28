@@ -49,5 +49,3 @@ subscriber {
   message: "com.android.sdv.sample.vsidl_vhal_proxy_integration.TirePressure"
   topic: "sdv-sample-vhal-proxy-tire-pressure-rear-right"
 }
-
-subscriber { message: "com.android.sdv.someip.CarlaWheelTicks" topic: "carla-wheel-ticks" }

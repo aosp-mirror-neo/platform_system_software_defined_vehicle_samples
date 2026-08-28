@@ -81,26 +81,6 @@
           }
         ],
         "syntax": "proto3"
-      },
-      {
-        "name": "carla_wheel_ticks.proto",
-        "package": "com.android.sdv.someip",
-        "messageType": [
-          {
-            "name": "CarlaWheelTicks",
-            "field": [
-              {
-                "name": "wheel_ticks",
-                "number": 1,
-                "label": "LABEL_REPEATED",
-                "type": "TYPE_INT64",
-                "jsonName": "wheelTicks"
-              }
-            ],
-            "options": {}
-          }
-        ],
-        "syntax": "proto3"
       }
     ]
   },
@@ -214,28 +194,6 @@
           "unitName": "sdv-sample-vhal-proxy-parking-brake-state",
           "packageName": "com.android.sdv.sample.vsidl_vhal_proxy_integration",
           "serviceBundleName": "ParkingBrakeStatePublisher"
-        }
-      ]
-    },
-    {
-      "property": {
-        "prop": 290521862
-      },
-      "messageMapping": {
-        "unitType": "com.android.sdv.someip.CarlaWheelTicks",
-        "fieldPath": "wheel_ticks",
-        "messageSize": 40,
-        "messageCount": 8,
-        "dtAction": "ACTION_SUBSCRIBE"
-      },
-      "areas": [
-        {
-          "area": {
-            "areaId": 0
-          },
-          "unitName": "com-android-sdv-someip-carla-wheel-ticks-carla-wheel-ticks",
-          "packageName": "com.android.sdv.someip",
-          "serviceBundleName": "SomeIpBroker"
         }
       ]
     }
