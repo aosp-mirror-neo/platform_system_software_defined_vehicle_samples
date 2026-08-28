@@ -12,13 +12,31 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// NOTE: Proto definition should mirror
+// `//system/software_defined_vehicle/car2cloud/remotelock/catalog/remotelock.proto`
+// Message duplication avoids experimental repo dependency
+
 syntax = "proto3";
 
-package com.android.sdv.someip;
+package com.android.sdv.sample;
 
-message LightCommand {
-  bool park_lights_on = 1;
-  bool fog_lights_on = 2;
-  bool lowbeam_on = 3;
-  bool highbeam_on = 4;
+import "sdv/vsidl/v1/annotations.proto";
+
+enum LockAction {
+  LOCK_ACTION_UNSPECIFIED = 0;
+  LOCK = 1;
+  UNLOCK = 2;
+}
+
+message LockCommand {
+  LockAction action = 1;
+  ControlAction control = 2;
+}
+
+enum ControlAction {
+  CONTROL_ACTION_UNSPECIFIED = 0;
+  ACCELERATE = 1;
+  BRAKE = 2;
+  LEFT = 3;
+  RIGHT = 4;
 }

@@ -122,6 +122,22 @@ sdv_service_bundle_metadata {
 sdv_service_bundle_metadata {
   # Service bundle name.
   # This name should match the service bundle name defined in the VSIDL catalog.
+  name: "CarlaSomeipClient"
+  # Service Bundle Version Number.
+  version_number: 1
+  # Service Bundle Version Name.
+  version_name: "1.0"
+  # Reference the manifest itself to mark this as a config-only declaration.
+  native_library_path: "etc/sdv_service_bundles_manifest.textproto"
+  # Path to VSIDL schemas used by this bundle.
+  vsidl_schemas_path: "etc/vsidl_provider/CarlaSomeipClient-vsidl-config.binpb"
+  # Path to permissions file
+  authorization_policy_path: "etc/carla_client_permissions.textproto"
+}
+
+sdv_service_bundle_metadata {
+  # Service bundle name.
+  # This name should match the service bundle name defined in the VSIDL catalog.
   name: "SdvHelloService"
   # Service Bundle Version Number.
   version_number: 1

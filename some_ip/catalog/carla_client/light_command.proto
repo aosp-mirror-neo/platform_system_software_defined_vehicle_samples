@@ -4,7 +4,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -12,14 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package {
-    default_applicable_licenses: ["Android-Apache-2.0"],
-}
+// NOTE: Proto definition should mirror
+// `//system/software_defined_vehicle/car2cloud/remotelock/catalog/remotelock.proto`
+// Message duplication avoids experimental repo dependency
 
-prebuilt_etc {
-    name: "com.android.sdv.sample.demo_car_controller.car_controller.orch.config",
-    filename: "car_controller.config",
-    sub_dir: "orch",
-    src: "car_controller_config.textproto",
-    installable: false,
+syntax = "proto3";
+
+package com.android.sdv.someip;
+
+message LightCommand {
+  bool park_lights_on = 1;
+  bool fog_lights_on = 2;
+  bool lowbeam_on = 3;
+  bool highbeam_on = 4;
 }
