@@ -14,7 +14,6 @@
 
 //! SDV Client of Carla simulator. Data is bridged across SOME/IP broker
 use anyhow::anyhow;
-use cloud_agent_proto::lock_command::{LockAction, LockCommand};
 use futures::SinkExt;
 use futures::channel::mpsc;
 use futures::stream;
@@ -50,6 +49,8 @@ use someip_messages_catalog::carla_gnss_pub::CarlaVehicleGnssData;
 use someip_messages_catalog::carla_rpc::CarlaCommand as CarlaCommandRpc;
 use someip_messages_catalog::carla_rpc::CarlaResponse;
 use someip_messages_catalog::light_command::LightCommand;
+use someip_messages_catalog::lock_command::LockAction;
+use someip_messages_catalog::lock_command::LockCommand;
 use std::future;
 use std::io;
 use std::time::Duration;

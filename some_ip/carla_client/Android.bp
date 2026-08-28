@@ -34,7 +34,7 @@ rust_binary {
         "liboem_harry_vehicle_messages_catalog_v1",
         "libsdv_rs",
         "libsomeip_messages_catalog",
-        "libcloud_agent_proto",
+        "liboem_harry_vehicle_messages_catalog_v1",
         "libbinder_rs",
         "libfutures",
         "libfutures_util",

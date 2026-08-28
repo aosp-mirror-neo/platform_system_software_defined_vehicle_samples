@@ -81,10 +81,4 @@ service_bundle {
     topic: "range-remaining"
     capacity: 8
   }
-
-  # Lock & Remote Control Logic
-  subscriber {
-    message: "com.android.sdv.sample.LockCommand"
-    topic: "cloud-lock-command"
-  }
 }
