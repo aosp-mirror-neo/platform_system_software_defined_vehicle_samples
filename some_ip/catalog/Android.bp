@@ -63,6 +63,7 @@ filegroup {
     name: "gnss_protos",
     srcs: [
         "agent/carla_sim/carla_gnss_pub.proto",
+        "carla_client/light_command.proto",
     ],
 }
 
