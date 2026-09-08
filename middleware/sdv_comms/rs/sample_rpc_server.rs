@@ -72,8 +72,8 @@ async fn main() -> anyhow::Result<()> {
     // Sets up the RPC Server.
     let _server = create_server(ctx).await?;
 
-    println!("Press ENTER to exit...");
-    std::io::stdin().read_line(&mut String::new()).unwrap();
+    println!("Press Ctrl+C to exit...");
+    tokio::signal::ctrl_c().await?;
 
     Ok(())
 }
